@@ -1,0 +1,487 @@
+1
+00:00:02,000 --> 00:00:04,300
+Kub — eng oddiy obyekt.
+
+2
+00:00:04,770 --> 00:00:11,510
+Lekin bir neça daqiqa va bir neçta asbob bilan
+undan taburet, stul yoki personaj çiqadi.
+
+3
+00:00:11,930 --> 00:00:17,069
+Polygonal modellaştirişning butun
+amaliyoti şu bir neça asbobga tayanadi.
+
+4
+00:00:17,490 --> 00:00:24,360
+Bugun modellaştiriş usullari, asosiy asboblar,
+modifikatorlar va Python skriptni köramiz.
+
+5
+00:00:26,300 --> 00:00:29,490
+Uç ölçovli modellaştiriş texnologiyalari.
+
+6
+00:00:29,910 --> 00:00:32,220
+5-dars, 3-qism.
+
+7
+00:00:32,620 --> 00:00:34,490
+Kubdan taburetgaça.
+
+8
+00:00:37,277 --> 00:00:42,967
+Amaliyotda polygonal modellar ikki
+asosiy yondaşuv bilan yaratiladi.
+
+9
+00:00:43,007 --> 00:00:49,340
+Box modeling, yaʼni qutidan modellaştirişda
+oddiy primitiv — kub yoki silindr —
+
+10
+00:00:49,380 --> 00:00:55,407
+olinadi va ketma-ket bölib, çözib,
+siljitib kerakli şaklga keltiriladi.
+
+11
+00:00:55,517 --> 00:01:02,957
+Bu haykaltaroşning toşdan şakl çiqarişiga öxşaydi:
+avval umumiy proporsiyalar, keyin detallar.
+
+12
+00:01:02,997 --> 00:01:08,557
+U mebel, texnika, transport va
+stilizatsiyalangan personajlar uçun qulay.
+
+13
+00:01:08,747 --> 00:01:12,482
+Edge yoki poly modeling da
+esa model bitta yoq yoki
+
+14
+00:01:12,522 --> 00:01:17,337
+qirralar zanjiridan boşlanadi
+va yangi yoqlar töqib boriladi.
+
+15
+00:01:17,487 --> 00:01:20,736
+Bu usul yuz va quloq kabi
+murakkab organik şakllarda
+
+16
+00:01:20,776 --> 00:01:24,176
+topologiyani töliq nazorat
+qiliş imkonini beradi.
+
+17
+00:01:25,767 --> 00:01:26,437
+Misol.
+
+18
+00:01:27,147 --> 00:01:31,409
+3 × 3 × 3 ga bölingan kubning
+yuqori yoği ikki marta,
+
+19
+00:01:31,449 --> 00:01:35,727
+ikki yon yoği esa ikki
+martadan extrude qilinadi.
+
+20
+00:01:35,887 --> 00:01:49,647
+Natijada V = 80 çöqqi, E = 156 qirra va F =
+78 yoqli model olinadi: 80 − 156 + 78 = 2.
+
+21
+00:01:49,687 --> 00:02:01,287
+Ikki darajali Catmull–Clark silliqlaşidan
+keyin yoqlar soni 78 · 4² = 1248 ga yetadi.
+
+22
+00:02:01,837 --> 00:02:06,830
+Asosiy tamoyil: dizayner kam
+yoqli boşqaruv töri bilan işlaydi,
+
+23
+00:02:06,870 --> 00:02:10,286
+silliq sirt esa avtomatik hosil böladi.
+
+24
+00:02:11,833 --> 00:02:13,443
+Asosiy asboblar.
+
+25
+00:02:13,543 --> 00:02:17,443
+Extrude — tanlangan yoq,
+qirra yoki çöqqidan yangi
+
+26
+00:02:17,483 --> 00:02:21,723
+geometriyani çözib çiqaradi;
+Blender da E tugmasi.
+
+27
+00:02:21,773 --> 00:02:28,503
+Inset — yoq içida unga parallel kiçikroq
+yoq va ramka hosil qiladi; I tugmasi.
+
+28
+00:02:28,613 --> 00:02:34,403
+Bevel — ötkir qirrani bir yoki bir
+neça qator yoqlar bilan almaştiradi;
+
+29
+00:02:34,443 --> 00:02:37,443
+Ctrl + B, 3ds Maxʼda esa Chamfer.
+
+30
+00:02:37,483 --> 00:02:40,739
+Real buyumlarda mutlaq ötkir qirra bölmaydi,
+
+31
+00:02:40,779 --> 00:02:45,423
+şuning uçun kiçik faska
+yoruğlikni realistik aks ettiradi.
+
+32
+00:02:47,050 --> 00:02:52,591
+Loop Cut — törtburçaklar halqasi
+böylab yangi qirra halqasini qöşadi;
+
+33
+00:02:52,631 --> 00:02:56,570
+Ctrl + R, 3ds Maxʼda Connect yoki Swift Loop.
+
+34
+00:02:57,080 --> 00:03:01,500
+Knife — yoqlarni ixtiyoriy
+çiziq böyiça kesadi; K.
+
+35
+00:03:01,930 --> 00:03:06,269
+Bridge — ikki qirra halqasi orasini
+yangi yoqlar bilan tutaştiradi.
+
+36
+00:03:06,640 --> 00:03:13,040
+Merge — tanlangan çöqqilarni bitta
+nuqtaga birlaştiradi; M, 3ds Maxʼda Weld.
+
+37
+00:03:13,080 --> 00:03:18,250
+Mirror esa simmetrik obyektning faqat
+yarmini modellaştirişga imkon beradi.
+
+38
+00:03:19,833 --> 00:03:22,333
+Endi oddiy taburetni yasaymiz.
+
+39
+00:03:22,403 --> 00:03:29,753
+Birinçi: Shift + A bilan kub qöşiladi va S,
+Shift + Z bilan yassi ötirğiçga aylantiriladi.
+
+40
+00:03:30,233 --> 00:03:33,372
+Ikkinçi: Tab bilan tahrirlaş rejimiga ötib,
+
+41
+00:03:33,412 --> 00:03:39,183
+pastki yoq tanlanadi va I bilan içkariga
+siljitiladi — ramka hosil böladi.
+
+42
+00:03:39,283 --> 00:03:44,399
+Uçinçi: Ctrl + R bilan pastki
+yoq ikki yönalişda bölinadi,
+
+43
+00:03:44,439 --> 00:03:48,472
+burçaklarda törtta kiçik yoq paydo böladi.
+
+44
+00:03:49,203 --> 00:03:57,923
+Törtinçi: bu tört yoq Extrude Individual Faces
+bilan pastga çöziladi — oyoqlar hosil böladi.
+
+45
+00:03:58,273 --> 00:04:03,143
+Beşinçi: oyoqlar örtasiga halqa
+qöşilib, biroz toraytiriladi.
+
+46
+00:04:03,513 --> 00:04:11,163
+Oltinçi: ötirğiçning yuqori qirralariga Ctrl
++ B bilan ikki-uç segmentli faska beriladi.
+
+47
+00:04:11,203 --> 00:04:12,783
+Yettinçi: Shade Auto Smooth.
+
+48
+00:04:13,253 --> 00:04:19,043
+Natija — ikki yuzdan kam yoqli,
+töliq törtburçakli va manifold model.
+
+49
+00:04:19,573 --> 00:04:23,598
+3ds Maxʼda xuddi şu ketma-ketlik
+Editable Poly ning Inset,
+
+50
+00:04:23,638 --> 00:04:27,863
+Extrude, Connect va Chamfer
+buyruqlari bilan bajariladi.
+
+51
+00:04:29,467 --> 00:04:31,636
+Ikki keng tarqalgan xato bor.
+
+52
+00:04:32,057 --> 00:04:35,497
+Extrude bekor qilinganda,
+masalan Esc bosilganda,
+
+53
+00:04:35,537 --> 00:04:41,818
+yangi geometriya joyida qolib ketadi va
+ustma-ust tuşgan ikkilangan yoqlar paydo böladi —
+
+54
+00:04:41,858 --> 00:04:44,857
+bu eng köp uçraydigan boşlovçi xatosi.
+
+55
+00:04:45,567 --> 00:04:50,958
+Ikkinçisi: loop cut faqat törtburçaklar
+orqali töliq halqa böylab ötadi;
+
+56
+00:04:50,998 --> 00:04:54,757
+yöldagi uçburçak yoki n-gon halqani töxtatadi.
+
+57
+00:04:54,797 --> 00:04:59,496
+Şuning uçun tartibli törtburçakli
+topologiya işni tezlaştiradi.
+
+58
+00:05:01,133 --> 00:05:07,743
+Blender da tör Edit Mode da
+tahrirlanadi, unga Tab bilan ötiladi.
+
+59
+00:05:07,963 --> 00:05:13,593
+Bir — çöqqilar, ikki — qirralar,
+uç — yoqlarni tanlaş rejimi.
+
+60
+00:05:14,353 --> 00:05:18,154
+Alt va siçqonçaning çap tugmasi butun halqani,
+
+61
+00:05:18,194 --> 00:05:24,613
+Ctrl + Alt bilan esa ring ni, L —
+kursor ostidagi boğliq bölakni tanlaydi.
+
+62
+00:05:24,653 --> 00:05:31,671
+3ds Maxʼda obyekt avval Editable Poly ga
+aylantiriladi va beşta daraja bilan işlanadi:
+
+63
+00:05:31,711 --> 00:05:35,212
+Vertex, Edge, Border, Polygon, Element.
+
+64
+00:05:36,800 --> 00:05:43,060
+Modifikatorlar — asl törni özgartirmasdan,
+buzilmaydigan tarzda işlovçi amallar steki.
+
+65
+00:05:43,100 --> 00:05:48,784
+Parametrlarni istalgan vaqtda özgartiriş
+yoki modifikatorni öçiriş mumkin,
+
+66
+00:05:48,824 --> 00:05:52,070
+Apply esa natijani törga qatʼiy yozadi.
+
+67
+00:05:52,110 --> 00:05:59,445
+Eng köp işlatiladiganlari: Mirror,
+Subdivision Surface, Solidify, Array va Bevel;
+
+68
+00:05:59,485 --> 00:06:07,160
+3ds Maxʼda ularning muqobillari — Symmetry,
+TurboSmooth, Shell, Array va Chamfer.
+
+69
+00:06:08,877 --> 00:06:14,187
+Mirror da Clipping yoqilsa, simmetriya
+tekisligidagi çöqqilar undan ötib ketmaydi.
+
+70
+00:06:14,377 --> 00:06:19,580
+Subdivision Surface har bir
+törtburçakni törttaga böladi:
+
+71
+00:06:19,620 --> 00:06:26,267
+k darajada yoqlar soni 4ᵏ marta
+oşadi; Ctrl + 1, 2, 3 uni tez qöşadi.
+
+72
+00:06:26,347 --> 00:06:33,577
+Qirrani ötkir saqlaş uçun yaqiniga tayanç halqa
+qöşiladi yoki Shift + E bilan Edge Crease beriladi.
+
+73
+00:06:33,637 --> 00:06:37,392
+Solidify bir qatlamli sirtga qalinlik beradi,
+
+74
+00:06:37,432 --> 00:06:43,467
+Array esa obyektni takrorlaydi —
+zinapoya, panjara yoki zanjir uçun.
+
+75
+00:06:45,343 --> 00:06:51,533
+Modifikatorlar steki yuqoridan pastga
+bajariladi va tartib natijaga taʼsir qiladi.
+
+76
+00:06:51,903 --> 00:06:59,273
+Odatiy tartib: Mirror, Array, Solidify,
+Bevel va oxirida Subdivision Surface.
+
+77
+00:06:59,553 --> 00:07:05,632
+Agar silliqlaş Mirror dan oldin qöyilsa,
+simmetriya çiziği böylab çok paydo bölişi mumkin.
+
+78
+00:07:07,333 --> 00:07:10,393
+Törni Python bilan ham yaratiş mumkin.
+
+79
+00:07:10,483 --> 00:07:16,243
+bpy moduli sahnani, bmesh esa
+tör topologiyasini boşqaradi.
+
+80
+00:07:16,983 --> 00:07:27,433
+Skript kubni OBJ dagi çöqqi va yoq
+röyxatlaridan yaratadi: V, E, F = 8, 12, 6.
+
+81
+00:07:27,523 --> 00:07:34,214
+Keyin yuqori yoqni bir birlik
+yuqoriga extrude qiladi:
+
+82
+00:07:34,254 --> 00:07:41,723
+12, 20, 10, va 12 − 20 + 10 =
+2 — model yopiq va manifold.
+
+83
+00:07:41,763 --> 00:07:45,613
+Oxirida ikki darajali silliqlaş
+modifikatori qöşiladi.
+
+84
+00:07:47,333 --> 00:07:54,803
+Agar use_keep_orig=True berilsa, asl yoq
+öçirilmaydi va çözilgan qism ostida içki yoq qoladi.
+
+85
+00:07:54,843 --> 00:08:04,523
+Yoqlar soni ön bir böladi va Eyler
+formulasi buziladi: 12 − 20 + 11 = 3.
+
+86
+00:08:04,563 --> 00:08:12,483
+Bu non-manifold geometriyaning eng sodda misoli
+— uçta yoqqa tegişli qirralar paydo böladi.
+
+87
+00:08:14,077 --> 00:08:15,937
+Butun mavzuni jamlaymiz.
+
+88
+00:08:16,167 --> 00:08:22,607
+Polygonal tör çöqqi, qirra va yoqdan
+iborat; normallar yoritişning asosi.
+
+89
+00:08:22,667 --> 00:08:26,383
+Tör xotirada turli tuzilmalarda saqlanadi,
+
+90
+00:08:26,423 --> 00:08:32,537
+Eyler formulasi va manifold şartlari
+uning töğriligini tekşiradi.
+
+91
+00:08:32,607 --> 00:08:36,495
+Box va edge modeling, extrude,
+inset, bevel, loop cut,
+
+92
+00:08:36,535 --> 00:08:43,236
+knife va bridge asboblari hamda modifikatorlar
+polygonal modellaştirişning amaliy asosi.
+
+93
+00:08:44,977 --> 00:08:46,156
+Amaliy topşiriq.
+
+94
+00:08:46,317 --> 00:08:55,777
+Birinçi: yettita qadam böyiça taburetni Blender
+da yasang va Statistics da V − E + F ni tekşiring.
+
+95
+00:08:55,937 --> 00:08:59,526
+Ikkinçi: unga Mirror va
+Subdivision Surface qöşib,
+
+96
+00:08:59,566 --> 00:09:03,786
+tayanç halqalar bilan va
+ularsiz natijani soliştiring.
+
+97
+00:09:03,847 --> 00:09:07,519
+Uçinçi: darsdagi Python
+skriptni Scripting oynasida
+
+98
+00:09:07,559 --> 00:09:11,717
+işga tuşiring va use_keep_orig
+bilan natijani köring.
+
+99
+00:09:12,267 --> 00:09:17,477
+Xohlovçilar uçun: xuddi şu taburetni
+3ds Max da Editable Poly bilan yasang.
+
+100
+00:09:19,143 --> 00:09:21,673
+Şu bilan beşinçi mavzu yakunlandi.
+
+101
+00:09:22,163 --> 00:09:28,429
+Keyingi darsda törning sifatini belgilovçi
+tuşunça — topologiya bilan tanişamiz:
+
+102
+00:09:28,469 --> 00:09:34,602
+qirra halqalari, pole nuqtalari,
+non-manifold xatolarini topiş va tuzatiş.
+
+103
+00:09:35,203 --> 00:09:36,203
+Körişgunça!

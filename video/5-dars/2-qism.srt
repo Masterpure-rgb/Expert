@@ -1,0 +1,402 @@
+1
+00:00:02,010 --> 00:00:09,250
+Modellaştiriş asbobi har bir amalda törga
+savol beradi: bu çöqqiga qaysi yoqlar tutaşgan?
+
+2
+00:00:09,570 --> 00:00:12,210
+Bu qirraning narigi tomonida qaysi yoq bor?
+
+3
+00:00:12,330 --> 00:00:16,610
+Bunday savollar bir amalning
+özida köp marta beriladi,
+
+4
+00:00:16,650 --> 00:00:21,390
+javob tezligi esa tör xotirada
+qanday saqlanişiga boğliq.
+
+5
+00:00:21,430 --> 00:00:30,420
+Bugun saqlaş tuzilmalari, OBJ formati, Eyler
+formulasi va manifold tuşunçasini köramiz.
+
+6
+00:00:32,767 --> 00:00:35,967
+Uç ölçovli modellaştiriş texnologiyalari.
+
+7
+00:00:36,397 --> 00:00:38,797
+5-dars, 2-qism.
+
+8
+00:00:39,167 --> 00:00:40,967
+Xotiradagi tör.
+
+9
+00:00:43,277 --> 00:00:46,265
+Törni xotirada saqlaşning bir neça usuli bor,
+
+10
+00:00:46,305 --> 00:00:51,517
+va tanlov xotira hajmi bilan qöşnilik
+sörovlari tezligi orasidagi murosa.
+
+11
+00:00:51,907 --> 00:00:56,847
+Eng sodda va eng keng tarqalgan
+usul — yoq–çöqqi röyxati.
+
+12
+00:00:57,147 --> 00:01:03,886
+Unda ikkita massiv saqlanadi: çöqqilar koordinatalari
+va har bir yoq uçun çöqqilar indekslari.
+
+13
+00:01:05,777 --> 00:01:11,137
+Bu usulning maşhur namunasi —
+matnli Wavefront OBJ formati.
+
+14
+00:01:11,357 --> 00:01:16,887
+Kub fayli sakkizta v qatori va oltita f
+qatoridan iborat; indekslar birdan boşlanadi.
+
+15
+00:01:16,927 --> 00:01:26,257
+Har bir f qatorida çöqqilar taşqaridan
+qaralganda soat miliga teskari tartibda yozilgan,
+
+16
+00:01:26,297 --> 00:01:32,113
+şuning uçun barça normallar
+taşqariga qaraydi: masalan,
+
+17
+00:01:32,153 --> 00:01:39,587
+f 5 6 7 8 uçun normal yuqoriga, f
+1 4 3 2 uçun esa pastga yönalgan.
+
+18
+00:01:41,767 --> 00:01:49,074
+Töliq OBJ faylda tekstura koordinatalari
+vt va normallar vn qatorlari ham saqlanadi,
+
+19
+00:01:49,114 --> 00:01:53,957
+yoq esa çöqqi, UV va normal
+indekslari bilan yoziladi.
+
+20
+00:01:53,997 --> 00:01:58,817
+Qirralar alohida saqlanmaydi
+— ular yoqlardan tiklanadi.
+
+21
+00:01:58,857 --> 00:02:03,957
+Yoq–çöqqi röyxati ixçam, lekin
+qöşnilik sörovi sekin: masalan,
+
+22
+00:02:03,997 --> 00:02:10,847
+yettinçi çöqqiga tutaşgan yoqlarni topiş
+uçun butun röyxatni körib çiqiş kerak.
+
+23
+00:02:12,567 --> 00:02:20,177
+Half-edge, yaʼni yarim qirra tuzilmasi qöşnilik
+sörovlarini doimiy vaqtda bajariş uçun möljallangan.
+
+24
+00:02:20,587 --> 00:02:25,287
+Unda har bir qirra qarama-qarşi
+yönalgan ikkita yarim qirraga bölinadi.
+
+25
+00:02:25,327 --> 00:02:32,559
+Har bir yarim qirra beşta havolani saqlaydi:
+boşlanğiç çöqqi, qöşni yoqdagi egizak —
+
+26
+00:02:32,599 --> 00:02:40,517
+twin, şu yoq böylab keyingi va oldingi yarim
+qirralar — next va prev, hamda tegişli yoq.
+
+27
+00:02:41,297 --> 00:02:45,027
+Çöqqi va yoq esa faqat bittadan
+yarim qirraga havola saqlaydi.
+
+28
+00:02:46,710 --> 00:02:54,720
+Çöqqi atrofidagi barça yoqlarni aylanib çiqiş
+uçun bitta amal takrorlanadi: h = h.twin.next.
+
+29
+00:02:54,760 --> 00:03:00,850
+Bu çöqqining valentligiga, yaʼni unga tutaşgan
+qirralar soniga proporsional vaqt oladi.
+
+30
+00:03:01,410 --> 00:03:05,630
+Python tilida yarim qirra beş
+maydonli sinf sifatida yoziladi.
+
+31
+00:03:05,670 --> 00:03:12,960
+Lekin half-edge faqat manifold törlarni ifodalay
+oladi — bu uning ham kuçli, ham çeklangan tomoni.
+
+32
+00:03:14,467 --> 00:03:21,407
+Tarixan birinçilardan bölgan winged-edge, yaʼni
+qanotli qirra tuzilmasida asosiy element — qirra.
+
+33
+00:03:21,757 --> 00:03:25,684
+U ikki çöqqi, ikki tomondagi
+yoqlar va törtta qanot —
+
+34
+00:03:25,724 --> 00:03:31,487
+çap va öng yoqlardagi oldingi va
+keyingi qirralarga havolalarni saqlaydi.
+
+35
+00:03:31,937 --> 00:03:36,196
+Qöşnilik sörovlari tez, lekin qirra
+yönalişini har safar tekşiriş kerak,
+
+36
+00:03:36,236 --> 00:03:38,686
+şuning uçun algoritmlar murakkabroq.
+
+37
+00:03:39,177 --> 00:03:42,481
+Blender esa BMesh tuzilmasidan foydalanadi:
+
+38
+00:03:42,521 --> 00:03:48,002
+u çöqqi atrofidagi disk va qirra
+atrofidagi radial halqalarni saqlaydi,
+
+39
+00:03:48,042 --> 00:03:52,696
+şu tufayli non-manifold
+geometriyani ham ifodalay oladi.
+
+40
+00:03:54,367 --> 00:03:55,827
+Jadvalda soliştiramiz.
+
+41
+00:03:56,137 --> 00:04:01,346
+Yoq–çöqqi röyxati eng kam xotira
+oladi, lekin qöşnilik sörovi sekin.
+
+42
+00:04:01,727 --> 00:04:06,156
+Winged-edge va half-edge tez
+işlaydi, ammo xotira köproq kerak;
+
+43
+00:04:06,196 --> 00:04:09,547
+half-edge esa non-manifold ni ifodalamaydi.
+
+44
+00:04:09,987 --> 00:04:16,466
+BMesh eng köp xotira talab qiladi, lekin tez
+işlaydi va istalgan geometriyani ifodalaydi.
+
+45
+00:04:18,133 --> 00:04:22,873
+Tör uçun eng muhim topologik
+munosabat — Eyler formulasi.
+
+46
+00:04:23,873 --> 00:04:29,157
+Teşiksiz yopiq köpyoqlik uçun V − E + F = 2:
+
+47
+00:04:29,197 --> 00:04:38,573
+çöqqilar sonidan qirralar sonini ayirib,
+yoqlar sonini qöşsak, ikki çiqadi.
+
+48
+00:04:38,723 --> 00:04:44,513
+Kub uçun 8 − 12 + 6 = 2.
+
+49
+00:04:44,553 --> 00:04:49,200
+Formula yoqlarning şakliga boğliq emas:
+
+50
+00:04:49,240 --> 00:04:58,553
+kubni bir marta Subdivision Surface
+bilan bölsak, 26 − 48 + 24 — yana ikki.
+
+51
+00:05:00,133 --> 00:05:06,870
+Umumiy holda V − E + F =
+χ = 2 − 2g, bu yerda χ —
+
+52
+00:05:06,910 --> 00:05:16,062
+Eyler xarakteristikasi, g — jins,
+yaʼni sirtdagi tutqiçlar soni.
+
+53
+00:05:16,343 --> 00:05:18,293
+Sfera uçun g = 0 va χ = 2.
+
+54
+00:05:18,333 --> 00:05:24,313
+Tor, yaʼni bublik uçun g = 1 va χ = 0.
+
+55
+00:05:24,353 --> 00:05:29,312
+Ikki tutqiçli krujka uçun esa χ = −2.
+
+56
+00:05:31,030 --> 00:05:34,710
+Formuladan amaliy natijalar kelib çiqadi.
+
+57
+00:05:34,750 --> 00:05:40,359
+Yopiq uçburçakli törda har
+bir yoqda uçta qirra bor,
+
+58
+00:05:40,399 --> 00:05:46,239
+har bir qirra ikki yoqqa
+tegişli, demak E = 3F / 2.
+
+59
+00:05:46,610 --> 00:05:55,521
+Uni formulaga qöysak, F = 2V − 4: yoqlar
+çöqqilardan taxminan ikki barobar köp,
+
+60
+00:05:55,561 --> 00:06:00,950
+çöqqining örtaça valentligi esa oltiga yaqin.
+
+61
+00:06:00,990 --> 00:06:09,670
+Törtburçakli törda E = 2F, V =
+F + 2, valentlik törtga yaqin.
+
+62
+00:06:10,070 --> 00:06:17,109
+Şuning uçun 10 000 quad dan iborat model
+uçburçaklaşgandan keyin 20 000 uçburçakka aylanadi.
+
+63
+00:06:18,797 --> 00:06:21,287
+Formula buzilsa, törda xato bor.
+
+64
+00:06:21,787 --> 00:06:25,727
+Şu bilan boğliq muhim tuşunça
+— manifold, yaʼni köp xillik.
+
+65
+00:06:25,767 --> 00:06:29,817
+Tör manifold hisoblanadi,
+agar uçta şart bajarilsa.
+
+66
+00:06:30,087 --> 00:06:36,416
+Birinçi: har bir qirra aniq ikkita
+yoqqa, çegarada esa bitta yoqqa tegişli.
+
+67
+00:06:36,707 --> 00:06:42,246
+Ikkinçi: har bir çöqqi atrofidagi yoqlar
+bitta uzluksiz yelpiğiç hosil qiladi.
+
+68
+00:06:42,597 --> 00:06:47,157
+Uçinçi: qöşni yoqlarning
+normallari izçil yönalgan.
+
+69
+00:06:48,867 --> 00:06:54,766
+Uçta yoqqa tegişli qirra, ikki kubning
+faqat bitta çöqqi orqali tutaşişi,
+
+70
+00:06:54,806 --> 00:07:01,127
+içki yoqlar, yakka qirra va çöqqilar
+— non-manifold geometriyaga misollar.
+
+71
+00:07:01,757 --> 00:07:05,672
+Bunday törlar uç ölçovli
+bosmada, fizik simulyatsiyada,
+
+72
+00:07:05,712 --> 00:07:10,757
+boolean amallarda va Subdivision
+Surface da xatolarga olib keladi.
+
+73
+00:07:10,867 --> 00:07:16,177
+Ularni topiş va tuzatiş usullarini keyingi
+darsda, topologiya mavzusida köramiz.
+
+74
+00:07:17,733 --> 00:07:18,962
+Amaliy topşiriq.
+
+75
+00:07:19,233 --> 00:07:26,452
+Birinçi: Blender da Viewport Overlays menyusidan
+Statistics ni yoqing va kub hamda tor uçun V,
+
+76
+00:07:26,492 --> 00:07:30,573
+E, F sonlarini yozib, Eyler
+formulasini tekşiring.
+
+77
+00:07:30,613 --> 00:07:39,150
+Ikkinçi: matn muharririda tetraedrning OBJ faylini
+qölda yozing — törtta çöqqi va törtta yoq —
+
+78
+00:07:39,190 --> 00:07:46,173
+va uni Blender ga import qiling;
+normallar taşqariga qaraganini tekşiring.
+
+79
+00:07:46,213 --> 00:07:54,043
+Uçinçi: ikki kubni bitta çöqqi orqali
+tutaştiring va V − E + F ni hisoblang.
+
+80
+00:07:55,577 --> 00:07:56,657
+Xulosa qilaylik.
+
+81
+00:07:56,697 --> 00:08:02,918
+Tör yoq–çöqqi röyxati, winged-edge,
+half-edge yoki BMesh körinişida saqlanadi —
+
+82
+00:08:02,958 --> 00:08:06,617
+har biri xotira va tezlik orasidagi murosa.
+
+83
+00:08:06,657 --> 00:08:11,677
+Eyler formulasi va manifold şartlari
+törning töğriligini tekşiriş vositasi.
+
+84
+00:08:12,007 --> 00:08:19,456
+Keyingi qismda amaliyotga ötamiz: box modeling,
+asosiy asboblar, modifikatorlar va Python skript.
+
+85
+00:08:19,767 --> 00:08:20,647
+Körişgunça!

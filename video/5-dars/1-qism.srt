@@ -1,0 +1,512 @@
+1
+00:00:02,000 --> 00:00:06,570
+Ekrandagi bu silliq köza aslida
+minglab tekis bölakdan iborat.
+
+2
+00:00:07,090 --> 00:00:11,030
+Yaqinroq qarasak, uning sirti
+kiçik uçburçaklarga bölinadi.
+
+3
+00:00:11,510 --> 00:00:15,183
+Zamonaviy öyinlar, multfilmlar
+va virtual reallikdagi
+
+4
+00:00:15,223 --> 00:00:18,475
+deyarli barça obyektlar
+aynan şunday saqlanadi,
+
+5
+00:00:18,515 --> 00:00:24,620
+çunki grafik protsessor uçburçaklarni
+sekundiga yuzlab million marta qayta işlaydi.
+
+6
+00:00:24,660 --> 00:00:30,140
+Bugun törning elementlari, yoq
+turlari va normallar bilan tanişamiz.
+
+7
+00:00:32,077 --> 00:00:34,987
+Uç ölçovli modellaştiriş texnologiyalari.
+
+8
+00:00:35,527 --> 00:00:37,847
+5-dars, 1-qism.
+
+9
+00:00:38,087 --> 00:00:40,917
+Çöqqi, qirra, yoq.
+
+10
+00:00:43,033 --> 00:00:48,374
+Polygonal modellaştiriş — obyekt sirtini
+çekli sondagi tekis köpburçaklar,
+
+11
+00:00:48,414 --> 00:00:53,053
+yaʼni polygonlar töplami sifatida
+ifodalaş va tahrirlaş usuli.
+
+12
+00:00:53,093 --> 00:00:57,923
+Bunday ifoda polygonal
+tör yoki mesh deb ataladi.
+
+13
+00:00:58,493 --> 00:01:03,369
+NURBS sirtlaridan farqli ravişda,
+tör sirtni aniq formula bilan emas,
+
+14
+00:01:03,409 --> 00:01:07,413
+uni yaqinlaştiruvçi tekis
+bölaklar bilan ifodalaydi.
+
+15
+00:01:07,473 --> 00:01:11,841
+Bölaklar qançalik mayda bölsa,
+sirt şunçalik silliq körinadi,
+
+16
+00:01:11,881 --> 00:01:15,143
+lekin xotira va hisoblaş sarfi ham oşadi.
+
+17
+00:01:17,000 --> 00:01:20,120
+Har qanday tör uç turdagi elementdan tuziladi.
+
+18
+00:01:20,450 --> 00:01:25,670
+Çöqqi — fazodagi (x, y, z)
+koordinatalar bilan berilgan nuqta.
+
+19
+00:01:25,950 --> 00:01:32,659
+U törning yagona geometrik elementi: butun şakl
+maʼlumoti aynan çöqqilar koordinatalarida saqlanadi.
+
+20
+00:01:33,160 --> 00:01:38,780
+Çöqqiga normal, rang, tekstura koordinatalari
+va suyaklar oğirliklari ham biriktiriladi.
+
+21
+00:01:38,820 --> 00:01:45,010
+Qirra — ikki çöqqini tutaştiruvçi kesma;
+qirralar törning karkasini hosil qiladi.
+
+22
+00:01:45,880 --> 00:01:50,889
+Yoq — uç yoki undan ortiq qirra
+bilan çegaralangan tekis soha.
+
+23
+00:01:51,320 --> 00:01:54,390
+Yoq çöqqilarning tartiblangan
+röyxati bilan beriladi
+
+24
+00:01:54,430 --> 00:01:57,780
+va aynan şu tartib uning
+taşqi tomonini belgilaydi.
+
+25
+00:01:58,300 --> 00:02:02,770
+Blenderʼda u Face, 3ds Maxʼda
+esa Polygon deb ataladi.
+
+26
+00:02:04,310 --> 00:02:08,280
+Yoqlar çöqqilar soni
+böyiça uç guruhga bölinadi.
+
+27
+00:02:09,090 --> 00:02:15,530
+Uçburçak doimo tekis: fazodagi istalgan
+uç nuqta bitta tekislikda yotadi.
+
+28
+00:02:15,900 --> 00:02:20,461
+Şuning uçun grafik protsessor
+faqat uçburçaklar bilan işlaydi,
+
+29
+00:02:20,501 --> 00:02:24,510
+boşqa yoqlar renderdan oldin
+uçburçaklarga bölinadi.
+
+30
+00:02:24,550 --> 00:02:27,932
+Törtburçak — modellaştirişda eng qulay yoq:
+
+31
+00:02:27,972 --> 00:02:34,160
+u tartibli qatorlar va halqalar hosil
+qiladi, uni kesiş va silliqlaş oson.
+
+32
+00:02:34,590 --> 00:02:38,360
+N-gon — beş va undan ortiq çöqqili yoq.
+
+33
+00:02:38,400 --> 00:02:44,229
+n çöqqili qavariq köpburçak doimo
+n − 2 ta uçburçakka bölinadi.
+
+34
+00:02:45,833 --> 00:02:51,143
+Törtburçakni ikki diagonaldan biri
+böyiça ikki xil uçburçaklaş mumkin.
+
+35
+00:02:51,693 --> 00:02:56,991
+Agar törtburçak tekis bölmasa, bu
+tanlov sirtning körinişini özgartiradi:
+
+36
+00:02:57,031 --> 00:03:01,353
+bir holatda burma içkariga,
+boşqasida taşqariga çiqadi.
+
+37
+00:03:01,823 --> 00:03:08,243
+Şuning uçun professional modellaştirişda deyarli
+tekis törtburçaklar bilan işlaş tavsiya etiladi.
+
+38
+00:03:08,283 --> 00:03:11,730
+N-gon esa tekis va qözğalmas sirtda zararsiz,
+
+39
+00:03:11,770 --> 00:03:19,432
+lekin egri yoki deformatsiyalanadigan joyda
+kutilmagan uçburçaklaşiş va soya xatolarini beradi.
+
+40
+00:03:19,793 --> 00:03:24,346
+Xulosa: uçburçak — yakuniy
+eksport uçun, törtburçak —
+
+41
+00:03:24,386 --> 00:03:30,493
+modellaştiriş va animatsiya uçun,
+n-gon — faqat tekis sohalar uçun.
+
+42
+00:03:32,133 --> 00:03:35,207
+Polygonlar soni modelning
+detallaştiriş darajasini
+
+43
+00:03:35,247 --> 00:03:38,723
+belgilaydi va maqsadli
+platformaga qarab tanlanadi.
+
+44
+00:03:39,223 --> 00:03:43,472
+Kam polygonli, low-poly model
+faqat umumiy siluetni uzatadi,
+
+45
+00:03:43,512 --> 00:03:48,173
+mayda detallar esa tekstura va
+normal xarita orqali çiziladi.
+
+46
+00:03:48,243 --> 00:03:51,718
+Yuqori polygonli, high-poly
+model haykaltaroşlik
+
+47
+00:03:51,758 --> 00:03:56,258
+dasturlarida yaratiladi va
+millionlab yoqqa ega bölişi mumkin;
+
+48
+00:03:56,298 --> 00:04:00,493
+undan past polygonli modelga
+normal xarita pişiriladi.
+
+49
+00:04:00,533 --> 00:04:05,702
+Masalan, asosiy personaj mobil
+yoki VR ilovada 5 000 – 20 000,
+
+50
+00:04:05,742 --> 00:04:11,331
+kompyuter va konsol öyinida 30 000
+– 100 000 uçburçakka ega böladi,
+
+51
+00:04:11,371 --> 00:04:15,032
+kinoda esa subdivision bilan millionlab.
+
+52
+00:04:16,843 --> 00:04:20,793
+Normal — sirtga perpendikulyar
+bölgan birlik vektor.
+
+53
+00:04:21,053 --> 00:04:29,258
+U yoruğlik hisobining asosi: Lambert
+qonuniga köra diffuz yoritilganlik I = max(0,
+
+54
+00:04:29,298 --> 00:04:35,832
+n · l), bu yerda l — yoruğlik
+manbaiga yönalgan birlik vektor.
+
+55
+00:04:35,923 --> 00:04:39,323
+Yoruğlik yoqqa qiya tuşgan sari u xiralaşadi.
+
+56
+00:04:39,373 --> 00:04:42,913
+Normal yoqning old va orqa
+tomonini ham ajratadi:
+
+57
+00:04:42,953 --> 00:04:48,952
+orqa yoqlarni renderlamaslik, yaʼni
+back-face culling, aynan şunga asoslanadi.
+
+58
+00:04:49,143 --> 00:04:53,832
+Fizik simulyatsiya va uç ölçovli
+bosma uçun ham normallar zarur.
+
+59
+00:04:55,420 --> 00:05:02,760
+Yoq normali yoq tekisligida yotgan ikki
+vektorning vektor köpaytmasi orqali topiladi.
+
+60
+00:05:02,920 --> 00:05:08,509
+Çöqqilari taşqaridan
+qaralganda soat miliga teskari
+
+61
+00:05:08,549 --> 00:05:14,912
+tartibda berilgan ABC uçburçak
+uçun N = (B − A) × (C − A),
+
+62
+00:05:14,952 --> 00:05:20,350
+birlik normal esa N ni
+uzunligiga bölib olinadi.
+
+63
+00:05:20,390 --> 00:05:24,386
+Vektor köpaytma öng qöl qoidasiga böysunadi:
+
+64
+00:05:24,426 --> 00:05:31,330
+çöqqilar tartibi teskari bölsa, normal
+ham qarama-qarşi tomonga qaraydi.
+
+65
+00:05:31,470 --> 00:05:37,140
+Şuning uçun tördagi barça yoqlarda
+çöqqilar tartibi izçil bölişi kerak.
+
+66
+00:05:38,800 --> 00:05:39,470
+Misol.
+
+67
+00:05:40,090 --> 00:05:47,840
+A(0, 0, 0), B(2, 0, 0) va C(0, 3, 1).
+
+68
+00:05:47,930 --> 00:05:55,640
+Unda B − A = (2, 0, 0), C − A = (0, 3, 1).
+
+69
+00:05:55,960 --> 00:06:05,030
+Determinant orqali vektor köpaytmani
+hisoblaymiz: N = (0, −2, 6).
+
+70
+00:06:05,080 --> 00:06:25,420
+Uning uzunligi ildiz ostida qirq, taxminan 6,325,
+demak birlik normal taxminan (0; −0,316; 0,949).
+
+71
+00:06:25,750 --> 00:06:45,720
+Qöşimça natija: uçburçak yuzi S = ‖N‖ / 2 ≈
+3,162, tekislik tenglamasi esa −2y + 6z = 0.
+
+72
+00:06:45,760 --> 00:06:54,389
+Yoruğlik yuqoridan tuşsa, bu yoqning
+yoritilganligi 0,949 ga teng.
+
+73
+00:06:56,077 --> 00:07:00,093
+Törtburçak va n-gon uçun
+normal Nyuell usuli bilan,
+
+74
+00:07:00,133 --> 00:07:08,187
+barça qirralar böyiça yiğindi sifatida hisoblanadi;
+bu usul tekis bölmagan köpburçakda ham barqaror.
+
+75
+00:07:08,227 --> 00:07:14,217
+Çöqqi normali esa çöqqiga tutaşgan
+yoqlar normallarining örtaçasi.
+
+76
+00:07:14,257 --> 00:07:20,626
+Oğirlik sifatida birlar, yoqlarning yuzalari
+yoki yoqning şu çöqqidagi burçagi olinadi;
+
+77
+00:07:20,666 --> 00:07:23,987
+Blender burçak böyiça oğirlaşni işlatadi.
+
+78
+00:07:24,027 --> 00:07:36,318
+Masalan, kub qirrasidagi çöqqida ikki yoq
+normallari (0, 0, 1) va (1, 0, 0) bölsa,
+
+79
+00:07:36,358 --> 00:07:47,936
+örtaça (0,5; 0; 0,5), normallangandan
+keyin esa taxminan (0,707; 0; 0,707).
+
+80
+00:07:49,500 --> 00:07:52,700
+Ikki xil normal ikki xil soyalaşni beradi.
+
+81
+00:07:52,800 --> 00:08:00,400
+Flat shading da har bir yoq bitta normal bilan
+yoritiladi va model qirrali, kristall kabi körinadi.
+
+82
+00:08:00,450 --> 00:08:05,192
+Smooth shading da çöqqi normallari
+yoq böylab interpolyatsiya qilinadi —
+
+83
+00:08:05,232 --> 00:08:09,840
+bu Phong usuli; natijada kam
+polygonli sfera ham silliq körinadi.
+
+84
+00:08:09,880 --> 00:08:15,229
+Lekin silliq soyalaş faqat yoritişni
+özgartiradi, geometriyani emas:
+
+85
+00:08:15,269 --> 00:08:19,610
+sferaning çetida siluet
+baribir köpburçakli qoladi.
+
+86
+00:08:21,177 --> 00:08:24,941
+Real modelda bir vaqtda silliq
+va ötkir qirralar kerak:
+
+87
+00:08:24,981 --> 00:08:29,777
+silindrning yon sirti silliq, asos
+bilan tutaşgan joyi esa ötkir.
+
+88
+00:08:30,087 --> 00:08:36,617
+Blender 4.1 dan boşlab buning uçun
+Shade Auto Smooth buyruği işlatiladi.
+
+89
+00:08:36,657 --> 00:08:41,840
+U Smooth by Angle modifikatorini qöşadi
+va qöşni yoqlar orasidagi burçak,
+
+90
+00:08:41,880 --> 00:08:46,187
+odatda, 30° dan katta bölgan
+qirralarni ötkir qoldiradi.
+
+91
+00:08:46,317 --> 00:08:50,707
+Alohida qirrani Mark Sharp
+bilan qölda belgilaş ham mumkin.
+
+92
+00:08:50,747 --> 00:08:54,238
+3ds Maxʼda bu vazifani
+silliqlaş guruhlari bajaradi:
+
+93
+00:08:54,278 --> 00:09:01,367
+bir xil guruhdagi qöşni yoqlar silliq tutaşadi,
+turli guruhlar orasida esa ötkir qirra hosil böladi.
+
+94
+00:09:03,600 --> 00:09:04,900
+Amaliy topşiriq.
+
+95
+00:09:05,040 --> 00:09:16,890
+Birinçi: A(1, 0, 0), B(0, 2, 0) va C(0, 0, 2)
+uçburçakning birlik normalini va yuzini hisoblang.
+
+96
+00:09:17,400 --> 00:09:22,075
+Ikkinçi: Blender da ön ikki segment
+va sakkiz halqali sfera qöşing,
+
+97
+00:09:22,115 --> 00:09:25,370
+Shade Flat va Shade Smooth ni soliştiring.
+
+98
+00:09:26,000 --> 00:09:31,680
+Uçinçi: silindrga Shade Auto Smooth
+bering va burçakni özgartirib köring.
+
+99
+00:09:31,750 --> 00:09:36,800
+Viewport Overlays menyusida normallarni
+yoqib, ularning yönalişini tekşiring.
+
+100
+00:09:38,353 --> 00:09:40,273
+Xulosa qilaylik.
+
+101
+00:09:40,453 --> 00:09:43,833
+Tör çöqqi, qirra va yoqdan iborat.
+
+102
+00:09:44,303 --> 00:09:49,264
+Uçburçak renderlaş uçun tabiiy,
+törtburçak modellaştiriş uçun qulay,
+
+103
+00:09:49,304 --> 00:09:52,472
+n-gon esa faqat tekis sohalarda maqbul.
+
+104
+00:09:52,623 --> 00:09:58,093
+Normal vektor köpaytma bilan topiladi va
+uning yönalişi çöqqilar tartibiga boğliq.
+
+105
+00:09:58,353 --> 00:10:03,983
+Keyingi qismda tör xotirada qanday
+saqlanişini köramiz: OBJ formati,
+
+106
+00:10:04,023 --> 00:10:09,243
+half-edge tuzilmasi, Eyler
+formulasi va manifold tuşunçasi.
+
+107
+00:10:09,653 --> 00:10:10,463
+Körişgunça!
