@@ -1,0 +1,444 @@
+WEBVTT
+
+1
+00:00:02.000 --> 00:00:07.150
+Hujjatli film uçun Xivadagi Içan
+qalʼaning uç ölçovli modeli kerak, deylik.
+
+2
+00:00:07.550 --> 00:00:12.160
+Lazer skaner qimmat, qölda
+modellaştiriş esa oylab vaqt oladi.
+
+3
+00:00:12.450 --> 00:00:17.979
+Ammo dron va oddiy fotoapparat bilan
+olingan bir neça yuz surat kompyuterda bir
+
+4
+00:00:18.019 --> 00:00:24.290
+neça soatda teksturalangan modelga aylanadi:
+devorlari, minoralari va naqşlari bilan.
+
+5
+00:00:24.330 --> 00:00:27.330
+Bu texnologiya fotogrammetriya deb ataladi.
+
+6
+00:00:27.500 --> 00:00:32.069
+Bugun uning poydevorini — kameraning
+geometrik modelini örganamiz.
+
+7
+00:00:34.080 --> 00:00:36.850
+Uç ölçovli modellaştiriş texnologiyalari.
+
+8
+00:00:37.240 --> 00:00:39.680
+4-dars, 1-qism.
+
+9
+00:00:40.160 --> 00:00:41.399
+Kamera közi bilan.
+
+10
+00:00:43.730 --> 00:00:47.871
+Fotogrammetriya — suratlar
+yordamida obyektlarning şakli,
+
+11
+00:00:47.911 --> 00:00:54.472
+ölçamlari va fazodagi holati haqida işonçli
+geometrik maʼlumot oliş fani va texnologiyasi.
+
+12
+00:00:54.512 --> 00:00:56.800
+Usulning asosi — triangulyatsiya.
+
+13
+00:00:56.840 --> 00:01:02.251
+Nuqta kamida ikki suratda körinsa va
+kameralarning holati maʼlum bölsa,
+
+14
+00:01:02.291 --> 00:01:06.243
+har bir kamera markazidan
+nuqta tasviri orqali ötgan
+
+15
+00:01:06.283 --> 00:01:11.190
+nurlar fazoda kesişadi va
+nuqtaning koordinatalarini beradi.
+
+16
+00:01:11.390 --> 00:01:17.206
+Zamonaviy usullarda esa kamera
+holatlari ham suratlarning özidan,
+
+17
+00:01:17.246 --> 00:01:21.149
+köplab mos nuqtalar asosida hisoblanadi.
+
+18
+00:01:22.800 --> 00:01:27.298
+Kamera joylaşuviga köra
+aerofotogrammetriya — samolyot,
+
+19
+00:01:27.338 --> 00:01:34.130
+dron va sunʼiy yöldoşdan, yer usti va
+yaqin masofa fotogrammetriyasi farqlanadi.
+
+20
+00:01:34.170 --> 00:01:39.611
+Yaqin masofada obyekt bir neça
+santimetrdan bir neça ön metrgaça böladi,
+
+21
+00:01:39.651 --> 00:01:44.130
+mayda buyumlar uçun esa
+makrofotogrammetriya qöllaniladi.
+
+22
+00:01:44.170 --> 00:01:53.130
+Suratlar soniga köra yakka suratli, stereo
+va köp suratli konvergent usullar bor.
+
+23
+00:01:53.390 --> 00:01:58.552
+Texnologiya analog asboblardan analitik
+va raqamli bosqiçgaça rivojlangan,
+
+24
+00:01:58.592 --> 00:02:03.250
+bugun esa kompyuter körişi
+algoritmlari bilan birlaşib ketgan.
+
+25
+00:02:04.943 --> 00:02:09.459
+Fotogrammetriyaning afzalliklari:
+uskuna arzon — fotoapparat,
+
+26
+00:02:09.499 --> 00:02:15.853
+smartfon yoki dron yetadi, tekstura
+fotorealistik, masştab esa tangadan şahargaça.
+
+27
+00:02:15.893 --> 00:02:24.662
+Çeklovlari ham bor: obyekt teksturali va
+harakatsiz, yoruğlik esa bir tekis bölişi kerak.
+
+28
+00:02:24.843 --> 00:02:29.693
+Yaltiroq, şaffof va bir xil
+rangli sirtlar yomon tiklanadi.
+
+29
+00:02:29.793 --> 00:02:33.633
+Haqiqiy ölçam esa taşqi
+ölçovsiz nomaʼlum qoladi.
+
+30
+00:02:35.300 --> 00:02:36.340
+Bir oz tarix.
+
+31
+00:02:36.730 --> 00:02:44.296
+XIX asr örtalarida fransuz zobiti Aimé Laussedat
+suratlardan topografik xarita tuza boşladi,
+
+32
+00:02:44.336 --> 00:02:47.860
+uni fotogrammetriyaning otasi deyişadi.
+
+33
+00:02:48.810 --> 00:02:56.320
+Fotogrammetriya atamasini 1867 yilda nemis
+meʼmori Albrecht Meydenbauer kiritgan.
+
+34
+00:02:56.400 --> 00:03:01.421
+2006 yilda internetdagi minglab
+turistik suratlardan obidalarni
+
+35
+00:03:01.461 --> 00:03:06.644
+tiklagan «Photo Tourism» tizimi
+zamonaviy inqilobni boşlab berdi,
+
+36
+00:03:06.684 --> 00:03:10.599
+2016 yilda esa oçiq kodli COLMAP paydo böldi.
+
+37
+00:03:12.210 --> 00:03:14.260
+Endi matematikaga ötamiz.
+
+38
+00:03:14.600 --> 00:03:20.274
+Fotogrammetriyaning asosi — markaziy
+proyeksiya, yaʼni pinhole modeli:
+
+39
+00:03:20.314 --> 00:03:25.430
+barça nurlar bitta proyeksiya
+markazidan, O nuqtadan ötadi.
+
+40
+00:03:25.610 --> 00:03:29.570
+Kamera koordinatalarida Z — optik öq.
+
+41
+00:03:29.650 --> 00:03:47.520
+Fazodagi nuqta tasvir tekisligiga öxşaş uçburçaklar
+qoidasi böyiça tuşadi: x = f·X/Z, y = f·Y/Z.
+
+42
+00:03:47.990 --> 00:03:51.000
+Bu yerda f — fokus masofasi.
+
+43
+00:03:51.360 --> 00:03:56.460
+Nuqta qança uzoq bölsa,
+tasviri markazga şunça yaqin.
+
+44
+00:03:58.120 --> 00:04:02.060
+Raqamli kamerada koordinatalar
+pikselda ölçanadi.
+
+45
+00:04:02.380 --> 00:04:07.710
+Piksel ölçami p — sensor kengligining
+tasvir kengligiga nisbati.
+
+46
+00:04:08.040 --> 00:04:15.070
+Unda fokus masofasi pikselda f_x = f/p.
+
+47
+00:04:15.630 --> 00:04:24.270
+Piksel koordinatalari: u =
+f_x·X/Z + c_x, v ham xuddi şunday.
+
+48
+00:04:24.310 --> 00:04:29.310
+(c_x; c_y) — boş nuqta, odatda tasvir markazi.
+
+49
+00:04:29.350 --> 00:04:34.410
+Bu kattaliklar kalibrlaş
+matritsasi K ga jamlanadi.
+
+50
+00:04:34.610 --> 00:04:43.700
+K — kameraning içki parametrlari, s esa piksellar
+qiyşiqligi, zamonaviy sensorlarda u nolga teng.
+
+51
+00:04:45.377 --> 00:04:50.507
+Lekin nuqtalar odatda kamera tizimida
+emas, global koordinatalarda beriladi.
+
+52
+00:04:50.697 --> 00:04:56.886
+Şuning uçun nuqta avval aylantiriş R va
+köçiriş t bilan kamera tizimiga ötkaziladi.
+
+53
+00:04:57.317 --> 00:05:04.797
+Bular taşqi parametrlar: uçta buriliş va
+uçta siljiş, jami oltita erkinlik darajasi.
+
+54
+00:05:04.837 --> 00:05:10.297
+Ikkalasi birlaşib proyeksiya
+matritsasini beradi: P = K[R∣t].
+
+55
+00:05:10.427 --> 00:05:18.707
+Uning ölçami 3 × 4, masştab aniqligida ön bitta
+erkinlik darajasi bor, λ esa nuqtaning çuqurligi.
+
+56
+00:05:20.367 --> 00:05:21.037
+Misol.
+
+57
+00:05:21.077 --> 00:05:33.627
+APS-C sensorli kamera: sensor kengligi 23,5
+mm, tasvir 6000 × 4000 piksel, obyektiv 35 mm.
+
+58
+00:05:33.867 --> 00:05:43.377
+Kamera koordinatalarida
+nuqta (0,20; −0,10; 2,50) m.
+
+59
+00:05:43.417 --> 00:05:54.286
+Piksel ölçami taxminan 3,92
+mkm, demak f_x ≈ 8936,2 piksel.
+
+60
+00:05:54.367 --> 00:05:57.557
+Boş nuqta — (3000; 2000).
+
+61
+00:05:57.997 --> 00:06:10.556
+Unda u = 8936,2 · 0,08 + 3000 ≈ 3714,9 piksel.
+
+62
+00:06:10.637 --> 00:06:20.977
+v = 8936,2 · (−0,04) + 2000 ≈ 1642,6 piksel.
+
+63
+00:06:22.553 --> 00:06:28.712
+Haqiqiy obyektiv ideal modeldan farq
+qiladi: töğri çiziqlar egilib körinadi.
+
+64
+00:06:28.983 --> 00:06:33.448
+Bu distorsiya odatda Brown–Conrady
+modeli bilan tavsiflanadi:
+
+65
+00:06:33.488 --> 00:06:37.333
+nuqta markazdan uzoqlaşgan
+sari köproq siljiydi.
+
+66
+00:06:37.543 --> 00:06:43.583
+k₁ < 0 bölsa — boçka, musbat
+bölsa — yostiq şaklidagi buziliş.
+
+67
+00:06:43.623 --> 00:06:57.342
+Masalan, oldingi kamerada k₁ = −0,10 bölsa, r =
+0,3 masofadagi tasvir markazga 0,9 % yaqinlaşadi.
+
+68
+00:06:57.583 --> 00:07:01.363
+Bu taxminan 24 piksel siljiş demakdir.
+
+69
+00:07:02.967 --> 00:07:05.827
+Içki parametrlar ikki yöl bilan topiladi.
+
+70
+00:07:06.017 --> 00:07:11.207
+Birinçisi — şaxmat taxtasini turli
+burçakdan suratga olib, alohida kalibrlaş.
+
+71
+00:07:11.557 --> 00:07:13.577
+Ikkinçisi — öz-özini kalibrlaş:
+
+72
+00:07:13.617 --> 00:07:18.429
+parametrlar rekonstruksiya jarayonida
+EXIF dagi fokus masofasidan boşlab,
+
+73
+00:07:18.469 --> 00:07:21.427
+kamera holatlari bilan birga aniqlanadi.
+
+74
+00:07:21.767 --> 00:07:26.167
+Zamonaviy SfM dasturlari aynan
+ikkinçi yöldan foydalanadi.
+
+75
+00:07:27.733 --> 00:07:33.363
+Keng tarqalgan xato — suratga oliş
+paytida zum yoki fokusni özgartiriş.
+
+76
+00:07:33.513 --> 00:07:39.012
+Har bir özgariş fokus masofasini, boş
+nuqtani va distorsiyani özgartiradi,
+
+77
+00:07:39.052 --> 00:07:43.843
+dastur esa bitta kamera uçun
+yagona kalibrovka topa olmaydi.
+
+78
+00:07:43.993 --> 00:07:49.563
+Şuning uçun fokus va zumni qölda fiksirlang,
+stabilizatorni ham öçirgan maʼqul.
+
+79
+00:07:49.633 --> 00:07:53.703
+Yana bir xato — koordinata
+kelişuvlarini aralaştiriş.
+
+80
+00:07:53.923 --> 00:08:00.323
+OpenCV va COLMAP da kamera +Z
+ga qaraydi, Y öqi esa pastga.
+
+81
+00:08:01.043 --> 00:08:05.733
+Blender kamerasi esa −Z ga
+qaraydi, Y yuqoriga yönalgan.
+
+82
+00:08:07.410 --> 00:08:08.610
+Mustaqil hisoblang.
+
+83
+00:08:09.140 --> 00:08:15.798
+Töliq kadrli kamera: sensor 36
+mm, tasvir 6000 × 4000 piksel,
+
+84
+00:08:15.838 --> 00:08:20.640
+fokus masofasi 24 mm, boş nuqta markazda.
+
+85
+00:08:20.790 --> 00:08:30.470
+Kamera koordinatalarida (−0,30; 0,15; 3,00)
+m nuqtaning u va v koordinatalarini toping.
+
+86
+00:08:30.730 --> 00:08:34.859
+Laboratoriyada esa ikki kameradan
+triangulyatsiyani sinab köring:
+
+87
+00:08:34.899 --> 00:08:38.470
+şovqin oşganda tiklangan
+nuqta xatosi qanday ösadi?
+
+88
+00:08:40.043 --> 00:08:41.053
+Xulosa qilaylik.
+
+89
+00:08:41.093 --> 00:08:48.073
+Fotogrammetriya triangulyatsiyaga asoslanadi: ikki
+suratdagi nurlar kesişgan joyda nuqta tiklanadi.
+
+90
+00:08:48.203 --> 00:08:55.255
+Kamera markaziy proyeksiya modeli bilan
+tavsiflanadi: K — içki parametrlar,
+
+91
+00:08:55.295 --> 00:09:01.553
+R va t — taşqi, P = K[R∣t] esa
+nuqtani suratga proyeksiyalaydi.
+
+92
+00:09:01.983 --> 00:09:04.383
+Distorsiya kalibrlaş bilan tuzatiladi.
+
+93
+00:09:04.533 --> 00:09:12.083
+Keyingi qismda ikki suratni boğlaymiz: epipolyar
+geometriya, xususiyat nuqtalari va RANSAC.
+
+94
+00:09:12.283 --> 00:09:13.193
+Körişgunça!

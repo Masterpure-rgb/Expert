@@ -1,0 +1,497 @@
+1
+00:00:02,000 --> 00:00:04,210
+Kompyuter ikki suratga qaraydi.
+
+2
+00:00:04,660 --> 00:00:08,730
+Ular bir xil binoni körsatadi,
+lekin boşqa-boşqa burçakdan.
+
+3
+00:00:09,140 --> 00:00:11,500
+Qaysi nuqta qaysi nuqtaga mos?
+
+4
+00:00:11,960 --> 00:00:17,990
+Yuzlab suratda millionlab şunday juftlar
+bor, ularning bir qismi esa xato.
+
+5
+00:00:18,030 --> 00:00:21,454
+Bugun suratlarni boğlaşni
+va ulardan kameralar,
+
+6
+00:00:21,494 --> 00:00:25,700
+nuqtalar buluti va tayyor
+modelni tiklaşni örganamiz.
+
+7
+00:00:27,633 --> 00:00:30,683
+Uç ölçovli modellaştiriş texnologiyalari.
+
+8
+00:00:30,993 --> 00:00:33,563
+4-dars, 2-qism.
+
+9
+00:00:33,993 --> 00:00:37,023
+Yuzlab suratdan bitta modelgaça.
+
+10
+00:00:39,330 --> 00:00:44,190
+Ikki suratning geometrik boğlanişi
+epipolyar geometriya bilan tavsiflanadi.
+
+11
+00:00:44,390 --> 00:00:50,080
+Kamera markazlari C₁ va C₂
+tutaştiruvçi kesma — bazis.
+
+12
+00:00:50,540 --> 00:00:55,070
+Bazis va fazodagi X nuqta
+epipolyar tekislikni hosil qiladi.
+
+13
+00:00:55,390 --> 00:00:59,890
+Bazisning tasvir tekisliklari bilan
+kesişgan nuqtalari — epipollar.
+
+14
+00:00:59,950 --> 00:01:04,420
+Epipolyar tekislik ikkinçi suratni töğri
+çiziq — epipolyar çiziq böylab kesadi.
+
+15
+00:01:04,460 --> 00:01:09,957
+Demak, birinçi suratdagi nuqtaning
+juftini butun suratdan emas,
+
+16
+00:01:09,997 --> 00:01:13,549
+faqat şu çiziq böylab qidiriş kifoya.
+
+17
+00:01:15,200 --> 00:01:23,300
+Bu şart fundamental matritsa F
+orqali yoziladi: x₂ᵀ F x₁ = 0.
+
+18
+00:01:23,340 --> 00:01:30,488
+F — 3 × 3 ölçamli, rangi ikki va yettita
+erkinlik darajasiga ega matritsa,
+
+19
+00:01:30,528 --> 00:01:34,810
+uni sakkizta mos juftdan hisoblaş mumkin.
+
+20
+00:01:35,210 --> 00:01:42,590
+Kameralar kalibrlangan bölsa, esensial
+matritsa E işlatiladi: E = [t]× R.
+
+21
+00:01:42,630 --> 00:01:48,470
+Uning erkinlik darajasi beşta
+va u beşta juftdan topiladi.
+
+22
+00:01:48,960 --> 00:01:54,489
+E dan ikkinçi kameraning burilişi va
+köçişi masştab aniqligida tiklanadi.
+
+23
+00:01:56,190 --> 00:02:02,044
+Mos nuqtalarni topiş uçun avval
+suratlarda xususiyat nuqtalari aniqlanadi:
+
+24
+00:02:02,084 --> 00:02:05,490
+burçaklar, doğlar, kontrastli detallar.
+
+25
+00:02:05,830 --> 00:02:11,000
+Har biri deskriptor — atrofini
+tavsiflovçi son vektori bilan ifodalanadi.
+
+26
+00:02:11,690 --> 00:02:13,620
+Eng maşhur ikki usul — SIFT va ORB.
+
+27
+00:02:13,660 --> 00:02:20,620
+SIFT Gauss ayirmasi bilan nuqta
+topadi va 128 ölçovli vektor beradi:
+
+28
+00:02:20,660 --> 00:02:26,210
+aniq, masştab va burilişga
+çidamli, lekin sekinroq.
+
+29
+00:02:26,480 --> 00:02:31,200
+ORB esa 256 bitli ikkilik
+satr beradi va juda tez.
+
+30
+00:02:31,650 --> 00:02:35,253
+Şuning uçun fotogrammetriya
+dasturlari asosan SIFT dan,
+
+31
+00:02:35,293 --> 00:02:39,369
+real vaqtli AR va SLAM tizimlari
+esa ORB dan foydalanadi.
+
+32
+00:02:40,977 --> 00:02:44,827
+Deskriptorlar eng yaqin
+qöşni böyiça moslaştiriladi.
+
+33
+00:02:45,327 --> 00:02:51,009
+Noaniq juftlarni çiqarib taşlaş
+uçun Lowe nisbati testi qöllaniladi:
+
+34
+00:02:51,049 --> 00:02:58,777
+eng yaqin va ikkinçi yaqin masofalar nisbati
+0,8 dan kiçik bölsagina juft qabul qilinadi.
+
+35
+00:02:58,817 --> 00:03:09,907
+Masalan, 0,42 va 0,61 bölsa,
+nisbat 0,69 — juft qabul qilinadi.
+
+36
+00:03:10,547 --> 00:03:18,017
+0,40 va 0,44 bölsa, 0,91 — rad etiladi.
+
+37
+00:03:18,057 --> 00:03:24,158
+Samarqand va Buxoro obidalaridagi takrorlanuvçi
+girih naqşlari aynan şuning uçun qiyin:
+
+38
+00:03:24,198 --> 00:03:28,027
+bir xil elementlar deyarli
+teng deskriptor beradi.
+
+39
+00:03:28,407 --> 00:03:33,827
+Bunda katta kadrlar, umumiy planlar
+va kodli markerlar yordam beradi.
+
+40
+00:03:35,517 --> 00:03:39,287
+Lekin bu testdan ötgan juftlar
+orasida ham xatolar qoladi.
+
+41
+00:03:39,367 --> 00:03:42,277
+Ularni RANSAC algoritmi ajratadi.
+
+42
+00:03:42,957 --> 00:03:45,306
+Tasodifiy minimal töplam olinadi,
+
+43
+00:03:45,346 --> 00:03:51,147
+undan model hisoblanadi va unga mos
+tuşgan juftlar — içki nuqtalar sanaladi.
+
+44
+00:03:51,577 --> 00:03:57,217
+Jarayon köp marta takrorlanadi va eng
+köp tarafdorga ega model tanlanadi.
+
+45
+00:03:57,257 --> 00:04:02,757
+Oddiy eng kiçik kvadratlar usuli
+begona nuqtalarga tortilib ketadi,
+
+46
+00:04:02,797 --> 00:04:08,307
+RANSAC esa ular 30–50 % gaça
+bölganda ham töğri modelni topadi.
+
+47
+00:04:09,933 --> 00:04:18,922
+Zarur iteratsiyalar soni: N
+= log(1 − p) / log(1 − wˢ).
+
+48
+00:04:19,013 --> 00:04:22,833
+Bu yerda w — içki nuqtalar
+uluşi, s — minimal töplam hajmi.
+
+49
+00:04:22,873 --> 00:04:34,243
+Misol: juftlarning yarmi töğri, w =
+0,5, talab qilingan ehtimollik p = 0,99.
+
+50
+00:04:34,463 --> 00:04:44,383
+Fundamental matritsa uçun s
+= 8: w⁸ ≈ 0,0039, N ≈ 1177.
+
+51
+00:04:44,423 --> 00:04:53,453
+Beş nuqtali esensial algoritmda atigi 146
+iteratsiya kifoya — qariyb sakkiz baravar tez.
+
+52
+00:04:53,493 --> 00:05:02,092
+w = 0,3 ga tuşsa, sakkiz nuqtali usulga
+70 000 ortiq iteratsiya kerak böladi.
+
+53
+00:05:04,087 --> 00:05:08,156
+Suratlardan modelgaça bölgan
+yöl konveyer körinişida böladi.
+
+54
+00:05:08,717 --> 00:05:12,127
+Avval xususiyatlar topiladi va moslaştiriladi.
+
+55
+00:05:12,167 --> 00:05:17,847
+Keyin SfM kameralar holatini va
+siyrak nuqtalar bulutini tiklaydi.
+
+56
+00:05:18,147 --> 00:05:19,977
+Bu — geometriya qismi.
+
+57
+00:05:20,387 --> 00:05:27,807
+Ikkinçi yarmida MVS ziç bulut quradi,
+undan yopiq tör olinadi va teksturalanadi.
+
+58
+00:05:28,347 --> 00:05:30,366
+Endi har bir bosqiçni köramiz.
+
+59
+00:05:31,977 --> 00:05:35,268
+Structure from Motion,
+yaʼni harakatdan tuzilma,
+
+60
+00:05:35,308 --> 00:05:39,287
+kamera holatlari va siyrak
+bulutni birgalikda topadi.
+
+61
+00:05:39,387 --> 00:05:46,646
+Keng tarqalgan inkremental usulda iş yetarli
+bazisli, köp moslikka ega bitta juftdan boşlanadi:
+
+62
+00:05:46,686 --> 00:05:52,517
+esensial matritsa orqali ikki kamera
+holati va umumiy nuqtalar topiladi.
+
+63
+00:05:52,757 --> 00:06:00,354
+Söngra har bir yangi surat 2D–3D mosliklar
+asosida, PnP masalasi va RANSAC bilan qöşiladi,
+
+64
+00:06:00,394 --> 00:06:08,246
+yangi nuqtalar triangulyatsiya qilinadi va
+vaqti-vaqti bilan butun model aniqlaştiriladi.
+
+65
+00:06:08,747 --> 00:06:14,877
+Global usul esa barça kameralarni bir vaqtda
+baholaydi va katta töplamlarda tezroq işlaydi.
+
+66
+00:06:16,467 --> 00:06:19,597
+Triangulyatsiya aniqligi bazisga boğliq.
+
+67
+00:06:19,887 --> 00:06:29,867
+Parallel kameralar uçun çuqurlik
+xatosi taxminan σ_Z ≈ Z² σ_d / (fₓ B).
+
+68
+00:06:30,387 --> 00:06:34,562
+Misol 4.1 dagi kamera bilan Z = 2,5 m,
+
+69
+00:06:34,602 --> 00:06:42,487
+bazis 0,5 m va moslaştiriş xatosi
+0,5 piksel bölsa, xato atigi 0,7 mm.
+
+70
+00:06:42,527 --> 00:06:45,538
+Bazis juda kiçik bölsa xato ösadi,
+
+71
+00:06:45,578 --> 00:06:52,697
+juda katta bölsa suratlar bir-biriga
+öxşamay qoladi va moslaştiriş buziladi.
+
+72
+00:06:53,117 --> 00:07:00,287
+Şuning uçun qöşni suratlar orasidagi
+burçak odatda 10–15° atrofida tanlanadi.
+
+73
+00:07:01,877 --> 00:07:05,930
+Bundle adjustment, yaʼni
+nurlar dastasini tenglaştiriş,
+
+74
+00:07:05,970 --> 00:07:12,447
+barça kameralar parametrlari va nuqtalar
+koordinatalarini bir vaqtda aniqlaştiradi.
+
+75
+00:07:12,907 --> 00:07:18,362
+Bunda qayta proyeksiyalaş xatolari
+kvadratlarining yiğindisi minimallaştiriladi:
+
+76
+00:07:18,402 --> 00:07:25,227
+har bir nuqtaning suratda ölçangan tasviri bilan
+uning hisoblangan proyeksiyasi orasidagi farq.
+
+77
+00:07:25,377 --> 00:07:28,442
+Masala Levenberg–Marquardt
+usuli bilan yeçiladi,
+
+78
+00:07:28,482 --> 00:07:33,957
+matritsasi juda siyrak bölgani uçun
+millionlab nomaʼlumli tizimlar ham yeçiladi.
+
+79
+00:07:35,543 --> 00:07:36,153
+Misol.
+
+80
+00:07:36,203 --> 00:07:43,953
+Loyihada 200 surat va 100 000 nuqta bor, har
+bir nuqta örtaça törtta suratda körinadi.
+
+81
+00:07:44,313 --> 00:07:55,883
+Har bir kamera oltita, har bir nuqta uçta nomaʼlum
+beradi: 200 · 6 + 100 000 · 3 = 301 200 nomaʼlum.
+
+82
+00:07:55,923 --> 00:08:03,263
+Kuzatuvlar soni 400 000, har biri ikkita
+tenglama beradi: 800 000 tenglama.
+
+83
+00:08:03,303 --> 00:08:06,733
+Ortiqça kuzatuvlar xatolarni örtaçalaştiradi.
+
+84
+00:08:06,773 --> 00:08:13,370
+Lekin masştab, umumiy buriliş va siljiş — yettita
+erkinlik darajasi suratlardan aniqlanmaydi:
+
+85
+00:08:13,410 --> 00:08:18,063
+ular masştab çizğiçi yoki tayanç
+nuqtalari bilan belgilanadi.
+
+86
+00:08:19,700 --> 00:08:26,330
+Kameralar topilgaç, Multi-View Stereo har
+bir surat uçun çuqurlik xaritasini quradi.
+
+87
+00:08:26,580 --> 00:08:31,855
+Keng tarqalgan PatchMatch yondaşuvida har bir
+pikselga tasodifiy çuqurlik va normal beriladi.
+
+88
+00:08:31,895 --> 00:08:39,689
+Yaxşi taxminlar qöşni piksellarga tarqatiladi va
+kiçik tasodifiy özgarişlar bilan aniqlaştiriladi.
+
+89
+00:08:39,740 --> 00:08:45,250
+Sifat qöşni suratlar bilan
+fotometrik moslik orqali baholanadi.
+
+90
+00:08:45,330 --> 00:08:50,550
+Çuqurlik xaritalari birlaştirilib,
+millionlab nuqtali ziç bulut hosil böladi.
+
+91
+00:08:52,390 --> 00:08:57,051
+Ziç bulutdan yopiq tör olişning standart
+usuli — Puasson rekonstruksiyasi:
+
+92
+00:08:57,091 --> 00:09:00,544
+gradienti nuqtalar normallariga
+mos keladigan indikator
+
+93
+00:09:00,584 --> 00:09:03,840
+funksiya topiladi va
+uning izosirti ajratiladi.
+
+94
+00:09:03,880 --> 00:09:13,100
+Oktal daraxt çuqurligi aniqlikni belgilaydi:
+d = 10 çuqurlik 1024³ panjaraga mos.
+
+95
+00:09:13,140 --> 00:09:19,980
+Oxirgi bosqiç — teksturalaş: har bir uçburçak
+uçun eng yaxşi körinişdagi surat tanlanadi,
+
+96
+00:09:20,020 --> 00:09:25,500
+çoklardagi rang farqlari tekislanadi
+va tekstura atlasi yaratiladi.
+
+97
+00:09:25,690 --> 00:09:29,890
+PBR materiallar uçun tasvirdagi
+soyalar ham olib taşlanadi.
+
+98
+00:09:31,540 --> 00:09:32,799
+Xulosa qilaylik.
+
+99
+00:09:33,270 --> 00:09:40,250
+Epipolyar geometriya ikki suratni boğlaydi:
+juftni faqat epipolyar çiziq böylab qidiramiz.
+
+100
+00:09:40,820 --> 00:09:46,380
+Xususiyat nuqtalari, Lowe testi va
+RANSAC işonçli mosliklarni beradi.
+
+101
+00:09:46,910 --> 00:09:52,790
+SfM va bundle adjustment kameralar
+va siyrak bulutni, MVS ziç bulutni,
+
+102
+00:09:52,830 --> 00:09:58,880
+Puasson rekonstruksiyasi va teksturalaş
+esa tayyor modelni yaratadi.
+
+103
+00:09:59,030 --> 00:10:06,300
+Keyingi qismda amaliyotga ötamiz: qanday suratga
+oliş, qaysi dasturlar va Blender da keyingi işlov.
+
+104
+00:10:06,700 --> 00:10:07,580
+Körişgunça!
