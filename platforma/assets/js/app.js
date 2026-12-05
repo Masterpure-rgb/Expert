@@ -1,0 +1,816 @@
+// Expert platformasi — asosiy ilova: qobiq, router va sahifalar.
+import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, parseHash, go } from './core.js';
+import { createDemoApi } from './api-demo.js';
+
+const root = document.getElementById('app');
+let disposers = [];
+const dispose = () => { disposers.forEach(f => { try { f(); } catch { } }); disposers = []; };
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// ================= katalog
+function mergeOverrides(cat, ov) {
+  if (!ov) return cat;
+  const books = cat.books.map(b => {
+    const o = ov.books && ov.books[b.id]; if (!o) return b;
+    const units = b.units.map(u => (o.units && o.units[u.n] ? { ...u, ...o.units[u.n] } : u));
+    const extra = o.units ? Object.values(o.units).filter(u => u._new && !b.units.some(x => x.n === u.n)) : [];
+    return { ...b, ...o, units: [...units, ...extra].sort((a, c) => a.n - c.n), blocks: o.blocks || b.blocks };
+  });
+  const newBooks = ov.books ? Object.values(ov.books).filter(b => b._new && !cat.books.some(x => x.id === b.id)).map(b => ({ units: [], blocks: [], stats: {}, offers: ['ebook'], ...b })) : [];
+  const vids = cat.videos.map(v => (ov.videos && ov.videos[v.id] ? { ...v, ...ov.videos[v.id] } : v));
+  const newVids = ov.videos ? Object.values(ov.videos).filter(v => v._new && !cat.videos.some(x => x.id === v.id)) : [];
+  const offers = { ...cat.offers, ...(ov.offers || {}) };
+  return { ...cat, books: [...books, ...newBooks].filter(b => !b._deleted), videos: [...vids, ...newVids].filter(v => !v._deleted), offers };
+}
+export async function reloadCatalog() {
+  const base = state.baseCatalog || (state.baseCatalog = await fetch('data/catalog.json', { cache: 'no-cache' }).then(r => r.json()));
+  const ov = state.api.admin && state.api.admin.overrides ? await state.api.admin.overrides() : null;
+  state.catalog = mergeOverrides(base, ov);
+}
+const book = (id) => state.catalog.books.find(b => b.id === id);
+const unitOf = (b, n) => b && b.units.find(u => u.n === Number(n));
+const blockOf = (b, u) => (b.blocks || []).find(x => x.n === u.block);
+const videosOf = (b, u) => state.catalog.videos.filter(v => v.book === b.id && v.unit === u.n).sort((a, c) => a.part - c.part);
+const videoById = (id) => state.catalog.videos.find(v => v.id === id);
+const offerOf = (bid, o) => state.catalog.offers[bid + ':' + o];
+const unitLabel = (b, n) => t(b.kind === 'uslubiy' ? 'unit.nU' : 'unit.n', { n });
+const freeCount = (b) => b.units.filter(u => u.free).length;
+const minPrice = (b) => Math.min(...(b.offers || []).map(o => (offerOf(b.id, o) || {}).price || Infinity));
+
+// ================= qobiq
+const BRAND_SVG = `<svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="var(--surface-2)" stroke="var(--line-2)"/><path d="M11 13l6-3.5 6 3.5v7l-6 3.5-6-3.5z" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 13l6 3.5 6-3.5M17 16.5V24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="17" cy="16.5" r="1.6" fill="#fff"/><path d="M6 28h5" stroke="var(--x)" stroke-width="2" stroke-linecap="round"/><path d="M6 28v-5" stroke="var(--y)" stroke-width="2" stroke-linecap="round"/><circle cx="6" cy="28" r="1.4" fill="var(--z)"/></svg>`;
+function renderShell() {
+  document.documentElement.lang = state.lang;
+  document.documentElement.dataset.theme = state.theme;
+  const u = state.user;
+  root.innerHTML = `
+    ${state.api.mode === 'demo' ? `<div class="demo-band"><span class="l">${t('demoBand')}</span><span class="s">${t('demoBandShort')}</span></div>` : ''}
+    <header class="top"><div class="top-in">
+      <a class="brand" href="#/" aria-label="Expert">${BRAND_SVG}<span><span class="brand-name">${esc(CFG.name || 'Expert')}</span><span class="brand-sub">${t('brandSub')}</span></span></a>
+      <nav class="nav" aria-label="${t('nav.home')}">
+        <a href="#/kutubxona" data-nav="kutubxona">${t('nav.library')}</a>
+        <a href="#/video" data-nav="video">${t('nav.videos')}</a>
+        <a href="#/narxlar" data-nav="narxlar">${t('nav.pricing')}</a>
+      </nav>
+      <span class="top-sp"></span>
+      <button class="icon-btn" data-search aria-label="${t('search')}">${icon('search')}</button>
+      <div class="lang-sw hide-m" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div>
+      <button class="icon-btn hide-m" data-theme-toggle aria-label="${t('theme')}">${icon(state.theme === 'dark' ? 'sun' : 'moon')}</button>
+      ${u ? `<a class="avatar" href="#/kabinet" aria-label="${t('nav.account')}" title="${esc(u.name || u.email || u.phone)}">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(initials(u.name || u.email || u.phone))}</a>`
+        : `<button class="btn btn-primary btn-sm" data-login>${icon('login', 'ico-sm')} ${t('login')}</button>`}
+    </div></header>
+    <main id="view" tabindex="-1"></main>
+    <footer class="foot"><div class="wrap foot-in">
+      <div><a class="brand" href="#/">${BRAND_SVG}<span class="brand-name">${esc(CFG.name || 'Expert')}</span></a><p style="margin-top:12px;max-width:42ch">${t('foot.about')}</p>
+        <div class="lang-sw" style="margin-top:16px" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
+      <div><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="../">${t('foot.site')}</a></div>
+      <div><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
+      <div><h6>${t('foot.pay')}</h6><div class="pay">${['Payme', 'Click', 'Uzcard', 'Humo', 'Visa', 'Mastercard'].map(p => `<span class="chip">${p}</span>`).join('')}</div><p class="small" style="margin-top:14px">© 2026 ${esc(L(state.catalog.books[0].org))}</p></div>
+    </div></footer>
+    <nav class="tabbar" aria-label="${t('nav.home')}">
+      <a href="#/" data-nav="">${icon('home')}<span>${t('nav.home')}</span></a>
+      <a href="#/kutubxona" data-nav="kutubxona">${icon('library')}<span>${t('nav.library')}</span></a>
+      <a href="#/video" data-nav="video">${icon('screen')}<span>${t('nav.videos')}</span></a>
+      <a href="#/kabinet" data-nav="kabinet">${icon('user')}<span>${t('nav.account')}</span></a>
+    </nav>`;
+  $$('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+  const th = $('[data-theme-toggle]'); if (th) th.onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; ls.set('theme', state.theme); renderShell(); route(true); };
+  const lg = $('[data-login]'); if (lg) lg.onclick = () => authFlow();
+  $('[data-search]').onclick = searchModal;
+}
+function setLang(l) { if (!LANGS.includes(l)) return; state.lang = l; ls.set('lang', l); renderShell(); route(true); }
+function markNav(first) { $$('[data-nav]').forEach(a => a.setAttribute('aria-current', a.dataset.nav === (first || '') ? 'page' : 'false')); }
+
+// ================= router
+let lastPath = '';
+async function route(keepScroll = false) {
+  dispose();
+  const { parts, query, raw } = parseHash();
+  const path = raw.split('?')[0];
+  const view = $('#view'); if (!view) return;
+  markNav(parts[0] === 'k' ? 'kutubxona' : parts[0]);
+  if (!keepScroll && path !== lastPath) window.scrollTo(0, 0);
+  lastPath = path;
+  try {
+    const [a, b, c] = parts;
+    if (!a) return home(view);
+    if (a === 'kutubxona') return library(view);
+    if (a === 'k' && b && !c) return bookPage(view, b);
+    if (a === 'k' && b && c) return topicPage(view, b, c, query.get('tab') || 'matn');
+    if (a === 'video' && !b) return videosPage(view);
+    if (a === 'video' && b) return watchPage(view, b);
+    if (a === 'narxlar') return pricing(view);
+    if (a === 'kabinet') return account(view, b || '');
+    if (a === 'admin') return adminPage(view, b || '');
+    if (a === 'maxfiylik' || a === 'shartlar') return legal(view, a);
+    if (a === 'kirish') { home(view); return authFlow(); }
+    if (a === 'qr' && b) return qrApprove(view, b);
+    notFound(view);
+  } catch (e) { console.error(e); view.innerHTML = `<div class="wrap empty">${icon('alert')}<h3>${t('err.generic')}</h3></div>`; }
+}
+function setTitle(s) { document.title = (s ? s + ' — ' : '') + (CFG.name || 'Expert'); }
+
+// ================= komponentlar
+function coverHtml(b, extra = '') {
+  if (b.cover) return `<div class="cover ${extra}"><img src="${esc(b.cover)}" alt="${esc(L(b.title))}" loading="lazy"></div>`;
+  return `<div class="cover cover-gen ${extra}" style="--cg:${esc(b.accent || '#0C9488')}" role="img" aria-label="${esc(L(b.title))}">
+    <div class="cg-org">${esc(L(b.org) || '').toUpperCase()}</div><div class="cg-art"></div>
+    <div class="cg-kind">${esc(L(b.kindLabel))}</div><div class="cg-title">${esc(b.title.uz || L(b.title))}</div><div class="cg-auth">${esc((b.authors || []).join(', '))}</div></div>`;
+}
+function bookCard(b) {
+  const acc = state.api.access(b.id), p = progressPct(b);
+  const vids = state.catalog.videos.filter(v => v.book === b.id && v.lesson > 0).length;
+  return `<a class="card book-card" href="#/k/${esc(b.id)}">
+    ${coverHtml(b)}
+    <div><span class="badge badge-cyan">${esc(L(b.kindLabel))}</span><h3>${esc(L(b.title))}</h3><div class="auth">${esc((b.authors || []).join(', '))}</div>
+      <p class="about">${esc(L(b.about))}</p>
+      <div class="facts"><span class="fact"><b>${b.units.length}</b> ${t(b.kind === 'uslubiy' ? 'book.unitsU' : 'book.units')}</span>${b.pages ? `<span class="fact"><b>${b.pages}</b> ${t('book.pages')}</span>` : ''}${vids ? `<span class="fact"><b>${vids}</b> ${t('book.videos')}</span>` : ''}</div>
+      <div class="foot">${acc.text ? `<span class="badge badge-free">${icon('checkc')} ${t('book.owned')}</span>` : `<span class="badge badge-free">${t('book.freeUnits', { n: freeCount(b) })}</span>`}
+        ${p > 0 ? `<span class="small muted">${t('book.progress', { p })}</span>` : (acc.text ? '' : `<span class="price">${fmtPrice(minPrice(b))}<small>${cur()}</small></span>`)}</div>
+    </div></a>`;
+}
+function videoCard(v, { showLesson = true } = {}) {
+  const b = book(v.book); const open = v.free || (b && state.api.access(b.id).video);
+  const pos = state.api.videoPos(v.id); const pct = pos && pos.dur ? Math.min(100, Math.round(pos.sec / pos.dur * 100)) : 0;
+  const title = v.lesson ? `${showLesson ? t('video.lesson', { n: v.lesson }) + ', ' : ''}${t('video.part', { n: v.part })}` : t('video.about');
+  return `<a class="vcard" href="#/video/${esc(v.id)}">
+    <div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy">${open ? '' : '<span class="lockveil"></span>'}
+      <span class="st">${v.free ? `<span class="badge badge-free">${t('unit.free')}</span>` : open ? '' : `<span class="badge badge-lock">${icon('lock')} ${t('unit.locked')}</span>`}</span>
+      <span class="dur">${fmtDur(v.duration)}</span>${pct ? `<span class="pbar"><i style="width:${pct}%"></i></span>` : ''}</div>
+    <h4>${esc(v.title)}</h4><div class="meta">${esc(title)}</div></a>`;
+}
+function progressPct(b) {
+  const p = state.api.progress(b.id); const n = b.units.length || 1;
+  const sum = b.units.reduce((s, u) => { const x = p.units[u.n]; return s + (x ? (x.done ? 100 : Math.min(95, x.read || 0)) : 0); }, 0);
+  return Math.round(sum / n);
+}
+function unitStatus(b, u) {
+  const p = state.api.progress(b.id).units[u.n];
+  if (p && p.done) return `<span class="badge badge-free">${icon('check')} ${t('unit.done')}</span>`;
+  if (u.free) return `<span class="badge badge-free">${t('unit.free')}</span>`;
+  if (state.api.access(b.id).text) return p && p.read ? `<span class="small muted">${p.read}%</span>` : '';
+  return `<span class="badge badge-lock">${icon('lock')}</span>`;
+}
+function unitRow(b, u) {
+  const blk = blockOf(b, u); const vids = videosOf(b, u); const p = state.api.progress(b.id).units[u.n];
+  return `<a class="unit ${p && p.done ? 'done' : ''}" href="#/k/${esc(b.id)}/${u.n}" style="${blk ? `--bc:${blk.color};--bc-hi:${blk.hi}` : ''}">
+    <span class="num">${u.n}</span>
+    <div><h4>${esc(L(u.title))}</h4>${state.lang !== 'uz' ? `<div class="alt">${esc(u.title.uz)}</div>` : ''}
+      <div class="sub"><span>${icon('text')} ${t('unit.min', { n: u.minutes })}</span>${vids.length ? `<span>${icon('video')} ${vids.length}</span>` : ''}${u.lab ? `<span>${icon('lab')} ${t('unit.lab')}</span>` : ''}${u.figures ? `<span>${icon('image')} ${u.figures}</span>` : ''}</div></div>
+    ${unitStatus(b, u)}</a>`;
+}
+function socialRow(kind, id, title, hash) {
+  const liked = state.api.isLiked(kind, id), saved = state.api.isSaved(kind, id);
+  return `<div class="social" data-social="${esc(kind)}|${esc(id)}">
+    <button class="btn btn-sm btn-ghost" data-like aria-pressed="${liked}">${icon('heart', 'ico-sm')} <span>${t(liked ? 'liked' : 'like')}</span></button>
+    <button class="btn btn-sm btn-ghost" data-save aria-pressed="${saved}">${icon('bookmark', 'ico-sm')} <span>${t(saved ? 'bookmarked' : 'bookmark')}</span></button>
+    <button class="btn btn-sm btn-ghost" data-share data-title="${esc(title)}" data-hash="${esc(hash)}">${icon('share', 'ico-sm')} <span>${t('share.title')}</span></button></div>`;
+}
+function wireSocial(scope) {
+  $$('[data-social]', scope).forEach(box => {
+    const [kind, id] = box.dataset.social.split('|');
+    const lk = $('[data-like]', box), sv = $('[data-save]', box), sh = $('[data-share]', box);
+    const paint = () => { const l = state.api.isLiked(kind, id), s = state.api.isSaved(kind, id); lk.setAttribute('aria-pressed', l); $('span', lk).textContent = t(l ? 'liked' : 'like'); lk.style.color = l ? 'var(--danger)' : ''; sv.setAttribute('aria-pressed', s); $('span', sv).textContent = t(s ? 'bookmarked' : 'bookmark'); sv.style.color = s ? 'var(--accent)' : ''; };
+    lk.onclick = async () => { if (state.api.mode !== 'demo' && !state.user && !(await authFlow())) return; await state.api.toggleLike(kind, id); paint(); refreshCounts(scope); };
+    sv.onclick = async () => { await state.api.toggleSave(kind, id); paint(); };
+    sh.onclick = () => shareSheet({ title: sh.dataset.title, hash: sh.dataset.hash, kind, id });
+    paint();
+  });
+}
+async function refreshCounts(scope) {
+  if (!state.api.publicStats) return;
+  for (const el of $$('[data-counts]', scope)) {
+    const [kind, id] = el.dataset.counts.split('|'); const c = await state.api.counts(kind, id);
+    el.innerHTML = `<span>${icon('eye', 'ico-sm')} ${fmtNum(c.views)} ${t('views')}</span><span>${icon('heart', 'ico-sm')} ${fmtNum(c.likes)}</span><span>${icon('share', 'ico-sm')} ${fmtNum(c.shares)}</span>`;
+  }
+}
+function trackOnce(type, kind, id) { const k = 'xp.seen.' + type + kind + id; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { } state.api.track(type, kind, id); }
+
+// ================= bosh sahifa
+function home(view) {
+  setTitle('');
+  const b0 = state.catalog.books[0];
+  const allUnits = state.catalog.books.reduce((s, b) => s + (b.kind === 'qollanma' ? b.units.length : 0), 0);
+  const lessons = state.catalog.videos.filter(v => v.lesson > 0);
+  const figs = (b0.stats && b0.stats.figures) || 0;
+  const labs = b0.units.filter(u => u.lab).length;
+  const cont = continueItems();
+  view.innerHTML = `<div class="page-enter">
+    <section class="hero"><div class="wrap hero-in">
+      <div>
+        <h1>${t('hero.title')}</h1>
+        <p class="hero-lead">${t('hero.lead')}</p>
+        <div class="hero-cta"><a class="btn btn-primary btn-lg" href="#/k/${b0.id}/1">${icon('book')} ${t('hero.start')}</a><a class="btn btn-ghost btn-lg" href="#/kutubxona">${t('hero.library')}</a></div>
+        <div class="hero-facts">
+          <div class="hero-fact"><b>${allUnits}</b><span>${t('facts.units')}</span></div>
+          <div class="hero-fact"><b>${lessons.length}</b><span>${t('facts.videos')}</span></div>
+          <div class="hero-fact"><b>${figs}</b><span>${t('facts.figures')}</span></div>
+          <div class="hero-fact"><b>${labs}</b><span>${t('facts.labs')}</span></div>
+        </div>
+      </div>
+      <div class="hero-stage" aria-hidden="true">
+        <canvas></canvas>
+        ${b0.cover ? `<img class="hero-book" src="${esc(b0.cover)}" alt="">` : ''}
+        <div class="hero-tag">${icon('cube')}<div><b>${t('hero.tagT')}</b><span data-faces>${t('hero.tagS')}</span></div></div>
+      </div>
+    </div></section>
+    ${cont.length ? `<section class="section" style="padding-bottom:0"><div class="wrap"><div class="section-h"><h2>${t('home.continue')}</h2></div><div class="continue">${cont.join('')}</div></div></section>` : ''}
+    <section class="section"><div class="wrap">
+      <div class="section-h"><div><h2>${t('home.libraryT')}</h2><p>${t('home.librarySub')}</p></div><a class="btn btn-ghost btn-sm hide-m" href="#/kutubxona">${t('home.allBooks')}</a></div>
+      <div class="books">${state.catalog.books.map(bookCard).join('')}</div>
+    </div></section>
+    <section class="section" style="padding-top:0"><div class="wrap">
+      <div class="section-h"><div><h2>${t('home.videosT')}</h2><p>${t('home.videosSub')}</p></div><a class="btn btn-ghost btn-sm" href="#/video">${t('home.allVideos')}</a></div>
+      <div class="vrow">${state.catalog.videos.filter(v => v.lesson <= 2).map(v => videoCard(v)).join('')}</div>
+    </div></section>
+    <section class="section" style="padding-top:0"><div class="wrap">
+      <div class="section-h"><h2>${t('home.howT')}</h2></div>
+      <div class="steps">${[1, 2, 3].map(i => `<div class="card step"><h3>${t('home.how' + i + 'T')}</h3><p>${t('home.how' + i)}</p></div>`).join('')}</div>
+    </div></section></div>`;
+  import('./hero.js').then(({ mountHero }) => {
+    const cv = $('.hero-stage canvas', view); if (!cv) return;
+    const stop = mountHero(cv, { reduced: reducedMotion }); disposers.push(stop);
+    const lab = $('[data-faces]', view); const names = { uz: 'yoqlar soni', ru: 'число граней', en: 'faces' };
+    const iv = setInterval(() => { if (cv.dataset.faces) lab.textContent = `Catmull–Clark, ${names[state.lang]}: ${cv.dataset.faces}`; }, 300); disposers.push(() => clearInterval(iv));
+  });
+}
+function continueItems() {
+  const out = [];
+  for (const b of state.catalog.books) {
+    const p = state.api.progress(b.id); if (!p.last) continue; const u = unitOf(b, p.last); if (!u) continue;
+    const pct = progressPct(b);
+    out.push(`<a class="card cont-item" href="#/k/${b.id}/${u.n}"><span class="ring" style="--p:${pct}"><span>${pct}%</span></span><div><b style="display:block;font-size:15px">${esc(L(u.title))}</b><span class="small muted">${esc(L(b.title))}, ${unitLabel(b, u.n)}</span></div></a>`);
+  }
+  return out;
+}
+
+// ================= kutubxona
+function library(view) {
+  setTitle(t('nav.library'));
+  view.innerHTML = `<div class="wrap page-enter section"><div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('home.libraryT')}</h2><p>${t('home.librarySub')}</p></div></div>
+    <div class="books">${state.catalog.books.map(bookCard).join('')}</div></div>`;
+}
+
+// ================= kitob sahifasi
+function bookPage(view, id) {
+  const b = book(id); if (!b) return notFound(view);
+  setTitle(L(b.title)); trackOnce('view', 'book', b.id);
+  const acc = state.api.access(b.id); const p = state.api.progress(b.id); const pct = progressPct(b);
+  const vids = state.catalog.videos.filter(v => v.book === b.id && v.lesson > 0);
+  const startN = p.last || (b.units[0] && b.units[0].n) || 1;
+  const groups = (b.blocks && b.blocks.length) ? b.blocks.map(bl => ({ bl, units: b.units.filter(u => u.block === bl.n) })).filter(g => g.units.length) : [{ bl: null, units: b.units }];
+  view.innerHTML = `<div class="wrap page-enter">
+    <nav class="crumbs"><a href="#/kutubxona">${t('nav.library')}</a>${icon('right')}<span>${esc(L(b.title))}</span></nav>
+    <div class="bk-head">
+      ${coverHtml(b)}
+      <div>
+        <span class="badge badge-cyan">${esc(L(b.kindLabel))}</span>
+        <h1>${esc(L(b.title))}</h1>
+        <div class="auth">${esc((b.authors || []).join(', '))}</div>
+        <div class="small muted" style="margin-top:4px">${esc(L(b.org))}${b.year ? ', ' + b.year : ''}</div>
+        <p class="about">${esc(L(b.about))}</p>
+        <div class="bk-stats">
+          <div class="bk-stat"><b>${b.units.length}</b><span>${t(b.kind === 'uslubiy' ? 'book.unitsU' : 'book.units')}</span></div>
+          ${b.pages ? `<div class="bk-stat"><b>${b.pages}</b><span>${t('book.pages')}</span></div>` : ''}
+          ${b.stats && b.stats.figures ? `<div class="bk-stat"><b>${b.stats.figures}</b><span>${t('book.figures')}</span></div>` : ''}
+          ${vids.length ? `<div class="bk-stat"><b>${vids.length}</b><span>${t('book.videos')}</span></div>` : (b.stats && b.stats.examples ? `<div class="bk-stat"><b>${b.stats.examples}</b><span>${t('book.examples')}</span></div>` : '')}
+        </div>
+        <div class="hero-cta" style="margin-top:22px">
+          <a class="btn btn-primary" href="#/k/${b.id}/${startN}">${icon('book')} ${t(p.last ? 'book.continue' : 'book.start')}</a>
+          ${vids.length ? `<a class="btn btn-ghost" href="#/video/${vids[0].id}">${icon('playc')} ${t('video.lesson', { n: 1 })}</a>` : ''}
+        </div>
+        ${pct ? `<div style="margin-top:16px;max-width:420px"><div class="progress"><i style="width:${pct}%"></i></div><div class="small muted" style="margin-top:6px">${t('book.progress', { p: pct })}</div></div>` : ''}
+      </div>
+      <aside class="card buy" data-buy>${buyCard(b)}</aside>
+    </div>
+    <section style="padding-bottom:48px">
+      <div class="section-h"><h2>${t('book.curriculum')}</h2><span class="badge badge-free">${t('book.freeUnits', { n: freeCount(b) })}</span></div>
+      <div class="curr">${groups.map(g => `<div class="card blk" style="${g.bl ? `--bc:${g.bl.color};--bc-hi:${g.bl.hi}` : ''}">
+        ${g.bl ? `<div class="blk-h" style="padding:14px 16px 6px"><span class="dot"></span>${g.bl.n}. ${esc(L(g.bl.name))}</div>` : ''}
+        ${g.units.map(u => unitRow(b, u)).join('')}</div>`).join('')}</div>
+    </section></div>`;
+  wireBuy(view, b); wireSocial(view); refreshCounts(view);
+}
+function buyCard(b) {
+  const acc = state.api.access(b.id);
+  const offers = (b.offers || []).map(o => ({ id: o, ...offerOf(b.id, o) })).filter(o => o.price);
+  const social = socialRow('book', b.id, L(b.title), '#/k/' + b.id) + (state.api.publicStats ? `<div class="counts" data-counts="book|${esc(b.id)}"></div>` : '');
+  const qrBox = `<div class="divider" style="margin-top:18px">${t('book.qrT')}</div><div class="qr-box" style="margin-top:8px">${qr(absUrl('#/k/' + b.id), 132)}</div><p class="small muted" style="text-align:center;margin-top:6px">${t('book.qrS')}</p>`;
+  if (acc.text && (acc.video || !offers.some(o => o.id === 'full'))) return `<div class="owned">${icon('checkc')} ${t('book.owned')}</div>${social}${qrBox}`;
+  const avail = acc.text ? offers.filter(o => o.id === 'full') : offers;
+  const ebook = offers.find(o => o.id === 'ebook');
+  return `<h3>${t('book.chooseOffer')}</h3>
+    ${acc.text ? `<div class="owned" style="margin-bottom:10px">${icon('checkc')} ${t('offer.ebook')}</div>` : ''}
+    ${avail.map((o, i) => { const price = acc.text && ebook ? o.price - ebook.price : o.price; return `<label class="offer"><input type="radio" name="offer" value="${o.id}" ${i === avail.length - 1 ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${t('offer.' + o.id + 'S')}</span></div><span class="price" style="font-size:17px">${fmtPrice(price)}</span></label>`; }).join('')}
+    <button class="btn btn-primary btn-block" data-buy-go style="margin-top:4px">${icon('card', 'ico-sm')} ${t('book.buy')}</button>
+    <p class="small muted" style="text-align:center;margin-top:8px">${cur()}, ${t('book.forever')}. Payme, Click</p>
+    ${social}${qrBox}`;
+}
+function wireBuy(scope, b) {
+  const go_ = $('[data-buy-go]', scope); if (!go_) return;
+  go_.onclick = () => { const o = ($('input[name=offer]:checked', scope) || {}).value || 'full'; checkoutFlow(b, o); };
+}
+
+// ================= mavzu sahifasi
+async function topicPage(view, bid, n, tab) {
+  const b = book(bid); const u = unitOf(b, n); if (!b || !u) return notFound(view);
+  setTitle(`${unitLabel(b, u.n)}: ${L(u.title)}`);
+  const blk = blockOf(b, u); const vids = videosOf(b, u); const acc = state.api.access(b.id);
+  const idx = b.units.indexOf(u), prev = b.units[idx - 1], next = b.units[idx + 1];
+  const tabs = [['matn', 'text', t('unit.read')]];
+  if (vids.length) tabs.push(['video', 'video', t('unit.watch'), vids.length]);
+  if (u.lab) tabs.push(['lab', 'lab', t('unit.lab')]);
+  if (u.audio) tabs.push(['audio', 'audio', t('unit.audio')]);
+  if (u.test) tabs.push(['test', 'test', t('unit.test')]);
+  if (!tabs.some(x => x[0] === tab)) tab = 'matn';
+  trackOnce('view', 'unit', b.id + '/' + u.n);
+  state.api.setProgress(b.id, u.n, {});
+  const style = blk ? `--bc:${blk.color};--bc-hi:${blk.hi}` : '';
+  view.innerHTML = `<div class="wrap page-enter" style="${style}">
+    <nav class="crumbs"><a href="#/kutubxona">${t('nav.library')}</a>${icon('right')}<a href="#/k/${b.id}">${esc(L(b.title))}</a>${icon('right')}<span>${unitLabel(b, u.n)}</span></nav>
+    <header class="topic-head">
+      <div class="kicker">${blk ? `<span class="chip"><span class="dot" style="width:9px;height:9px;border-radius:3px;background:${blk.color}"></span>${esc(L(blk.name))}</span>` : ''}<span class="chip">${unitLabel(b, u.n)}</span>${u.free ? `<span class="badge badge-free">${t('unit.free')}</span>` : acc.text ? '' : `<span class="badge badge-lock">${icon('lock')} ${t('unit.locked')}</span>`}</div>
+      <h1>${esc(L(u.title))}</h1>${state.lang !== 'uz' ? `<div class="alt">${esc(u.title.uz)}</div>` : ''}
+      ${socialRow('unit', b.id + '/' + u.n, L(u.title), `#/k/${b.id}/${u.n}`)}
+      ${state.api.publicStats ? `<div class="counts" data-counts="unit|${esc(b.id + '/' + u.n)}"></div>` : ''}
+    </header>
+    <nav class="tabs" role="tablist">${tabs.map(([k, ic, lab, cnt]) => `<a role="tab" href="#/k/${b.id}/${u.n}?tab=${k}" aria-selected="${k === tab}">${icon(ic, 'ico-sm')} ${lab}${cnt ? ` <span class="n">${cnt}</span>` : ''}</a>`).join('')}</nav>
+    <div data-tab></div>
+    <nav class="pager" style="margin-bottom:40px">
+      ${prev ? `<a class="card" href="#/k/${b.id}/${prev.n}"><span>${t('topic.prev')}</span><b>${prev.n}. ${esc(L(prev.title))}</b></a>` : '<span></span>'}
+      ${next ? `<a class="card next" href="#/k/${b.id}/${next.n}"><span>${t('topic.next')}</span><b>${next.n}. ${esc(L(next.title))}</b></a>` : '<span></span>'}
+    </nav></div>`;
+  wireSocial(view); refreshCounts(view);
+  const box = $('[data-tab]', view);
+  if (tab === 'matn') return textTab(box, b, u, vids);
+  if (tab === 'video') return videoTab(box, b, u, vids, $('.tabs', view));
+  if (tab === 'lab') return labTab(box, b, u);
+  if (tab === 'audio') return audioTab(box, b, u);
+  if (tab === 'test') return testTab(box, b, u);
+}
+function readerPrefs() { return { fs: ls.get('r.fs', 18), rt: ls.get('r.rt', state.theme === 'light' ? 'light' : 'dark'), rf: ls.get('r.rf', 'serif') }; }
+async function textTab(box, b, u, vids) {
+  const P = readerPrefs(); const acc = state.api.access(b.id);
+  const prog = state.api.progress(b.id).units[u.n] || {};
+  const ideaBlock = `<div class="idea">
+      ${u.idea ? `<div class="lead"><b>${t(b.kind === 'uslubiy' ? 'topic.goal' : 'topic.idea')}</b>${esc(u.idea)}</div>` : ''}
+      ${u.outcomes && u.outcomes.length ? `<div><div class="lbl" style="margin-bottom:8px;font-family:var(--font)">${t('topic.outcomes')}:</div><ul class="outcomes">${u.outcomes.map(o => `<li>${icon('checkc')}<span>${esc(o)}</span></li>`).join('')}</ul></div>` : ''}
+      ${u.keywords && u.keywords.length ? `<div><div class="lbl" style="margin-bottom:8px;font-family:var(--font)">${t('topic.keywords')}</div><div class="kw">${u.keywords.map(k => `<span>${esc(k)}</span>`).join('')}</div></div>` : ''}
+    </div>`;
+  box.innerHTML = `<div class="topic-layout">
+    <nav class="toc" aria-label="${t('topic.sections')}"><h5>${t('topic.sections')}</h5><div data-toc></div></nav>
+    <div>
+      <div class="rtools">
+        <div class="seg" aria-label="${t('topic.font')}"><button data-fs="-1" aria-label="A−">A−</button><button data-fs="1" aria-label="A+">A+</button></div>
+        <div class="seg">${['light', 'sepia', 'dark'].map(k => `<button data-rt="${k}" aria-pressed="${P.rt === k}">${t('topic.' + k)}</button>`).join('')}</div>
+        <div class="seg">${['serif', 'sans'].map(k => `<button data-rf="${k}" aria-pressed="${P.rf === k}">${t('topic.' + k)}</button>`).join('')}</div>
+        <span class="small muted" style="margin-left:auto">${icon('clock', 'ico-sm')} ${t('topic.reading', { n: u.minutes })}</span>
+      </div>
+      <article class="reader" data-rt="${P.rt}" data-rf="${P.rf}" style="--fs:${P.fs}px"><div class="prose" data-prose>${ideaBlock}<div class="skeleton" style="height:320px"></div></div></article>
+    </div>
+    <aside class="aside">
+      <div class="card"><h5 data-rpl>${t('book.progress', { p: prog.done ? 100 : (prog.read || 0) })}</h5><div class="progress"><i data-rp style="width:${prog.done ? 100 : (prog.read || 0)}%"></i></div>
+        <button class="btn ${prog.done ? 'btn-free' : 'btn-ghost'} btn-block btn-sm" style="margin-top:12px" data-done>${icon('checkc', 'ico-sm')} ${t(prog.done ? 'topic.isDone' : 'topic.markDone')}</button></div>
+      <div class="card"><div class="facts" style="margin:0">${u.figures ? `<span class="fact"><b>${u.figures}</b> ${t('book.figures')}</span>` : ''}${u.examples ? `<span class="fact"><b>${u.examples}</b> ${t('book.examples')}</span>` : ''}<span class="fact"><b>${u.minutes}</b> ${t('unit.min', { n: '' }).trim()}</span></div></div>
+      ${vids.length ? `<div class="card"><h5>${t('unit.watch')}</h5>${videoCard(vids[0], { showLesson: true })}</div>` : ''}
+      ${u.lab ? `<a class="card" style="display:flex;gap:12px;align-items:center;color:var(--text);text-decoration:none" href="#/k/${b.id}/${u.n}?tab=lab">${icon('lab', 'ico-lg')}<div><b style="display:block;font-size:14px">${t('lab.title')}</b><span class="small muted">${esc(u.lab.title)}</span></div></a>` : ''}
+      <div class="card" style="text-align:center"><h5>${t('topic.qrT')}</h5><div class="qr-box">${qr(absUrl(`#/k/${b.id}/${u.n}`), 120)}</div></div>
+    </aside></div>`;
+  const reader = $('.reader', box), prose = $('[data-prose]', box);
+  $$('[data-fs]', box).forEach(x => x.onclick = () => { const v = Math.max(15, Math.min(24, readerPrefs().fs + Number(x.dataset.fs))); ls.set('r.fs', v); reader.style.setProperty('--fs', v + 'px'); });
+  $$('[data-rt]', box).forEach(x => x.onclick = () => { ls.set('r.rt', x.dataset.rt); reader.dataset.rt = x.dataset.rt; $$('[data-rt]', box).forEach(y => y.setAttribute('aria-pressed', y === x)); });
+  $$('[data-rf]', box).forEach(x => x.onclick = () => { ls.set('r.rf', x.dataset.rf); reader.dataset.rf = x.dataset.rf; $$('[data-rf]', box).forEach(y => y.setAttribute('aria-pressed', y === x)); });
+  const doneBtn = $('[data-done]', box);
+  doneBtn.onclick = () => { const cur_ = (state.api.progress(b.id).units[u.n] || {}).done; state.api.setProgress(b.id, u.n, { done: !cur_, read: 100 }); doneBtn.className = `btn ${!cur_ ? 'btn-free' : 'btn-ghost'} btn-block btn-sm`; doneBtn.innerHTML = `${icon('checkc', 'ico-sm')} ${t(!cur_ ? 'topic.isDone' : 'topic.markDone')}`; if (!cur_) toast(t('topic.isDone')); };
+
+  let res;
+  try { res = await state.api.unitHtml(b, u); } catch { res = { error: true }; }
+  if (!prose.isConnected) return;
+  if (res.html) {
+    prose.innerHTML = (b.kind === 'uslubiy' ? '' : ideaBlock) + sanitize(res.html);
+    const hs = $$('h2[id]', prose);
+    if (!hs.length) $('.toc', box).hidden = true;
+    $('[data-toc]', box).innerHTML = hs.map(h2 => `<a href="#" data-to="${esc(h2.id)}">${esc(h2.textContent)}</a>`).join('');
+    $$('[data-to]', box).forEach(a => a.onclick = (e) => { e.preventDefault(); const el = document.getElementById(a.dataset.to); el && el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }); });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$('[data-to]', box).forEach(a => a.classList.toggle('on', a.dataset.to === e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
+    hs.forEach(x => io.observe(x)); disposers.push(() => io.disconnect());
+    const bar = h('<div class="readbar" style="width:0"></div>'); document.body.append(bar); disposers.push(() => bar.remove());
+    let lastSaved = prog.read || 0, tick = 0;
+    const onScroll = () => {
+      const r = reader.getBoundingClientRect(); const total = r.height - innerHeight * .6; const pct = Math.max(0, Math.min(100, (-r.top + innerHeight * .25) / total * 100));
+      bar.style.width = pct + '%';
+      if (pct > lastSaved + 4 && Date.now() - tick > 1500) { tick = Date.now(); lastSaved = pct; state.api.setProgress(b.id, u.n, { read: pct }); const rp = $('[data-rp]', box); if (rp) rp.style.width = Math.round(pct) + '%'; const rl = $('[data-rpl]', box); if (rl) rl.textContent = t('book.progress', { p: Math.round(pct) }); }
+    };
+    addEventListener('scroll', onScroll, { passive: true }); disposers.push(() => removeEventListener('scroll', onScroll));
+  } else if (res.locked) {
+    const loggedIn = !!state.user;
+    prose.innerHTML = `<div class="locked">${ideaBlock}<div class="fade">${u.preview || ''}${u.sections && u.sections.length ? `<h2>${t('topic.sections')}</h2><ol>${u.sections.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</div>
+      <div class="unlock">${icon(res.locked === 'server' ? 'shield' : 'lock', 'ico-lg')}
+        ${res.locked === 'server' ? `<h3>${t('book.owned')}</h3><p>${t('topic.serverOnly')}</p>`
+        : `<h3>${t('topic.lockedT')}</h3><p>${t('topic.lockedS')}</p><div class="acts">${(b.offers || []).map(o => { const of = offerOf(b.id, o); return of ? `<button class="btn ${o === 'full' ? 'btn-primary' : 'btn-ghost'}" data-offer="${o}">${t('offer.' + o)}: ${fmtPrice(of.price)} ${cur()}</button>` : ''; }).join('')}${loggedIn ? '' : `<button class="btn btn-ghost" data-login2>${icon('login', 'ico-sm')} ${t('topic.loginToUnlock')}</button>`}</div>`}
+      </div></div>`;
+    $$('[data-offer]', prose).forEach(x => x.onclick = () => checkoutFlow(b, x.dataset.offer));
+    const l2 = $('[data-login2]', prose); if (l2) l2.onclick = () => authFlow().then(() => route(true));
+    $('[data-toc]', box).innerHTML = (u.sections || []).map(s => `<a>${esc(s)}</a>`).join('');
+  } else {
+    prose.innerHTML = ideaBlock + `<div class="empty">${icon('alert')}<h3>${t('err.network')}</h3></div>`;
+  }
+}
+function videoTab(box, b, u, vids, tabsEl) {
+  if (!vids.length) { box.innerHTML = `<div class="empty">${icon('video')}<h3>${t('video.none')}</h3></div>`; return; }
+  const cur_ = vids.find(v => v.id === (parseHash().query.get('v'))) || vids[0];
+  box.innerHTML = `<div class="vlayout"><div data-player></div><div class="plist"><h3 style="font-size:16px;margin-bottom:6px">${t('video.parts')}</h3>${vids.map(v => `<a class="pitem" href="#/k/${b.id}/${u.n}?tab=video&v=${v.id}" aria-current="${v.id === cur_.id}"><div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(v.duration)}</span></div><div><b>${esc(v.title)}</b><span>${t('video.part', { n: v.part })}${v.free ? ', ' + t('unit.free') : ''}</span></div></a>`).join('')}</div></div>`;
+  mountPlayer($('[data-player]', box), cur_, b);
+}
+function labTab(box, b, u) {
+  box.innerHTML = `<div style="padding:24px 0 8px">
+    <div class="toolbar"><div><h3 style="font-size:20px">${esc(u.lab.title)}</h3><p class="muted small">${t('lab.desc')}</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${u.sim ? `<a class="btn btn-ghost btn-sm" href="${esc(u.sim.url)}" target="_blank" rel="noopener">${icon('screen', 'ico-sm')} ${t('lab.sim')}</a>` : ''}<a class="btn btn-cyan btn-sm" href="${esc(u.lab.url)}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div></div>
+    <div class="frame"><iframe src="${esc(u.lab.url)}" title="${esc(u.lab.title)}" loading="lazy" allow="fullscreen; xr-spatial-tracking; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div></div>`;
+  trackOnce('view', 'lab', b.id + '/' + u.n);
+}
+function audioTab(box, b, u) {
+  box.innerHTML = `<div style="padding:24px 0;max-width:720px"><div class="card audio-card">${icon('audio', 'ico-lg')}<h3>${t('audio.title')}</h3><p class="muted">${t('audio.desc')}</p><audio controls preload="none" src="${esc(u.audio)}"></audio></div></div>`;
+  $('audio', box).addEventListener('play', () => trackOnce('view', 'audio', b.id + '/' + u.n), { once: true });
+}
+function testTab(box, b, u) {
+  box.innerHTML = `<div style="padding:24px 0;max-width:720px"><div class="card audio-card">${icon('test', 'ico-lg')}<h3>${t('test.title')}</h3><p class="muted">${t('test.desc')}</p><a class="btn btn-primary" style="justify-self:start" href="${esc(u.test)}" target="_blank" rel="noopener">${icon('ext', 'ico-sm')} ${t('test.open')}</a></div></div>`;
+}
+
+// ================= video pleyer
+async function mountPlayer(el, v, b) {
+  let src = state.api.videoSrc(v, b && b.id);
+  if (src && typeof src.then === 'function') { el.innerHTML = '<div class="player skeleton"></div>'; src = await src; if (!el.isConnected) return; } const vtt = state.api.videoVtt ? state.api.videoVtt(v, b && b.id) : null;
+  if (!src) {
+    const loggedIn = !!state.user;
+    if (b && state.api.access(b.id).video) { el.innerHTML = `<div class="player"><div class="player-lock"><img src="${esc(v.poster)}" alt=""><div>${icon('shield', 'ico-lg')}<h3>${t('book.owned')}</h3><p>${t('video.serverOnly')}</p></div></div></div><h2 style="font-size:22px;margin-top:16px">${esc(v.title)}</h2>`; return; }
+    el.innerHTML = `<div class="player"><div class="player-lock"><img src="${esc(v.poster)}" alt=""><div>${icon('lock', 'ico-lg')}<h3>${t('video.lockedT')}</h3><p>${t('video.lockedS')}</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-primary" data-buyv>${t('offer.full')}: ${fmtPrice((offerOf(v.book, 'full') || {}).price || 0)} ${cur()}</button>${loggedIn ? '' : `<button class="btn btn-ghost" style="color:#fff" data-loginv>${t('login')}</button>`}</div></div></div></div>
+      <h2 style="font-size:22px;margin-top:16px">${esc(v.title)}</h2>`;
+    const bb = $('[data-buyv]', el); if (bb) bb.onclick = () => checkoutFlow(book(v.book), 'full');
+    const lb = $('[data-loginv]', el); if (lb) lb.onclick = () => authFlow().then(() => route(true));
+    return;
+  }
+  const u = state.user; const wm = !v.free && u ? (u.phone ? u.phone.replace(/(\+998)(\d{2})\d{3}(\d{2})(\d{2})/, '$1 $2 *** $3 $4') : (u.email || '').replace(/^(.{2}).*(@.*)$/, '$1***$2')) : '';
+  el.innerHTML = `<div class="player"><video controls playsinline preload="metadata" controlslist="nodownload" poster="${esc(v.poster)}" src="${esc(src)}">${vtt ? `<track kind="subtitles" srclang="uz" label="Oʻzbekça" src="${esc(vtt)}">` : ''}</video>${wm ? `<div class="wm">${esc(wm)}</div>` : ''}</div>
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:start">
+      <div><h2 style="font-size:22px">${esc(v.title)}</h2><div class="small muted" style="margin-top:4px">${v.lesson ? `${t('video.lesson', { n: v.lesson })}, ${t('video.part', { n: v.part })}, ` : ''}${t('video.minutes', { n: Math.round(v.duration / 60) })}</div></div>
+      ${socialRow('video', v.id, v.title, '#/video/' + v.id)}
+    </div>
+    <div class="speed"><span class="small muted">${t('video.speed')}:</span><div class="seg">${[0.75, 1, 1.25, 1.5, 2].map(s => `<button data-sp="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</div></div>
+    ${state.api.publicStats ? `<div class="counts" data-counts="video|${esc(v.id)}"></div>` : ''}`;
+  wireSocial(el); refreshCounts(el);
+  const video = $('video', el);
+  const pos = state.api.videoPos(v.id);
+  video.addEventListener('loadedmetadata', () => { if (pos && pos.sec > 5 && pos.sec < video.duration - 10) video.currentTime = pos.sec; }, { once: true });
+  let lastSave = 0, counted = false;
+  video.addEventListener('timeupdate', () => {
+    if (!counted && video.currentTime > 5) { counted = true; trackOnce('view', 'video', v.id); }
+    if (Date.now() - lastSave > 4000) { lastSave = Date.now(); state.api.setVideoPos(v.id, video.currentTime, video.duration); }
+  });
+  video.addEventListener('ended', () => { state.api.setVideoPos(v.id, video.duration, video.duration); if (v.lesson) state.api.track('complete', 'video', v.id); });
+  $$('[data-sp]', el).forEach(x => x.onclick = () => { video.playbackRate = Number(x.dataset.sp); $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', y === x)); });
+  const wmEl = $('.wm', el); if (wmEl) { const iv = setInterval(() => { wmEl.style.top = (4 + Math.random() * 80) + '%'; wmEl.style.right = (3 + Math.random() * 60) + '%'; }, 20000); disposers.push(() => clearInterval(iv)); }
+  disposers.push(() => { try { if (video.currentTime) state.api.setVideoPos(v.id, video.currentTime, video.duration); video.pause(); } catch { } });
+}
+function videosPage(view) {
+  setTitle(t('nav.videos'));
+  const vids = state.catalog.videos; const lessons = [...new Set(vids.filter(v => v.lesson > 0).map(v => v.lesson))].sort((a, b) => a - b);
+  const b0 = book('uch-olchovli');
+  view.innerHTML = `<div class="wrap page-enter section">
+    <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('home.videosT')}</h2><p>${t('home.videosSub')}</p></div></div>
+    ${vids.filter(v => !v.lesson).length ? `<h3 style="margin:8px 0 14px">${t('video.about')}</h3><div class="vgrid" style="margin-bottom:36px">${vids.filter(v => !v.lesson).map(v => videoCard(v)).join('')}</div>` : ''}
+    ${lessons.map(n => { const u = b0 && unitOf(b0, n); return `<h3 style="margin:8px 0 4px">${t('video.lesson', { n })}${u ? ': ' + esc(L(u.title)) : ''}</h3>${u ? `<a class="small" href="#/k/${b0.id}/${n}">${t('unit.n', { n })} ${icon('right', 'ico-sm')}</a>` : ''}<div class="vgrid" style="margin:14px 0 36px">${vids.filter(v => v.lesson === n).map(v => videoCard(v, { showLesson: false })).join('')}</div>`; }).join('')}
+  </div>`;
+}
+function watchPage(view, id) {
+  const v = videoById(id); if (!v) return notFound(view);
+  const b = book(v.book); setTitle(v.title);
+  const list = v.lesson ? state.catalog.videos.filter(x => x.lesson === v.lesson && x.book === v.book) : state.catalog.videos.filter(x => !x.lesson);
+  const u = b && v.unit ? unitOf(b, v.unit) : null;
+  view.innerHTML = `<div class="wrap page-enter">
+    <nav class="crumbs"><a href="#/video">${t('nav.videos')}</a>${icon('right')}<span>${v.lesson ? t('video.lesson', { n: v.lesson }) : t('video.about')}</span></nav>
+    <div class="vlayout" style="padding-top:6px"><div data-player></div>
+      <div class="plist"><h3 style="font-size:16px;margin-bottom:6px">${v.lesson ? t('video.parts') : t('video.about')}</h3>
+        ${list.map(x => `<a class="pitem" href="#/video/${x.id}" aria-current="${x.id === v.id}"><div class="vthumb"><img src="${esc(x.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(x.duration)}</span></div><div><b>${esc(x.title)}</b><span>${x.lesson ? t('video.part', { n: x.part }) : ''}${x.free ? (x.lesson ? ', ' : '') + t('unit.free') : ''}</span></div></a>`).join('')}
+        ${u ? `<a class="card" style="display:flex;gap:12px;align-items:center;padding:14px;margin-top:10px;color:var(--text);text-decoration:none" href="#/k/${b.id}/${u.n}">${icon('book', 'ico-lg')}<div><b style="display:block;font-size:14px">${esc(L(u.title))}</b><span class="small muted">${unitLabel(b, u.n)}, ${t('unit.read')}</span></div></a>` : ''}
+      </div></div></div>`;
+  mountPlayer($('[data-player]', view), v, b);
+}
+
+// ================= narxlar
+function pricing(view) {
+  setTitle(t('price.title'));
+  const b = book('uch-olchovli'); const eb = offerOf(b.id, 'ebook'), full = offerOf(b.id, 'full');
+  const usl = book('uslubiy-3d'); const ue = usl && offerOf(usl.id, 'ebook');
+  const li = (k, ok = true) => `<li class="${ok ? '' : 'no'}">${icon(ok ? 'check' : 'minus')}<span>${t('price.f.' + k)}</span></li>`;
+  const rows = [['cmp1', 1924], ['cmp2', 601], ['cmp3', 500], ['cmp4', Math.round(full.price / 1000), true], ['cmp5', 156]];
+  const max = 2000;
+  view.innerHTML = `<div class="wrap page-enter section">
+    <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('price.title')}</h2><p>${t('price.sub')}</p></div></div>
+    <div class="plans">
+      <div class="card plan"><h3>${t('price.free')}</h3><span class="muted small">${t('price.freeS')}</span><div class="p">0 <small>${cur()}</small></div><ul>${li('freeUnits')}${li('lesson1')}${li('labs')}${li('audio')}${li('allText', false)}${li('allVideo', false)}</ul><a class="btn btn-ghost btn-block" href="#/k/${b.id}/1">${t('hero.start')}</a></div>
+      <div class="card plan"><h3>${t('offer.ebook')}</h3><span class="muted small">${esc(L(b.title))}</span><div class="p">${fmtPrice(eb.price)} <small>${cur()}</small></div><ul>${li('allText')}${li('labs')}${li('audio')}${li('progress')}${li('devices')}${li('allVideo', false)}</ul><button class="btn btn-ghost btn-block" data-plan="ebook">${t('book.buy')}</button></div>
+      <div class="card plan hot"><span class="badge badge-acc ribbon" style="background:var(--accent);color:var(--accent-ink)">${icon('star')} ${t('offer.full')}</span><h3>${t('offer.full')}</h3><span class="muted small">${esc(L(b.title))}</span><div class="p">${fmtPrice(full.price)} <small>${cur()}</small></div><ul>${li('allText')}${li('allVideo')}${li('labs')}${li('audio')}${li('progress')}${li('devices')}</ul><button class="btn btn-primary btn-block" data-plan="full">${t('book.buy')}</button></div>
+      <div class="card plan"><h3>${t('price.inst')}</h3><span class="muted small">${t('price.instS')}</span><div class="p" style="font-size:24px">${t('price.deal')}</div><ul>${li('allText')}${li('allVideo')}${li('group')}${li('stats')}${li('online')}</ul><a class="btn btn-ghost btn-block" href="${esc(CFG.contact && CFG.contact.telegram ? CFG.contact.telegram : '#/narxlar')}" target="_blank" rel="noopener">${icon('send', 'ico-sm')} ${t('price.contact')}</a></div>
+    </div>
+    ${usl && ue ? `<div class="card" style="margin-top:16px;padding:18px 22px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div style="display:flex;gap:14px;align-items:center">${icon('book', 'ico-lg')}<div><b>${esc(L(usl.kindLabel))}: ${esc(L(usl.title))}</b><div class="small muted">${usl.units.length} ${t('book.unitsU')}, ${t('book.freeUnits', { n: freeCount(usl) })}</div></div></div><div style="display:flex;gap:12px;align-items:center"><span class="price">${fmtPrice(ue.price)}<small>${cur()}</small></span><button class="btn btn-ghost btn-sm" data-usl>${t('book.buy')}</button></div></div>` : ''}
+    <section class="section" style="padding-bottom:0"><div class="card card-pad"><h2 style="font-size:24px">${t('price.cmpT')}</h2><p class="muted small" style="margin:6px 0 20px">${t('price.cmpS')}</p>
+      <div class="cmp">${rows.map(([k, v, us]) => `<div class="cmp-row ${us ? 'us' : ''}"><span class="l">${t('price.' + k)}</span><span><span class="bar" style="display:block;width:${Math.max(2, v / max * 100)}%"></span></span><span class="v">${fmtNum(v)}</span></div>`).join('')}</div>
+      <p class="small muted" style="margin-top:16px">ThriftBooks, Packt, Udemy, prom.uz</p></div></section>
+    <section class="section faq" style="max-width:820px"><h2 style="font-size:24px;margin-bottom:10px">${t('price.faqT')}</h2>${[1, 2, 3, 4].map(i => `<details><summary>${t('price.q' + i)}${icon('down', 'ico-sm')}</summary><p>${t('price.a' + i)}</p></details>`).join('')}</section>
+  </div>`;
+  $$('[data-plan]', view).forEach(x => x.onclick = () => checkoutFlow(b, x.dataset.plan));
+  const us = $('[data-usl]', view); if (us) us.onclick = () => checkoutFlow(usl, 'ebook');
+}
+
+// ================= kiriş
+const GOOGLE_G = `<svg class="g-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.5z"/></svg>`;
+export function authFlow() {
+  return new Promise((resolve) => {
+    if (state.user) return resolve(state.user);
+    let done = false;
+    const m = modal('<div data-step></div>', { label: t('auth.title'), onClose: () => { if (!done) resolve(null); } });
+    const step = $('[data-step]', m.el);
+    const consent = () => ls.get('consent', false);
+    const finish = async (user) => {
+      if (!user) return;
+      if (!user.name) return askName(user);
+      done = true; m.close(); toast(t('auth.welcome', { n: esc(user.name) })); resolve(user);
+    };
+    const askName = (user) => {
+      step.innerHTML = `<h2>${t('auth.nameT')}</h2><p class="lead">${t('auth.nameS')}</p><div class="stack"><input class="input" data-name autocomplete="name" maxlength="80" placeholder="${t('acc.name')}"><button class="btn btn-primary" data-ok>${t('save')}</button></div>`;
+      const inp = $('[data-name]', step); inp.focus();
+      const ok = async () => { const n = inp.value.trim().replace(/\s+/g, ' '); if (n.length < 2) return inp.focus(); const u2 = await state.api.updateProfile({ name: n }); finish(u2 || { ...user, name: n }); };
+      $('[data-ok]', step).onclick = ok; inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+    };
+    const needConsent = () => { if (consent()) return false; const c = $('[data-consent]', step); toast(t('auth.needConsent'), 'err'); c && c.closest('label').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); return true; };
+    const choose = () => {
+      step.innerHTML = `<h2>${t('auth.title')}</h2><p class="lead">${t('auth.lead')}</p>
+        <div class="stack">
+          <button class="prov" data-p="google">${GOOGLE_G}<span>${t('auth.google')}</span>${icon('right', 'ico-sm')}</button>
+          <button class="prov" data-p="phone">${icon('phone')}<span>${t('auth.phone')}<br><small>Telegram, SMS</small></span>${icon('right', 'ico-sm')}</button>
+          <button class="prov" data-p="email">${icon('mail')}<span>${t('auth.email')}</span>${icon('right', 'ico-sm')}</button>
+          ${matchMedia('(min-width: 861px)').matches ? `<button class="prov" data-p="qr">${icon('qr')}<span>${t('auth.qr')}<br><small>${t('auth.qrS')}</small></span>${icon('right', 'ico-sm')}</button>` : ''}
+          <label class="check"><input type="checkbox" data-consent ${consent() ? 'checked' : ''}><span>${t('auth.consent')}</span></label>
+          <div class="note">${icon('shield')}<span>${t('auth.secure')}</span></div>
+        </div>`;
+      $('[data-consent]', step).onchange = (e) => ls.set('consent', e.target.checked);
+      $$('[data-p]', step).forEach(b => b.onclick = () => { if (needConsent()) return; ({ google, phone, email, qr: qrLogin })[b.dataset.p](); });
+    };
+    const backBtn = `<button class="btn btn-sm btn-ghost" data-back style="margin-bottom:14px">${icon('left', 'ico-sm')} ${t('auth.back')}</button>`;
+    const wireBack = () => { const b = $('[data-back]', step); if (b) b.onclick = choose; };
+    const google = async () => {
+      if (state.api.mode !== 'demo') { try { finish(await state.api.signInGoogle()); } catch (e) { toast(t('err.generic'), 'err'); } return; }
+      step.innerHTML = `${backBtn}<h2>${t('auth.google')}</h2><div class="note warn" style="margin:10px 0 14px">${icon('info')}<span>${t('demoBand')}</span></div>
+        <div class="stack"><input class="input" data-n autocomplete="name" placeholder="${t('acc.name')}"><input class="input" data-e type="email" autocomplete="email" placeholder="name@gmail.com"><button class="btn btn-primary" data-ok>${GOOGLE_G} ${t('login')}</button></div>`;
+      wireBack();
+      $('[data-ok]', step).onclick = async () => { const e = $('[data-e]', step).value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return toast(t('auth.badEmail'), 'err'); finish(await state.api.signInGoogle({ name: $('[data-n]', step).value.trim(), email: e })); };
+    };
+    const phone = () => {
+      let channel = 'telegram';
+      step.innerHTML = `${backBtn}<h2>${t('auth.phone')}</h2><p class="lead">${t('auth.via')}</p>
+        <div class="stack"><div class="seg" style="width:fit-content"><button data-ch="telegram" aria-pressed="true">${icon('send', 'ico-sm')} ${t('auth.viaTg')}</button><button data-ch="sms" aria-pressed="false">${icon('phone', 'ico-sm')} ${t('auth.viaSms')}</button></div>
+          <div class="field"><label for="ph">${t('auth.phoneLbl')}</label><div class="input-group"><span class="pre">+998</span><input id="ph" data-ph inputmode="tel" autocomplete="tel-national" placeholder="90 123 45 67" maxlength="12"></div></div>
+          <button class="btn btn-primary" data-send>${t('auth.sendCode')}</button></div>`;
+      wireBack();
+      $$('[data-ch]', step).forEach(b => b.onclick = () => { channel = b.dataset.ch; $$('[data-ch]', step).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      const ph = $('[data-ph]', step);
+      ph.oninput = () => { const d = ph.value.replace(/\D/g, '').slice(0, 9); ph.value = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' '); };
+      const send = async () => {
+        const d = ph.value.replace(/\D/g, ''); if (d.length !== 9) return toast(t('auth.badPhone'), 'err');
+        const full = '+998' + d; const btn = $('[data-send]', step); btn.disabled = true;
+        try { const r = await state.api.sendCode(full, channel); btn.disabled = false; if (r.error === 'locked') return toast(t('auth.locked', { m: r.minutes }), 'err'); if (r.error === 'wait') return toast(t('auth.resendIn', { s: r.seconds }), 'err'); code(full, channel, r); }
+        catch (e) { btn.disabled = false; toast(t('err.generic'), 'err'); }
+      };
+      $('[data-send]', step).onclick = send; ph.onkeydown = (e) => { if (e.key === 'Enter') send(); };
+    };
+    const code = (full, channel, r) => {
+      step.innerHTML = `${backBtn}<h2>${t('auth.enterCode')}</h2><p class="lead">${t(channel === 'sms' ? 'auth.codeSentSms' : 'auth.codeSentTg')}<br><b>${esc(full.replace(/(\+998)(\d{2})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4 $5'))}</b></p>
+        ${r.demoCode ? `<div class="note warn" style="margin-bottom:14px">${icon('info')}<span>${t('auth.demoCode', { c: `<b>${r.demoCode}</b>` })}</span></div>` : ''}
+        <div class="stack"><div class="otp">${Array.from({ length: 6 }, (_, i) => `<input class="input" inputmode="numeric" autocomplete="${i === 0 ? 'one-time-code' : 'off'}" maxlength="${i === 0 ? 6 : 1}" aria-label="${i + 1}">`).join('')}</div>
+          <button class="btn btn-primary" data-ok>${t('auth.verify')}</button><button class="btn btn-ghost btn-sm" data-resend disabled></button></div>`;
+      wireBack();
+      const boxes = $$('.otp input', step); boxes[0].focus();
+      const val = () => boxes.map(x => x.value).join('');
+      boxes.forEach((b, i) => {
+        b.oninput = () => { const d = b.value.replace(/\D/g, ''); if (d.length > 1) { d.split('').slice(0, 6).forEach((c, k) => { if (boxes[k]) boxes[k].value = c; }); boxes[Math.min(5, d.length - 1)].focus(); } else { b.value = d; if (d && boxes[i + 1]) boxes[i + 1].focus(); } if (val().length === 6) verify(); };
+        b.onkeydown = (e) => { if (e.key === 'Backspace' && !b.value && boxes[i - 1]) boxes[i - 1].focus(); };
+      });
+      let busy = false;
+      const verify = async () => {
+        if (busy || val().length !== 6) return; busy = true;
+        const res = await state.api.verifyCode(full, val()); busy = false;
+        if (res.user) return finish(res.user);
+        boxes.forEach(x => x.value = ''); boxes[0].focus();
+        if (res.error === 'wrong') toast(t('auth.wrong', { n: res.left }), 'err'); else if (res.error === 'locked') { toast(t('auth.locked', { m: res.minutes }), 'err'); choose(); } else { toast(t('err.generic'), 'err'); }
+      };
+      $('[data-ok]', step).onclick = verify;
+      const rs = $('[data-resend]', step); let left = 30;
+      const tick = () => { if (!rs.isConnected) return; if (left <= 0) { rs.disabled = false; rs.textContent = t('auth.resend'); return; } rs.textContent = t('auth.resendIn', { s: left-- }); setTimeout(tick, 1000); }; tick();
+      rs.onclick = async () => { const r2 = await state.api.sendCode(full, channel); if (r2.error) return toast(r2.error === 'locked' ? t('auth.locked', { m: r2.minutes }) : t('auth.resendIn', { s: r2.seconds }), 'err'); code(full, channel, r2); };
+    };
+    const email = () => {
+      step.innerHTML = `${backBtn}<h2>${t('auth.email')}</h2><div class="stack" style="margin-top:12px"><div class="field"><label for="em">${t('auth.emailLbl')}</label><input class="input" id="em" data-em type="email" autocomplete="email" placeholder="name@example.com"></div><button class="btn btn-primary" data-send>${t('auth.sendLink')}</button></div>`;
+      wireBack();
+      const send = async () => {
+        const e = $('[data-em]', step).value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return toast(t('auth.badEmail'), 'err');
+        const r = await state.api.sendEmailLink(e);
+        step.innerHTML = `${backBtn}<div class="empty" style="padding:10px 0">${icon('mail')}<h3>${t('auth.email')}</h3><p>${t('auth.linkSent', { e: esc(e) })}</p></div>${r.demo ? `<div class="note warn" style="margin:10px 0">${icon('info')}<span>${t('demoBand')}</span></div><button class="btn btn-primary btn-block" data-demo>${t('login')}</button>` : ''}`;
+        wireBack();
+        const d = $('[data-demo]', step); if (d) d.onclick = async () => finish(await state.api.completeEmail(e));
+      };
+      $('[data-send]', step).onclick = send;
+    };
+    const qrLogin = async () => {
+      const r = await state.api.qrLoginStart();
+      step.innerHTML = `${backBtn}<h2>${t('auth.qr')}</h2><p class="lead">${t('auth.qrHint')}</p><div class="qr-box">${qr(absUrl('#/qr/' + r.token), 210)}</div>${r.demo ? `<div class="note warn" style="margin-top:14px">${icon('info')}<span>${t('auth.qrDemo')}</span></div>` : ''}`;
+      wireBack();
+      if (!r.demo && state.api.qrLoginWait) state.api.qrLoginWait(r.token).then(finish).catch(() => { });
+    };
+    choose();
+  });
+}
+async function qrApprove(view, token) {
+  view.innerHTML = `<div class="wrap section" style="max-width:520px"><div class="card card-pad" style="text-align:center">${icon('qr', 'ico-lg')}<h2 style="margin:10px 0">${t('auth.qr')}</h2><p class="muted">${t('auth.qrHint')}</p><div style="margin-top:18px" data-act></div></div></div>`;
+  const act = $('[data-act]', view);
+  if (state.api.mode === 'demo') { act.innerHTML = `<div class="note warn">${icon('info')}<span>${t('auth.qrDemo')}</span></div>`; return; }
+  if (!state.user) { act.innerHTML = `<button class="btn btn-primary">${t('login')}</button>`; $('button', act).onclick = () => authFlow().then(() => route(true)); return; }
+  act.innerHTML = `<button class="btn btn-primary">${t('auth.verify')}</button>`;
+  $('button', act).onclick = async () => { try { await state.api.qrApprove(token); toast(t('acc.saved')); go('/'); } catch { toast(t('err.generic'), 'err'); } };
+}
+
+// ================= tölov
+export async function checkoutFlow(b, offerId) {
+  const user = state.user || await authFlow(); if (!user) return;
+  const acc = state.api.access(b.id);
+  const offers = (b.offers || []).map(o => ({ id: o, ...offerOf(b.id, o) })).filter(o => o.price && !(acc.text && o.id === 'ebook'));
+  if (!offers.length) return toast(t('book.owned'));
+  const ebook = offerOf(b.id, 'ebook');
+  const priceOf = (o) => (acc.text && o.id === 'full' && ebook ? o.price - ebook.price : o.price);
+  let sel = offers.find(o => o.id === offerId) || offers[offers.length - 1], promo = null, method = 'payme';
+  const m = modal('<div data-co></div>', { label: t('buy.title') });
+  const box = $('[data-co]', m.el);
+  const total = () => Math.round(priceOf(sel) * (1 - (promo ? promo.pct / 100 : 0)) / 100) * 100;
+  const paint = () => {
+    box.innerHTML = `<h2>${t('buy.title')}</h2><p class="lead">${esc(L(b.title))}</p>
+      <div class="stack">
+        ${offers.map(o => `<label class="offer"><input type="radio" name="co-offer" value="${o.id}" ${o.id === sel.id ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${t('offer.' + o.id + 'S')}</span></div><span class="price" style="font-size:16px">${fmtPrice(priceOf(o))}</span></label>`).join('')}
+        <div class="lbl">${t('buy.method')}</div>
+        <div class="stack" style="grid-template-columns:1fr 1fr">${['payme', 'click'].map(k => `<label class="offer" style="grid-template-columns:auto 1fr;margin:0"><input type="radio" name="co-m" value="${k}" ${k === method ? 'checked' : ''}><div><b>${k === 'payme' ? 'Payme' : 'Click'}</b><span>${t('buy.uzcard')}</span></div></label>`).join('')}</div>
+        <div class="input-group"><input data-promo placeholder="${t('buy.promo')}" value="${promo ? esc(promo.code) : ''}" autocapitalize="characters"><button class="btn btn-sm btn-ghost" style="margin:5px;border:0" data-ap>${t('buy.apply')}</button></div>
+        ${promo ? `<div class="small" style="color:var(--free)">${t('buy.discount')}: −${promo.pct}%</div>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px"><span class="muted">${t('buy.total')}</span><span class="price" style="font-size:26px">${fmtPrice(total())} <small>${cur()}</small></span></div>
+        ${state.api.mode === 'demo' ? `<div class="note warn">${icon('info')}<span>${t('buy.test')}</span></div>` : ''}
+        <button class="btn btn-primary btn-lg" data-pay>${icon('card', 'ico-sm')} ${t('buy.pay', { p: fmtPrice(total()) })}</button>
+        <p class="small muted" style="text-align:center">${t('buy.terms')}</p>
+      </div>`;
+    $$('input[name=co-offer]', box).forEach(x => x.onchange = () => { sel = offers.find(o => o.id === x.value); paint(); });
+    $$('input[name=co-m]', box).forEach(x => x.onchange = () => { method = x.value; });
+    $('[data-ap]', box).onclick = async () => { const c = $('[data-promo]', box).value.trim(); if (!c) { promo = null; return paint(); } const p = await state.api.promo(c, b.id, sel.id); if (!p) { toast(t('buy.badPromo'), 'err'); promo = null; } else promo = p; paint(); };
+    $('[data-pay]', box).onclick = async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = t('buy.paying');
+      try {
+        const r = await state.api.checkout({ bookId: b.id, offer: sel.id, method, promo: promo && promo.code, amount: total() });
+        if (r.redirect) { toast(t('buy.redirect'), 'info'); location.href = r.redirect; return; }
+        if (r.ok) { m.close(); toast(t('buy.success')); emit('access'); route(true); }
+      } catch (err) { btn.disabled = false; toast(t('err.generic'), 'err'); paint(); }
+    };
+  };
+  paint();
+}
+
+// ================= qidiruv
+function searchModal() {
+  const m = modal(`<h2>${t('search')}</h2><div class="stack" style="margin-top:12px"><input class="input" data-q type="search" placeholder="${t('search')}…" autocomplete="off"><div data-res class="list"></div></div>`, { wide: true, label: t('search') });
+  const q = $('[data-q]', m.el), res = $('[data-res]', m.el);
+  const norm = (s) => String(s || '').toLowerCase().replace(/[ʻʼ'`’]/g, '').replace(/ö/g, 'o').replace(/ğ/g, 'g').replace(/ş/g, 'sh').replace(/ç/g, 'ch').replace(/sh/g, 's').replace(/ch/g, 'c');
+  const items = [];
+  state.catalog.books.forEach(b => { items.push({ h: '#/k/' + b.id, title: L(b.title), sub: L(b.kindLabel), hay: norm(Object.values(b.title).join(' ')) });
+    b.units.forEach(u => items.push({ h: `#/k/${b.id}/${u.n}`, title: `${u.n}. ${L(u.title)}`, sub: L(b.title), hay: norm(Object.values(u.title).join(' ') + ' ' + (u.keywords || []).join(' ') + ' ' + (u.sections || []).join(' ')) })); });
+  state.catalog.videos.forEach(v => items.push({ h: '#/video/' + v.id, title: v.title, sub: v.lesson ? t('video.lesson', { n: v.lesson }) + ', ' + t('video.part', { n: v.part }) : t('video.about'), hay: norm(v.title) }));
+  const run = () => { const s = norm(q.value.trim()); if (s.length < 2) { res.innerHTML = ''; return; } const words = s.split(/\s+/); const hits = items.filter(x => words.every(w => x.hay.includes(w))).slice(0, 12);
+    res.innerHTML = hits.length ? hits.map(x => `<a class="row" href="${x.h}" data-close style="color:var(--text);text-decoration:none">${icon(x.h.includes('/video/') ? 'playc' : 'text')}<div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div>${icon('right', 'ico-sm')}</a>`).join('') : `<div class="empty">${icon('search')}<p>—</p></div>`; };
+  q.oninput = run;
+}
+
+// ================= kabinet
+async function account(view, sub) {
+  const u = state.user || await authFlow();
+  if (!u) { go('/'); return; }
+  setTitle(t('nav.account'));
+  const nav = [['', 'chart', 'acc.overview'], ['kitoblar', 'library', 'acc.books'], ['yoqqanlar', 'heart', 'acc.liked'], ['xaridlar', 'receipt', 'acc.purchases'], ['xavfsizlik', 'shield', 'acc.security'], ['profil', 'user', 'acc.profile']];
+  view.innerHTML = `<div class="wrap page-enter"><div class="acc-grid">
+    <nav class="acc-nav"><div class="acc-user"><span class="avatar">${esc(initials(u.name || u.email || u.phone))}</span><div><b>${esc(u.name || '—')}</b><span>${esc(u.email || u.phone || '')}</span></div></div>
+      ${nav.map(([k, ic, lab]) => `<a href="#/kabinet${k ? '/' + k : ''}" aria-current="${k === sub ? 'page' : 'false'}">${icon(ic)} ${t(lab)}</a>`).join('')}
+      ${state.api.isAdmin() ? `<a href="#/admin">${icon('settings')} ${t('acc.admin')}</a>` : ''}
+      <a href="#/" data-logout>${icon('logout')} ${t('logout')}</a></nav>
+    <div data-acc></div></div></div>`;
+  $('[data-logout]', view).onclick = async (e) => { e.preventDefault(); await state.api.signOut(); go('/'); };
+  const box = $('[data-acc]', view);
+  if (sub === '') return accOverview(box, u);
+  if (sub === 'kitoblar') return accBooks(box);
+  if (sub === 'yoqqanlar') return accLiked(box);
+  if (sub === 'xaridlar') return accOrders(box);
+  if (sub === 'xavfsizlik') return accSecurity(box, u);
+  if (sub === 'profil') return accProfile(box, u);
+  notFound(box);
+}
+function accOverview(box, u) {
+  const all = state.api.allProgress ? state.api.allProgress() : {};
+  const read = Object.values(all).reduce((s, p) => s + Object.values(p.units || {}).filter(x => x.done || x.read >= 60).length, 0);
+  const totalUnits = state.catalog.books.reduce((s, b) => s + b.units.length, 0);
+  const done = Object.values(all).reduce((s, p) => s + Object.values(p.units || {}).filter(x => x.done).length, 0);
+  const cont = continueItems();
+  box.innerHTML = `<h1 style="font-size:30px;margin-bottom:20px">${t('acc.hello', { n: esc((u.name || '').split(' ')[0] || '') })}</h1>
+    <div class="kpis">
+      <div class="card kpi">${icon('book')}<b>${read}</b><span>${t('acc.k.read')}</span></div>
+      <div class="card kpi">${icon('screen')}<b>${state.api.watchedMinutes ? state.api.watchedMinutes() : 0}</b><span>${t('acc.k.watched')}</span></div>
+      <div class="card kpi">${icon('award')}<b>${Math.round(done / (totalUnits || 1) * 100)}%</b><span>${t('acc.k.done')}</span></div>
+      <div class="card kpi">${icon('heart')}<b>${state.api.likedList().length}</b><span>${t('acc.k.liked')}</span></div>
+    </div>
+    <h2 style="font-size:20px;margin:30px 0 14px">${t('home.continue')}</h2>
+    ${cont.length ? `<div class="continue">${cont.join('')}</div>` : `<div class="card empty">${icon('book')}<h3>${t('acc.noBooks')}</h3><p>${t('acc.noBooksS')}</p><a class="btn btn-primary" style="margin-top:14px" href="#/kutubxona">${t('nav.library')}</a></div>`}`;
+}
+function accBooks(box) {
+  const rows = state.catalog.books.map(b => { const acc = state.api.access(b.id); const p = progressPct(b);
+    return `<a class="row" href="#/k/${b.id}" style="color:var(--text);text-decoration:none"><span class="ring" style="--p:${p}"><span>${p}%</span></span><div class="t"><b>${esc(L(b.title))}</b><span>${esc(L(b.kindLabel))}</span></div>${acc.text ? `<span class="badge badge-free">${t(acc.video ? 'offer.full' : 'offer.ebook')}</span>` : `<span class="badge badge-lock">${t('book.freeUnits', { n: freeCount(b) })}</span>`}</a>`; });
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.books')}</h1><div class="card list">${rows.join('')}</div>`;
+}
+function accLiked(box) {
+  const items = state.api.likedList().map(x => {
+    if (x.kind === 'unit') { const [bid, n] = x.id.split('/'); const b = book(bid), u = unitOf(b, n); return u ? { h: `#/k/${bid}/${n}`, ic: 'text', title: L(u.title), sub: L(b.title) } : null; }
+    if (x.kind === 'video') { const v = videoById(x.id); return v ? { h: '#/video/' + v.id, ic: 'playc', title: v.title, sub: v.lesson ? t('video.lesson', { n: v.lesson }) : t('video.about') } : null; }
+    if (x.kind === 'book') { const b = book(x.id); return b ? { h: '#/k/' + b.id, ic: 'book', title: L(b.title), sub: L(b.kindLabel) } : null; }
+    return null; }).filter(Boolean);
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.liked')}</h1>${items.length ? `<div class="card list">${items.map(x => `<a class="row" href="${x.h}" style="color:var(--text);text-decoration:none">${icon(x.ic)}<div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div>${icon('right', 'ico-sm')}</a>`).join('')}</div>` : `<div class="card empty">${icon('heart')}<h3>${t('acc.noLiked')}</h3></div>`}`;
+}
+function accOrders(box) {
+  const os = state.api.orders();
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.purchases')}</h1>${os.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>${t('acc.receipt')}</th><th></th><th></th><th class="num">${t('buy.total')}</th><th></th></tr></thead><tbody>${os.map(o => { const b = book(o.bookId); return `<tr><td class="mono">${esc(o.id)}</td><td>${fmtDate(o.ts)}</td><td>${esc(b ? L(b.title) : o.bookId)}<div class="small muted">${t('offer.' + o.offer)}, ${o.method === 'click' ? 'Click' : 'Payme'}</div></td><td class="num">${fmtPrice(o.amount)} ${cur()}</td><td>${o.status === 'paid' ? `<span class="badge badge-free">${t('acc.paid')}</span>` : `<span class="badge badge-lock">${t('acc.pending')}</span>`}${o.test ? ' <span class="badge badge-acc">test</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card empty">${icon('receipt')}<h3>${t('acc.noPurchases')}</h3></div>`}`;
+}
+async function accSecurity(box, u) {
+  const ses = await state.api.sessions();
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.security')}</h1>
+    <div class="card"><div class="toolbar" style="padding:16px 18px 0"><h3 style="font-size:17px">${t('acc.sessions')}</h3><button class="btn btn-sm btn-danger" data-out>${icon('logout', 'ico-sm')} ${t('acc.signOutOthers')}</button></div>
+      <div class="list">${ses.map(s => `<div class="row">${icon(/iPhone|Android|iPad/.test(s.device) ? 'phone' : 'devices')}<div class="t"><b>${esc(s.device)}</b><span>${fmtDate(s.createdAt)}, ${t('acc.lastSeen', { t: fmtAgo(s.lastSeen) })}</span></div>${s.current ? `<span class="badge badge-free">${t('acc.thisDevice')}</span>` : ''}</div>`).join('')}</div>
+      <div style="padding:0 18px 18px"><div class="note">${icon('shield')}<span>${t('acc.secTips')}</span></div></div></div>
+    <div class="card card-pad" style="margin-top:16px"><h3 style="font-size:17px;margin-bottom:12px">${t('acc.providers')}</h3><div class="facts" style="margin:0">${(u.providers || []).map(p => `<span class="chip">${icon(p === 'google' ? 'globe' : p === 'email' ? 'mail' : p === 'telegram' ? 'send' : 'phone', 'ico-sm')} ${p === 'google' ? 'Google' : p === 'email' ? esc(u.email) : esc(u.phone)}</span>`).join('')}</div></div>
+    <div class="card card-pad" style="margin-top:16px"><h3 style="font-size:17px;margin-bottom:12px">${t('acc.data')}</h3><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" data-exp>${icon('download', 'ico-sm')} ${t('acc.export')}</button><button class="btn btn-danger" data-del>${icon('trash', 'ico-sm')} ${t('acc.delete')}</button></div></div>`;
+  $('[data-out]', box).onclick = async () => { await state.api.signOutOthers(); toast(t('acc.saved')); accSecurity(box, u); };
+  $('[data-exp]', box).onclick = async () => { const d = await state.api.exportData(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = 'expert-maʼlumotlarim.json'; a.click(); };
+  $('[data-del]', box).onclick = async () => { if (await confirmBox(t('acc.deleteQ'))) { await state.api.deleteAccount(); toast(t('acc.deleted')); go('/'); } };
+}
+function accProfile(box, u) {
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.profile')}</h1><div class="card card-pad" style="max-width:560px"><div class="stack" style="display:grid;gap:14px">
+    <div class="field"><label for="pn">${t('acc.name')}</label><input class="input" id="pn" value="${esc(u.name || '')}" maxlength="80" autocomplete="name"></div>
+    ${u.email ? `<div class="field"><label>${t('auth.emailLbl')}</label><input class="input" value="${esc(u.email)}" disabled></div>` : ''}
+    ${u.phone ? `<div class="field"><label>${t('auth.phoneLbl')}</label><input class="input" value="${esc(u.phone)}" disabled></div>` : ''}
+    <div class="field"><span class="lbl">${t('language')}</span><div class="lang-sw" style="width:fit-content">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
+    <button class="btn btn-primary" style="justify-self:start" data-sv>${t('save')}</button></div></div>`;
+  $$('[data-lang]', box).forEach(b => b.onclick = () => setLang(b.dataset.lang));
+  $('[data-sv]', box).onclick = async () => { const n = $('#pn', box).value.trim(); if (n.length < 2) return; await state.api.updateProfile({ name: n }); toast(t('acc.saved')); };
+}
+
+// ================= boşqaruv paneli (alohida modul)
+async function adminPage(view, sub) {
+  const u = state.user || await authFlow(); if (!u) { go('/'); return; }
+  if (!state.api.isAdmin()) return notFound(view);
+  const { renderAdmin } = await import('./admin.js');
+  renderAdmin(view, sub, { book, unitOf, reloadCatalog, route, coverHtml, disposers });
+}
+
+// ================= hujjatlar
+async function legal(view, which) {
+  setTitle(t(which === 'maxfiylik' ? 'legal.privacy' : 'legal.terms'));
+  const { LEGAL } = await import('./legal.js');
+  const doc = LEGAL[which][state.lang] || LEGAL[which].uz;
+  view.innerHTML = `<div class="wrap page-enter"><article class="legal">${doc}</article></div>`;
+}
+function notFound(view) { setTitle(t('notFound')); view.innerHTML = `<div class="wrap section"><div class="empty">${icon('search')}<h3>${t('notFound')}</h3><p>${t('notFoundS')}</p><a class="btn btn-primary" style="margin-top:16px" href="#/">${t('toHome')}</a></div></div>`; }
+
+// ================= işga tuşiriş
+(async function boot() {
+  const qs = new URLSearchParams(location.search);
+  const ql = qs.get('lang');
+  const navL = (navigator.language || 'uz').slice(0, 2);
+  state.lang = LANGS.includes(ql) ? ql : (ls.get('lang') || (LANGS.includes(navL) ? navL : 'uz'));
+  if (ql) ls.set('lang', state.lang);
+  state.theme = ls.get('theme', 'dark');
+  document.documentElement.dataset.theme = state.theme;
+  try {
+    if (CFG.backend === 'firebase' && CFG.firebase && CFG.firebase.apiKey) { const { createFirebaseApi } = await import('./api-firebase.js'); state.api = createFirebaseApi(CFG); }
+    else state.api = createDemoApi();
+    await state.api.init();
+    await reloadCatalog();
+  } catch (e) {
+    console.error(e); root.innerHTML = `<div class="wrap section"><div class="empty">${icon('alert')}<h3>${t('err.network')}</h3><button class="btn btn-primary" onclick="location.reload()">↻</button></div></div>`; return;
+  }
+  let first = true;
+  state.api.onAuth((u) => { const changed = (state.user && state.user.uid) !== (u && u.uid) || (u && state.user && u.name !== state.user.name); state.user = u; if (!first && changed) { renderShell(); route(true); } });
+  renderShell(); first = false;
+  addEventListener('hashchange', () => route());
+  on('access', async () => { await reloadCatalog(); if (state.api.mode !== 'demo') route(true); });
+  route();
+})();

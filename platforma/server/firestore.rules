@@ -1,0 +1,51 @@
+rules_version = '2';
+// Expert platformasi — Firestore xavfsizlik qoidalari.
+// Asosiy tamoyil: mijoz faqat öz maʼlumotlarini öqiydi/yozadi; kiriş huquqi, tölov va statistika faqat server
+// funksiyalari orqali özgaradi; pullik matn faqat huquqi bor foydalanuvçiga beriladi.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+    function hasBook(book) {
+      return signedIn() && exists(/databases/$(db)/documents/entitlements/$(request.auth.uid))
+        && get(/databases/$(db)/documents/entitlements/$(request.auth.uid)).data.books.get(book, null) != null;
+    }
+
+    match /users/{uid} {
+      allow read: if owns(uid) || isAdmin();
+      allow create: if owns(uid) && !('role' in request.resource.data) && !('admin' in request.resource.data);
+      allow update: if owns(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photo']);
+      match /private/{doc} { allow read, write: if owns(uid); }
+      match /sessions/{sid} {
+        allow read: if owns(uid);
+        allow update: if owns(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen']);
+        allow delete: if owns(uid);
+      }
+    }
+    match /entitlements/{uid} { allow read: if owns(uid) || isAdmin(); allow write: if false; }
+    match /orders/{id} { allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin(); allow write: if false; }
+
+    // kontent: bepul mavzular hammaga, pullik — kitob sotib olinganda
+    match /content/{id} {
+      allow read: if resource.data.get('free', false) == true || hasBook(resource.data.book) || isAdmin();
+      allow write: if isAdmin();
+    }
+    match /catalog/{doc} { allow read: if true; allow write: if isAdmin(); }
+
+    match /likes/{id} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '__' + request.resource.data.kind + '__' + request.resource.data.id.replace('/', '~')
+        && request.resource.data.keys().hasOnly(['uid', 'kind', 'id', 'ts']);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    match /stats/{id} { allow read: if true; allow write: if false; }
+    match /statsDaily/{d} { allow read: if isAdmin(); allow write: if false; }
+    match /promos/{code} { allow read, write: if isAdmin(); }
+    match /qrLogins/{token} { allow get: if true; allow list, write: if false; }
+
+    // faqat server: otp, otpIp, paymeTx, trackSeen
+    match /{other=**} { allow read, write: if false; }
+  }
+}

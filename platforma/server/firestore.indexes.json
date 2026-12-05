@@ -1,0 +1,7 @@
+{
+  "indexes": [
+    { "collectionGroup": "orders", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "uid", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "paymeTx", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "order", "order": "ASCENDING" }, { "fieldPath": "state", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

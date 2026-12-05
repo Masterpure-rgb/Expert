@@ -1,0 +1,211 @@
+<p><strong>Işning maqsadi:</strong> talabalarni Autodesk 3ds Max dasturining interfeysi, viewportlar tizimi, Command Panel bölimlari, sahnada harakatlaniş usullari va ölçov birliklarini sozlaş bilan taniştiriş; keyingi amaliy işlar uçun töğri sozlangan işçi muhit tayyorlaş.</p>
+<div class="tw"><table>
+<colgroup>
+<col/>
+<col/>
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><p><a class="qrl" href="https://assistent007.github.io/3D/#ish-01" rel="noopener" target="_blank">assistent007.github.io/3D/#ish-01</a></p></td>
+<td><p><strong>3D model va savollar — QR-kodni skanerlang</strong></p>
+<p>Sahifada: aylantiriladigan 3D model, 3 ta savol nuqtasi va 5 savollik nazorat testi.</p>
+<p>Modelni bir barmoq bilan aylantiring; sariq raqamli nuqtani bosing — savol, modelning istalgan qismini bosing — ma’lumot çiqadi.</p>
+<p>Sahifadagi “Simulyatorda maşq” tugmasi: 5 ta topşiriq va işning namuna sahnasi (3ds Max simulyatori).</p>
+<p>assistent007.github.io/3D/#ish-01</p></td>
+</tr>
+</tbody>
+</table></div>
+<p>▌ <strong>Nazariy qism</strong></p>
+<p>3ds Max — Autodesk kompaniyasining professional uç ölçovli modellaştiriş, animatsiya va vizualizatsiya paketi. U arxitektura vizualizatsiyasi, öyin sanoati, televideniye va kinoda keng qöllaniladi. Dastur bitta oynada modellaştiriş, materiallar, yoritiş, kamera va render vositalarini birlaştiradi.</p>
+<p>Dastur işga tuşirilgaç, foydalanuvçi oldida bir neçta asosiy hududlardan iborat işçi muhit paydo böladi. Yuqorida menyular qatori (Menu Bar) va asosiy asboblar paneli (Main Toolbar) joylaşgan. Ularning ostida modellaştiriş lentasi (Ribbon) turadi. Çap tomonda sahnadagi barça obyektlar röyxati — Scene Explorer, markazda törtta viewport, öng tomonda esa Command Panel joylaşgan. Pastki qismda vaqt şkalasi (Time Slider), holat qatori (Status Bar), animatsiya va viewport navigatsiyasi tugmalari bor (1.1-rasm).</p>
+<figure><img alt="1.1-rasm. 3ds Max interfeysining asosiy hududlari (QR-kod orqali oçiladigan öquv simulyatorida; raqamlar matndagi tartibda)" decoding="async" height="836" loading="lazy" src="img/201934c90a7d7bb97a2c5c60c0a3d55184c9e740.webp" width="1400"/><figcaption><em>1.1-rasm. 3ds Max interfeysining asosiy hududlari (QR-kod orqali oçiladigan öquv simulyatorida; raqamlar matndagi tartibda)</em></figcaption></figure>
+
+<div class="tw"><table>
+<colgroup>
+<col/>
+<col/>
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><p><a class="qrl" href="https://assistent007.github.io/3D/#max" rel="noopener" target="_blank">assistent007.github.io/3D/#max</a></p></td>
+<td><p><strong>Interfeysni telefonda sinab köring — 3ds Max simulyatori</strong></p>
+<p>Simulyatorda 1.1-rasmdagi barça hududlar bor. Primitiv yoki splaynni yarating va Parameters dagi qiymatni kiriting — şakl şu zahoti özgaradi.</p>
+<p>Modifikatorlar (Bend, Taper, Twist, Noise, TurboSmooth, UVW Map, Extrude, Lathe), Clone va Array, Material Editor, yoruğliklar, Render va GLB eksport bor.</p>
+<p>Har bir iş uçun alohida maşqlar va namuna sahna bor; bajarilgan maşq avtomatik belgilanadi.</p>
+<p>assistent007.github.io/3D/#max</p></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Viewport</strong> — sahnani ma’lum nuqtai nazardan körsatuvçi oyna. Standart holatda törtta viewport oçiladi: Top (yuqoridan), Front (oldidan), Left (çapdan) — bular ortografik proyeksiyalar, ya’ni ularda perspektiva buzilişi yöq va ölçamlarni aniq baholaş mumkin. Törtinçi oyna — Perspective — inson közi va kamera körinişiga yaqin. Faol viewport sariq ramka bilan ajratiladi. Har bir viewportning çap yuqori burçagida uçta menyu bor: <strong>[+]</strong> (umumiy sozlamalar), <strong>[Top]</strong> (köriniş turi) va <strong>[Default Shading]</strong> (tasvirlaş usuli: Wireframe, Clay, Realistic va boşqalar).</p>
+<p><strong>Command Panel</strong> oltita tabdan iborat va obyektlar bilan işlaşning markaziy qismi hisoblanadi (1.2-rasm). Eng köp işlatiladiganlari — Create (yaratiş) va Modify (tahrirlaş) tablari.</p>
+<figure><img alt="1.2-rasm. Command Panel tablarining vazifalari" decoding="async" height="516" loading="lazy" src="img/c00f399c92941fd01550ea2fc4fb180645fbf268.webp" width="1400"/><figcaption><em>1.2-rasm. Command Panel tablarining vazifalari</em></figcaption></figure>
+
+<p><strong>Ölçov birliklari.</strong> 3ds Max içki hisob-kitoblarda tizim birligi (System Unit) dan foydalanadi, ekranda esa körsatiladigan birlik (Display Unit) aks etadi. Ular bir xil bölmasa, model boşqa dasturga (masalan, Unreal Engine ga) notöğri masştabda ötadi. Şu sababli har qanday loyiha birliklarni sozlaşdan boşlanadi.</p>
+<p>▌ <strong>Amaliy qism</strong></p>
+<p><strong><em>1-bosqiç. Dasturni işga tuşiriş va yangi sahna yaratiş</em></strong></p>
+<p>3ds Max dasturini işga tuşiring. Boşlanğiç oynada (Welcome Screen) <strong>New Empty Scene</strong> ni tanlang yoki <strong>File → New → New All</strong> buyruğini bering. Agar sahnada oldingi işdan obyektlar qolgan bölsa, <strong>File → Reset</strong> buyruği dasturni boşlanğiç holatga qaytaradi.</p>
+<p><strong><em>2-bosqiç. Ölçov birliklarini sozlaş</em></strong></p>
+<p><strong>Customize → Units Setup</strong> oynasini oçing. <strong>Display Unit Scale</strong> bölimida <strong>Metric → Centimeters</strong> ni tanlang. Söng <strong>System Unit Setup</strong> tugmasini bosib, <strong>1 Unit = 1,0 Centimeters</strong> qiymatini örnating. Bu sozlama keyingi barça işlarda, ayniqsa 15-amaliy işdagi eksportda muhim.</p>
+<div class="tw"><table>
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Parametr</strong></th>
+<th><strong>Qiymat</strong></th>
+<th><strong>Izoh</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Display Unit Scale</td>
+<td>Metric — Centimeters</td>
+<td>ekranda körinadigan birlik</td>
+</tr>
+<tr class="even">
+<td>System Unit Scale</td>
+<td>1 Unit = 1,0 Centimeters</td>
+<td>içki hisob birligi</td>
+</tr>
+<tr class="odd">
+<td>Grid Spacing (Customize → Grid and Snap Settings → Home Grid)</td>
+<td>10,0 cm</td>
+<td>tör qadami</td>
+</tr>
+<tr class="even">
+<td>Auto Backup (Customize → Preferences → Files)</td>
+<td>har 5 daqiqada, 3 ta fayl</td>
+<td>avariyadan himoya</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><em>3-bosqiç. Interfeys hududlarini örganiş</em></strong></p>
+<p>1.1-rasmdagi raqamlar böyiça har bir hududni ekranda toping. Siçqonçani asboblar paneli ustida uşlab turing — tugma nomi va tezkor tugmasi çiqadi. <strong>Scene Explorer</strong> oynasi yopiq bölsa, <strong>Tools → Scene Explorer</strong> orqali oçing. Command Panel yopilib qolsa, <strong>Customize → Show UI → Command Panel</strong> bilan qaytaring.</p>
+<p><strong><em>4-bosqiç. Sinov sahnasini yaratiş va viewportlarni boşqariş</em></strong></p>
+<p>Command Panel da <strong>Create → Geometry → Standard Primitives</strong> dan Box, Cylinder va Sphere tugmalarini tanlab, Perspective viewportda bir neçta obyekt yarating. Natijani törtta viewportda kuzating (1.3-rasm): Top oynasida obyektlarning joylaşuvi, Front va Left oynalarida balandligi aniq körinadi.</p>
+<figure><img alt="1.3-rasm. Bitta sahnaning törtta viewportdagi körinişi; faol oyna — Perspective" decoding="async" height="1055" loading="lazy" src="img/ee98dcf5f3e90dd866b34149f51262a5dfb3b8da.webp" width="1400"/><figcaption><em>1.3-rasm. Bitta sahnaning törtta viewportdagi körinişi; faol oyna — Perspective</em></figcaption></figure>
+
+<p>Viewportlarda harakatlaniş uçun quyidagi tezkor tugmalardan foydalaning. Ularni yod oliş iş tezligini bir neça baravar oşiradi.</p>
+<div class="tw"><table>
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Amal</strong></th>
+<th><strong>Tugma / siçqonça</strong></th>
+<th><strong>Izoh</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Kattalaştiriş (Zoom)</td>
+<td>siçqonça ğildiragi</td>
+<td>kursor atrofida</td>
+</tr>
+<tr class="even">
+<td>Siljitiş (Pan)</td>
+<td>ğildirakni bosib suriş</td>
+<td>köriniş tekisligida</td>
+</tr>
+<tr class="odd">
+<td>Aylanib köriş (Orbit)</td>
+<td>Alt + ğildirakni bosib suriş</td>
+<td>Perspective oynada</td>
+</tr>
+<tr class="even">
+<td>Tanlanganni töliq körsatiş</td>
+<td>Z</td>
+<td>Zoom Extents Selected</td>
+</tr>
+<tr class="odd">
+<td>Barça oynalarda butun sahna</td>
+<td>Shift + Ctrl + Z</td>
+<td>Zoom Extents All</td>
+</tr>
+<tr class="even">
+<td>Oynani kattalaştiriş / qaytariş</td>
+<td>Alt + W</td>
+<td>Maximize Viewport Toggle</td>
+</tr>
+<tr class="odd">
+<td>Top / Front / Left / Perspective</td>
+<td>T / F / L / P</td>
+<td>körinişni almaştiriş</td>
+</tr>
+<tr class="even">
+<td>Wireframe ↔︎ Shaded</td>
+<td>F3</td>
+<td>tasvirlaş usuli</td>
+</tr>
+<tr class="odd">
+<td>Qirralarni körsatiş</td>
+<td>F4</td>
+<td>Edged Faces</td>
+</tr>
+<tr class="even">
+<td>Törni yaşiriş</td>
+<td>G</td>
+<td>Home Grid</td>
+</tr>
+<tr class="odd">
+<td>Tanlaş / Köçiriş / Aylantiriş / Masştab</td>
+<td>Q / W / E / R</td>
+<td>asosiy asboblar</td>
+</tr>
+<tr class="even">
+<td>Ajratib körsatiş</td>
+<td>Alt + Q</td>
+<td>Isolate Selection</td>
+</tr>
+<tr class="odd">
+<td>Bekor qiliş / Saqlaş</td>
+<td>Ctrl + Z / Ctrl + S</td>
+<td>Undo / Save</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><em>5-bosqiç. Obyektlarni tanlaş va nomlaş</em></strong></p>
+<p>Obyektni Q (Select Object) rejimida bosing — u oq ramka bilan belgilanadi. Ctrl tugmasi bilan bir neçta obyekt qöşiladi, Alt bilan tanlovdan çiqariladi. Nomi böyiça tanlaş uçun H tugmasini bosing (Select From Scene). Har bir obyektga ma’noli nom bering: Command Panel ning yuqori qismidagi maydonda Box001 örniga, masalan, Stol_Usti deb yozing. Scene Explorer da nomlar darhol yangilanadi.</p>
+<p><strong><em>6-bosqiç. Sahnani saqlaş</em></strong></p>
+<p><strong>File → Save As</strong> buyruği bilan sahnani .max formatida saqlang. Fayl nomi talabaning familiyasi va iş raqamidan iborat bölsin, masalan: Karimov_AI01.max. Loyiha papkalarini tartibli yuritiş uçun <strong>File → Project → Create Default</strong> orqali loyiha papkasi yarating — unda scenes, renderoutput, sceneassets kabi papkalar avtomatik hosil böladi.</p>
+<div class="tw"><table>
+<colgroup>
+<col/>
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><p><strong>⚠ Fayl nomlari</strong></p>
+<p>Fayl va papka nomlarida yangi alifbo harflari (Ö, Ğ, Ş, Ç) va tutuq belgisini işlatmang — faqat lotin ASCII harflari, raqamlar va pastki çiziq. Masalan, <strong>Shukurov_AI01.max</strong>.</p></td>
+</tr>
+</tbody>
+</table></div>
+<p>▌ <strong>Topşiriqlar</strong></p>
+<ol type="1">
+<li><p>Ölçov birliklarini santimetrga sozlang va sozlama oynasining skrinşotini oling.</p></li>
+<li><p>Sahnada kamida beşta turli primitiv yarating va ularni ma’noli nomlang.</p></li>
+<li><p>Har bir viewportni Alt + W bilan kattalaştirib, Top, Front, Left va Perspective körinişlarini skrinşot qiling.</p></li>
+<li><p>Viewport navigatsiya jadvalidagi har bir tezkor tugmani sinab köring.</p></li>
+<li><p>Loyiha papkasini yarating va sahnani saqlang.</p></li>
+</ol>
+<p>▌ <strong>Nazorat savollari</strong></p>
+<ol type="1">
+<li><p>3ds Max interfeysi qanday asosiy hududlardan iborat?</p></li>
+<li><p>Ortografik va perspektiv viewportlarning farqi nimada?</p></li>
+<li><p>Command Panel ning qaysi tablari bor va ularning vazifasi qanday?</p></li>
+<li><p>Display Unit va System Unit nima uçun bir xil bölişi kerak?</p></li>
+<li><p>Zoom Extents All va Maximize Viewport Toggle buyruqlari qanday işlaydi?</p></li>
+</ol>
+<p>▌ <strong>Hisobot tayyorlaş uçun talablar</strong></p>
+<ul>
+<li><p>Mavzu va maqsad</p></li>
+<li><p>Bajarilgan iş tavsifi</p></li>
+<li><p>Skrinşotlar (Units Setup, törtta viewport, Scene Explorer)</p></li>
+<li><p>Natijalar tahlili</p></li>
+<li><p>Xulosa</p></li>
+</ul>

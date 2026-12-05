@@ -1,0 +1,232 @@
+<p><strong>Işning maqsadi:</strong> 3ds Max dagi standart va kengaytirilgan primitivlar, ularning parametrlari va segmentlar bilan tanişiş; primitivlarni siçqonça va klaviatura orqali aniq ölçamda yaratiş, nusxalaş va ulardan oddiy kompozitsiya (stol va stullar) yiğiş.</p>
+<div class="tw"><table>
+<colgroup>
+<col/>
+<col/>
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><p><a class="qrl" href="https://assistent007.github.io/3D/#ish-02" rel="noopener" target="_blank">assistent007.github.io/3D/#ish-02</a></p></td>
+<td><p><strong>3D model va savollar — QR-kodni skanerlang</strong></p>
+<p>Sahifada: aylantiriladigan 3D model, 3 ta savol nuqtasi va 5 savollik nazorat testi.</p>
+<p>Modelni bir barmoq bilan aylantiring; sariq raqamli nuqtani bosing — savol, modelning istalgan qismini bosing — ma’lumot çiqadi.</p>
+<p>Sahifadagi “Simulyatorda maşq” tugmasi: 5 ta topşiriq va işning namuna sahnasi (3ds Max simulyatori).</p>
+<p>assistent007.github.io/3D/#ish-02</p></td>
+</tr>
+</tbody>
+</table></div>
+<p>▌ <strong>Nazariy qism</strong></p>
+<p><strong>Primitiv</strong> — dasturga oldindan kiritilgan, parametrlar bilan boşqariladigan oddiy geometrik obyekt. Har qanday murakkab model dastlab primitivdan boşlanadi: stol — Box va Cylinder lardan, vaza — Cylinder dan, personaj boşi — Box yoki Sphere dan. Primitivlarning asosiy afzalligi — <strong>parametrlilik</strong>: obyekt yaratilgandan keyin ham uning ölçamlari va segmentlar sonini Modify tabida istalgan vaqtda özgartiriş mumkin.</p>
+<p>3ds Max da primitivlar ikki guruhga bölinadi: <strong>Standard Primitives</strong> (Box, Cone, Sphere, GeoSphere, Cylinder, Tube, Torus, Pyramid, Teapot, Plane, TextPlus) va <strong>Extended Primitives</strong> (Hedra, ChamferBox, ChamferCyl, Capsule, OilTank, Spindle, Gengon, Torus Knot, RingWave, Prism, Hose, L-Ext, C-Ext). 2.1-rasmda eng köp işlatiladigan primitivlar segmentlari körinadigan holda tasvirlangan.</p>
+<figure><img alt="2.1-rasm. Asosiy primitivlar va ularning segmentlari" decoding="async" height="520" loading="lazy" src="img/291a109fede3aee7f47d3c842b36c1e2cae047f5.webp" width="1017"/><figcaption><em>2.1-rasm. Asosiy primitivlar va ularning segmentlari</em></figcaption></figure>
+
+<p>Primitivlar <strong>Create → Geometry</strong> bölimida yaratiladi (2.2-rasm). Tugma tanlangaç, obyekt viewportda siçqonça bilan çiziladi yoki <strong>Keyboard Entry</strong> bölimida koordinata va ölçamlar raqam bilan kiritiladi.</p>
+<figure><img alt="2.2-rasm. Create → Geometry → Standard Primitives panelining tuzilişi" decoding="async" height="1438" loading="lazy" src="img/1d0e68b32bcb963f37b6e03c8dc76d19fcd7b789.webp" width="1201"/><figcaption><em>2.2-rasm. Create → Geometry → Standard Primitives panelining tuzilişi</em></figcaption></figure>
+
+<div class="tw"><table>
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Primitiv</strong></th>
+<th><strong>Asosiy parametrlar</strong></th>
+<th><strong>Segment parametrlari</strong></th>
+<th><strong>Qöllanilişi</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Box</td>
+<td>Length, Width, Height</td>
+<td>Length/Width/Height Segs</td>
+<td>mebel, devor, binolar</td>
+</tr>
+<tr class="even">
+<td>Sphere</td>
+<td>Radius, Hemisphere</td>
+<td>Segments</td>
+<td>töp, meva, gumbaz</td>
+</tr>
+<tr class="odd">
+<td>GeoSphere</td>
+<td>Radius, Geodesic Base Type</td>
+<td>Segments</td>
+<td>bir tekis uçburçakli sfera</td>
+</tr>
+<tr class="even">
+<td>Cylinder</td>
+<td>Radius, Height</td>
+<td>Height/Cap Segments, Sides</td>
+<td>ustun, oyoq, quvur</td>
+</tr>
+<tr class="odd">
+<td>Tube</td>
+<td>Radius 1, Radius 2, Height</td>
+<td>Height/Cap Segments, Sides</td>
+<td>halqa, quvur, idiş devori</td>
+</tr>
+<tr class="even">
+<td>Torus</td>
+<td>Radius 1, Radius 2, Rotation, Twist</td>
+<td>Segments, Sides</td>
+<td>ğildirak, uzuk</td>
+</tr>
+<tr class="odd">
+<td>Cone</td>
+<td>Radius 1, Radius 2, Height</td>
+<td>Height/Cap Segments, Sides</td>
+<td>voronka, abajur</td>
+</tr>
+<tr class="even">
+<td>Pyramid</td>
+<td>Width, Depth, Height</td>
+<td>Width/Depth/Height Segs</td>
+<td>tom, piramida</td>
+</tr>
+<tr class="odd">
+<td>Plane</td>
+<td>Length, Width</td>
+<td>Length/Width Segs</td>
+<td>pol, yer, referens tekislik</td>
+</tr>
+<tr class="even">
+<td>Capsule (Extended)</td>
+<td>Radius, Height</td>
+<td>Sides, Height Segs</td>
+<td>tabletka, tutqiç</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Segmentlar</strong> obyekt sirtini bölaklarga ajratadi. Ular ikki holatda muhim: egri sirtlarning silliqligi (Sphere, Cylinder dagi Segments/Sides) va keyingi deformatsiya hamda tahrirlaş imkoniyati. Segmentlar soni oşgani sari obyekt silliqroq körinadi, lekin poligonlar soni ham ortadi (2.3-rasm). <strong>Smooth</strong> belgisi esa geometriyani özgartirmasdan soyalanişni silliqlaydi.</p>
+<figure><img alt="2.3-rasm. Sphere ning turli Segments qiymatlarida körinişi" decoding="async" height="320" loading="lazy" src="img/e88daaead5798c930608fb342d142c9f4180f3a7.webp" width="1124"/><figcaption><em>2.3-rasm. Sphere ning turli Segments qiymatlarida körinişi</em></figcaption></figure>
+
+<div class="tw"><table>
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Sphere Segments</strong></th>
+<th><strong>Uçlar soni</strong></th>
+<th><strong>Uçburçaklar soni</strong></th>
+<th><strong>Vizual sifat</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>8</td>
+<td>26</td>
+<td>48</td>
+<td>burçakli, faqat uzoqdan</td>
+</tr>
+<tr class="even">
+<td>16</td>
+<td>114</td>
+<td>224</td>
+<td>örtaça, VR uçun maqbul</td>
+</tr>
+<tr class="odd">
+<td>32</td>
+<td>482</td>
+<td>960</td>
+<td>silliq, vizualizatsiya uçun</td>
+</tr>
+<tr class="even">
+<td>64</td>
+<td>1 986</td>
+<td>3 968</td>
+<td>juda silliq, ortiqça</td>
+</tr>
+</tbody>
+</table></div>
+<p>▌ <strong>Amaliy qism</strong></p>
+<p><strong><em>1-bosqiç. Box ni siçqonça bilan yaratiş</em></strong></p>
+<p>Perspective viewportda <strong>Create → Geometry → Standard Primitives → Box</strong> ni tanlang. Siçqonçani bosib sudrab asos törtburçagini çizing, tugmani qöyib yuboring va siçqonçani yuqoriga surib balandlikni belgilang, söng bir marta bosing. Obyekt yaratilgaç, Command Panel dagi <strong>Parameters</strong> bölimida aniq qiymatlarni kiriting: Length = 130, Width = 240, Height = 8 cm. Bu stol qopqoği böladi. Obyekt nomini Stol_Qopqoq deb özgartiring.</p>
+<p><strong><em>2-bosqiç. Keyboard Entry orqali aniq joylaştiriş</em></strong></p>
+<p>Cylinder ni tanlang va <strong>Keyboard Entry</strong> bölimini oçing. X = –105, Y = –50, Z = 0, Radius = 5, Height = 74 qiymatlarini kiriting va <strong>Create</strong> tugmasini bosing. Silindr aynan berilgan nuqtada paydo böladi — bu stol oyoği. Stol qopqoğini Z = 74 balandlikka kötaring (W tugmasi, söng holat qatoridagi Z maydoniga 74 yozing).</p>
+<p><strong><em>3-bosqiç. Nusxalaş: Copy, Instance, Reference</em></strong></p>
+<p>Oyoqni tanlang, Shift tugmasini bosib turib X öqi böylab suring. <strong>Clone Options</strong> oynasi çiqadi:</p>
+<div class="tw"><table>
+<colgroup>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Usul</strong></th>
+<th><strong>Boğliqlik</strong></th>
+<th><strong>Qaçon işlatiladi</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Copy</td>
+<td>mustaqil nusxa</td>
+<td>nusxa keyinçalik boşqaça özgaradi</td>
+</tr>
+<tr class="even">
+<td>Instance</td>
+<td>ikki tomonlama: biridagi özgariş hammasiga ta’sir qiladi</td>
+<td>bir xil detallar: oyoqlar, deraza, ustunlar</td>
+</tr>
+<tr class="odd">
+<td>Reference</td>
+<td>bir tomonlama: asl obyekt nusxaga ta’sir qiladi</td>
+<td>nusxaga qöşimça modifikator kerak bölsa</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Instance</strong> ni tanlang va törtta oyoqni stol burçaklariga joylaştiring. Endi bitta oyoqning Radius qiymatini özgartirsangiz, qolgan uçtasi ham özgaradi.</p>
+<p><strong><em>4-bosqiç. Segmentlar bilan işlaş</em></strong></p>
+<p>Sahnaga uçta Sphere yarating va ularning Segments qiymatini 8, 16 va 32 qilib belgilang. F4 (Edged Faces) tugmasi bilan qirralarni körsating va natijani 2.3-rasm bilan taqqoslang. 7 tugmasi viewportda statistikani (Polys, Verts) yoqadi — jadvaldagi qiymatlarni tekşiring.</p>
+<p><strong><em>5-bosqiç. Stul va bezaklarni yiğiş</em></strong></p>
+<p>Stul örindiği uçun Box (60 × 60 × 6 cm), suyançiği uçun yupqa Box (60 × 5 × 66 cm), oyoqlari uçun törtta Cylinder (r = 3,5 cm) yarating. Stulning barça qismlarini tanlab, <strong>Group → Group</strong> buyruği bilan Stul nomli guruhga birlaştiring. Guruhni Shift + Rotate bilan 180° burab, stolning qarşi tomoniga ikkinçi nusxasini joylaştiring. Stol ustiga Cone va Cylinder dan çiroq, Sphere lardan mevalar, Torus dan bezak qöying.</p>
+<p><strong><em>6-bosqiç. Joylaştirişni aniqlaş</em></strong></p>
+<p>Obyektlarni bir-biriga aniq tekislaş uçun <strong>Align</strong> (Alt + A) buyruğidan foydalaning: tekislanadigan obyektni tanlab, Align ni bosing va maqsad obyektni körsating, söng öqlar va nuqtalarni (Minimum, Center, Pivot Point, Maximum) belgilang. Obyektlarni boşqa obyekt sirtiga qöyiş uçun <strong>AutoGrid</strong> belgisini yoqib yaratiş yoki <strong>Snaps Toggle</strong> (S) dan foydalaniş qulay. Natija 2.4-rasmdagidek böladi.</p>
+<figure><img alt="2.4-rasm. Faqat primitivlardan yiğilgan stol, stullar va bezaklar" decoding="async" height="636" loading="lazy" src="img/71e18cf8dfd374e0e50ff01c768499551a5fd1fc.webp" width="1055"/><figcaption><em>2.4-rasm. Faqat primitivlardan yiğilgan stol, stullar va bezaklar</em></figcaption></figure>
+
+<p><strong><em>7-bosqiç. Parametrlilikni saqlaş</em></strong></p>
+<p>Primitiv Editable Poly ga aylantirilgaç (Convert To), uning parametrlari (Radius, Segments) yöqoladi. Şu sababli obyekt şakli yakuniy bölmagunça uni parametrik holatda saqlang yoki ustiga <strong>Edit Poly</strong> modifikatorini qöşing — bu holda modifikatorni öçirib, asl parametrlarga qaytiş mumkin.</p>
+<p>▌ <strong>Topşiriqlar</strong></p>
+<div class="tw"><table>
+<colgroup>
+<col/>
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><p><strong>► Simulyatorda maşq</strong></p>
+<p>Stol qopqoği (Length = 130, Width = 240, Height = 8 cm) va Instance usulidagi oyoqlarni avval 3ds Max simulyatorida sinab köriş mumkin (1-işdagi simulyator QR-kodi, “Maşqlar” tugmasi). Simulyator 3ds Max ni almaştirmaydi: hisobot uçun iş 3ds Max da bajariladi.</p></td>
+</tr>
+</tbody>
+</table></div>
+<ol type="1">
+<li><p>Standard Primitives ning barça 11 turini yarating va har biriga ma’noli nom bering.</p></li>
+<li><p>Keyboard Entry yordamida ölçamlari berilgan stolni yarating.</p></li>
+<li><p>Copy, Instance va Reference nusxalarining farqini sinab köring.</p></li>
+<li><p>Sphere uçun segmentlar jadvalini özingiz töldiring.</p></li>
+<li><p>Faqat primitivlardan stol, ikki stul va kamida uçta bezakdan iborat kompozitsiya yarating.</p></li>
+</ol>
+<p>▌ <strong>Nazorat savollari</strong></p>
+<ol type="1">
+<li><p>Primitivning parametrlilik xususiyati nimadan iborat?</p></li>
+<li><p>Standard va Extended Primitives ga qaysi obyektlar kiradi?</p></li>
+<li><p>Segmentlar soni obyektga qanday ta’sir qiladi?</p></li>
+<li><p>Copy, Instance va Reference nusxalarining farqi nimada?</p></li>
+<li><p>Align buyruği qanday işlaydi?</p></li>
+</ol>
+<p>▌ <strong>Hisobot tayyorlaş uçun talablar</strong></p>
+<ul>
+<li><p>Mavzu va maqsad</p></li>
+<li><p>Bajarilgan iş tavsifi</p></li>
+<li><p>Skrinşotlar (primitivlar, parametrlar paneli, tayyor kompozitsiya)</p></li>
+<li><p>Natijalar tahlili (segmentlar jadvali)</p></li>
+<li><p>Xulosa</p></li>
+</ul>

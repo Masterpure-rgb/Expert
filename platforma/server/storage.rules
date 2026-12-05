@@ -1,0 +1,8 @@
+rules_version = '2';
+// Videolar va pullik kontent rasmlari ommaviy emas: ularga faqat server bergan imzolangan havola orqali kiriladi.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /public/{all=**} { allow read: if true; allow write: if request.auth != null && request.auth.token.admin == true; }
+    match /{all=**} { allow read, write: if false; }
+  }
+}

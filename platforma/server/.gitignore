@@ -1,0 +1,6 @@
+functions/node_modules/
+functions/.env
+*.json.key
+service-account*.json
+platforma_private/
+tools/topics_extracted.json
