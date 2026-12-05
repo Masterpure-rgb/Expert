@@ -84,3 +84,19 @@ Keyinçalik yangi kitob, mavzu yoki video **Boşqaruv paneli** orqali qöşiladi
 
 * `config.js` dagi `legal.operator` va `legal.contact` ni tölov qabul qiluvçi tashkilot maʼlumotlari bilan töldiring; maxfiylik siyosati va oferta matnini yuridik bölim körib çiqsin.
 * «Şaxsiy maʼlumotlar töğrisida»gi Qonunning 27¹-moddasi 2026-yil 26-martdagi 1125-son Qonun bilan özgartirilgan: majburiy mahalliy saqlaş endi faqat ayrim toifalarga (biometrik, genetik va boşqalar) taalluqli. Platforma bunday maʼlumot yiğmaydi, lekin ilova işga tuşişidan oldin yurist bilan tasdiqlab oling.
+
+## 8. Kontent himoyasi (nusxalaş, skrinşot, ommaviy yuklab oliş)
+
+Brauzer operatsion tizimning ekran suratini töliq taqiqlay olmaydi, şuning uçun himoya uç qatlamdan iborat.
+
+**Töxtatiş (saytda, `assets/js/protect.js`).** Himoyalangan matnda belgilaş, nusxalaş, kesib oliş, kontekst menyu, rasmni sudrab oliş, çop etiş (Ctrl+P), sahifani saqlaş (Ctrl+S), manba kodini köriş (Ctrl+U, F12) yopilgan. Uslubiy körsatmalardagi dastur kodi bloklaridan nusxa oliş mumkin (talaba kodni kompilyatorga köçiradi); buni öçiriş uçun `protect.js` dagi `allow-copy` qatorini olib taşlang.
+
+**Payqaş.** PrintScreen bosilganda, oyna fokusdan çiqqanda yoki boşqa ilovaga ötilganda matn va video xiralaşadi, video töxtaydi. Har bir uriniş `secEvent` funksiyasi orqali `secEvents` kolleksiyasiga yoziladi (foydalanuvçi uçun daqiqasiga bitta yozuv). Boşqaruv panelida: **Xavfsizlik** bölimi.
+
+**Izlaş.** Kirgan foydalanuvçi uçun matn va video ustida takrorlanuvçi şaxsiy suv belgisi (yaşirilgan telefon yoki poçta va ID) turadi; skrinşot yoki telefonga olingan suratda u körinadi. Pullik matn faqat `unitContent` funksiyasi orqali beriladi: u kiriş huquqini tekşiradi, har bir xatboşiga körinmas raqamli iz qöşadi va sörovlar sonini çeklaydi (soatiga 40, kuniga 120 mavzu). Internetda tarqalgan matn parçasini «Xavfsizlik → Sizgan matn kimniki?» maydoniga qöysangiz, hisob egasi çiqadi.
+
+**Video uçun DRM.** Imzolangan havola faylni yuklab olişdan saqlaydi, lekin ekran yozuvidan emas. Ekran yozuvida qora kadr çiqişi uçun DRM (Widevine, FairPlay, PlayReady) kerak: Bunny Stream «MediaCage Enterprise» yoki VdoCipher. Bu ham har bir qurilmada işlamaydi (masalan, apparat tezlatiş öçirilgan kompyuter brauzerlarida), şuning uçun suv belgisi baribir qoladi.
+
+**Android ilova.** Telefonlarda skrinşot va ekran yozuvini tizim darajasida faqat ilova yopa oladi. `platforma/android/` papkasida saytni `FLAG_SECURE` bayroği bilan oçadigan WebView ilovaning asosi bor (yiğilmagan va sinovdan ötmagan). iPhone’da bunday taqiq yöq, u yerda faqat DRM va suv belgisi işlaydi.
+
+**Himoya qila olmaydigan narsa.** Ekranni boşqa telefon bilan suratga oliş va qölda qayta teriş. Bunga qarşi yagona vosita suratda körinib turadigan şaxsiy belgi va foydalaniş şartlaridagi javobgarlik.

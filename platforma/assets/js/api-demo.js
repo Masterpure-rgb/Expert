@@ -11,6 +11,7 @@ const deviceLabel = () => {
   return `${br}, ${os}`;
 };
 
+const fnv = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(16).padStart(8, '0'); };
 export function createDemoApi() {
   let authCb = [];
   const users = () => ls.get('users', {});
@@ -134,6 +135,7 @@ export function createDemoApi() {
 
     // ---------- statistika
     track(type, kind, id, extra) { log(type, kind, id, extra); },
+    secLog(type, where, extra) { log('sec', type, where, extra || {}); },
     async counts(kind, id) {
       const ev = ls.get('events', []).filter(e => e.kind === kind && e.id === String(id));
       const likes = Object.values(ls.get('likes', {})).filter(m => m[kind + ':' + id]).length;
@@ -191,6 +193,8 @@ export function createDemoApi() {
       async grant(uid, bookId, offer) { const ent = ls.get('ent', {}); const m = ent[uid] || {}; m[bookId] = { offer, ts: now(), by: 'admin' }; ent[uid] = m; ls.set('ent', ent); },
       async revoke(uid, bookId) { const ent = ls.get('ent', {}); if (ent[uid]) delete ent[uid][bookId]; ls.set('ent', ent); },
       orders() { return ls.get('orders', []).sort((a, b) => b.ts - a.ts); },
+      secEvents() { const us = users(); return ls.get('events', []).filter(e => e.type === 'sec').sort((a, b) => b.ts - a.ts).slice(0, 400).map(e => ({ ts: e.ts, type: e.kind, where: e.id, uid: e.uid, user: us[e.uid] ? (us[e.uid].name || us[e.uid].phone || us[e.uid].email) : '' })); },
+      traceLeak(codes) { return Object.values(users()).filter(u => codes.includes(fnv(String(u.uid)))).map(u => ({ uid: u.uid, name: u.name, phone: u.phone, email: u.email, fp: fnv(String(u.uid)) })); },
       promos() { return ls.get('promos', []); },
       async savePromo(p) { const ps = ls.get('promos', []).filter(x => x.code !== p.code); ps.push(p); ls.set('promos', ps); },
       async deletePromo(code) { ls.set('promos', ls.get('promos', []).filter(x => x.code !== code)); },

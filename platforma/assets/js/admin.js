@@ -1,8 +1,9 @@
 // Boşqaruv paneli: statistika, kitoblar va mavzular, videolar, foydalanuvçilar, tölovlar, promokodlar.
+import { fpDecode } from './protect.js';
 import { state, t, L, LANGS, esc, icon, fmtNum, fmtPrice, cur, fmtDate, fmtAgo, fmtDur, $, $$, toast, modal, confirmBox, go } from './core.js';
 
 const AD = {
-  uz: { name: 'Nomi', title: 'Boşqaruv paneli', dash: 'Umumiy', books: 'Kitoblar', videos: 'Videolar', users: 'Foydalanuvçilar', orders: 'Tölovlar', promos: 'Promokodlar', settings: 'Sozlamalar',
+  uz: { sec: 'Xavfsizlik', secS: 'Nusxalaş, çop etiş, ekran surati va boşqa urinişlar jurnali. Har bir foydalanuvçi uçun daqiqasiga bitta yozuv saqlanadi.', secType: 'Voqea', secWhere: 'Sahifa', secNone: 'Urinişlar qayd etilmagan', traceT: 'Sizgan matn kimniki?', traceS: 'Internetda tarqalgan matn parçasini şu yerga qöying. Matn içidagi körinmas iz foydalanuvçini körsatadi. Skrinşotlarda esa rasm ustidagi şaxsiy belgi (telefon yoki poçta va ID) körinib turadi.', traceBtn: 'Tekşiriş', traceNo: 'Bu matnda iz topilmadi. Matn qayta terilgan yoki bepul mavzudan olingan böliși mumkin.', traceCode: 'Topilgan iz', traceWho: 'Foydalanuvçi', traceUnknown: 'bu iz egasi topilmadi', ev_copy: 'Nusxalaş', ev_menu: 'Kontekst menyu', ev_print: 'Çop etiş', ev_save: 'Sahifani saqlaş', ev_devtools: 'Işlab çiquvçi asboblari', ev_screenshot: 'Ekran surati', ev_pip: 'Rasm içida rasm', ev_ratelimit: 'Ommaviy yuklab oliş', name: 'Nomi', title: 'Boşqaruv paneli', dash: 'Umumiy', books: 'Kitoblar', videos: 'Videolar', users: 'Foydalanuvçilar', orders: 'Tölovlar', promos: 'Promokodlar', settings: 'Sozlamalar',
     users_: 'foydalanuvçi', views: 'köriş', likes: 'yoqtiriş', shares: 'ulaşiş', revenue: 'tuşum', orders_: 'buyurtma', daily: 'Kunlik körişlar, oxirgi 30 kun', top: 'Eng köp körilgan materiallar',
     demoStats: 'Sinov rejimida statistika faqat şu brauzerdagi faollikdan hisoblanadi. Server ulangaç barça foydalanuvçilar böyiça yiğiladi.',
     addBook: 'Yangi kitob', addUnit: 'Yangi mavzu', addVideo: 'Yangi video', units: 'Mavzular', free: 'Bepul', price: 'Narx', kind: 'Turi', authors: 'Mualliflar (vergul bilan)', about: 'Qisqa tavsif', cover: 'Muqova rasmi (URL)', accent: 'Rang',
@@ -10,7 +11,7 @@ const AD = {
     code: 'Kod', pct: 'Çegirma, %', limit: 'Limit (0 — çeksiz)', until: 'Amal qiliş muddati', anyBook: 'Hamma kitoblar', used: 'işlatilgan', none: 'Hozirça böş', src: 'Video fayl (URL)', poster: 'Muqova kadri (URL)', lesson: 'Dars', part: 'Qism', unit: 'Mavzu', duration: 'Davomiyligi, s',
     mode: 'Işlaş rejimi', modeDemo: 'Sinov rejimi (localStorage)', modeFb: 'Firebase server', reset: 'Sinov maʼlumotlarini tozalaş', resetQ: 'Şu brauzerdagi barça sinov maʼlumotlari öçiriladi. Davom etasizmi?', setupT: 'Serverni ulaş', setupS: 'Haqiqiy hisoblar, Payme/Click tölovlari, himoyalangan videolar va umumiy statistika uçun Firebase loyihasini ulang. Qadamlar ombordagi platforma/server/README.md faylida.',
     contentNote: 'Pullik mavzular matni serverda (Firestore) saqlanadi va faqat kirişi bor foydalanuvçiga beriladi. Sinov rejimida bu yerga kiritilgan matn faqat şu brauzerda saqlanadi.', deleteQ: 'Öçirilsinmi?', newId: 'Identifikator (lotin harflari, masalan: vr-asoslari)' },
-  ru: { name: 'Название', title: 'Панель управления', dash: 'Обзор', books: 'Книги', videos: 'Видео', users: 'Пользователи', orders: 'Платежи', promos: 'Промокоды', settings: 'Настройки',
+  ru: { sec: 'Безопасность', secS: 'Журнал попыток копирования, печати, снимков экрана и других действий. По каждому пользователю сохраняется одна запись в минуту.', secType: 'Событие', secWhere: 'Страница', secNone: 'Попыток не зафиксировано', traceT: 'Чей текст утёк?', traceS: 'Вставьте сюда фрагмент текста, появившийся в интернете. Невидимая метка внутри текста укажет пользователя. На скриншотах виден личный знак поверх изображения (телефон или почта и ID).', traceBtn: 'Проверить', traceNo: 'Метка в тексте не найдена. Возможно, текст перепечатан или взят из бесплатной темы.', traceCode: 'Найденная метка', traceWho: 'Пользователь', traceUnknown: 'владелец метки не найден', ev_copy: 'Копирование', ev_menu: 'Контекстное меню', ev_print: 'Печать', ev_save: 'Сохранение страницы', ev_devtools: 'Инструменты разработчика', ev_screenshot: 'Снимок экрана', ev_pip: 'Картинка в картинке', ev_ratelimit: 'Массовая выгрузка', name: 'Название', title: 'Панель управления', dash: 'Обзор', books: 'Книги', videos: 'Видео', users: 'Пользователи', orders: 'Платежи', promos: 'Промокоды', settings: 'Настройки',
     users_: 'пользователей', views: 'просмотров', likes: 'лайков', shares: 'репостов', revenue: 'выручка', orders_: 'заказов', daily: 'Просмотры по дням, последние 30 дней', top: 'Самые просматриваемые материалы',
     demoStats: 'В тестовом режиме статистика считается только по активности в этом браузере. После подключения сервера она собирается по всем пользователям.',
     addBook: 'Новая книга', addUnit: 'Новая тема', addVideo: 'Новое видео', units: 'Темы', free: 'Бесплатно', price: 'Цена', kind: 'Тип', authors: 'Авторы (через запятую)', about: 'Краткое описание', cover: 'Обложка (URL)', accent: 'Цвет',
@@ -18,7 +19,7 @@ const AD = {
     code: 'Код', pct: 'Скидка, %', limit: 'Лимит (0 — без ограничений)', until: 'Действует до', anyBook: 'Все книги', used: 'использовано', none: 'Пока пусто', src: 'Видеофайл (URL)', poster: 'Обложка (URL)', lesson: 'Урок', part: 'Часть', unit: 'Тема', duration: 'Длительность, с',
     mode: 'Режим работы', modeDemo: 'Тестовый режим (localStorage)', modeFb: 'Сервер Firebase', reset: 'Очистить тестовые данные', resetQ: 'Все тестовые данные в этом браузере будут удалены. Продолжить?', setupT: 'Подключить сервер', setupS: 'Для настоящих аккаунтов, оплаты Payme/Click, защищённых видео и общей статистики подключите проект Firebase. Шаги — в файле platforma/server/README.md.',
     contentNote: 'Текст платных тем хранится на сервере (Firestore) и выдаётся только пользователям с доступом. В тестовом режиме текст сохраняется только в этом браузере.', deleteQ: 'Удалить?', newId: 'Идентификатор (латиница, например: vr-osnovy)' },
-  en: { name: 'Title', title: 'Admin panel', dash: 'Overview', books: 'Books', videos: 'Videos', users: 'Users', orders: 'Payments', promos: 'Promo codes', settings: 'Settings',
+  en: { sec: 'Security', secS: 'Log of copy, print, screenshot and similar attempts. One entry per minute is kept for each user.', secType: 'Event', secWhere: 'Page', secNone: 'No attempts recorded', traceT: 'Whose copy leaked?', traceS: 'Paste a piece of text found online. The invisible mark inside it points to the user. Screenshots show the personal mark over the image (phone or email and ID).', traceBtn: 'Check', traceNo: 'No mark found. The text may have been retyped or taken from a free topic.', traceCode: 'Mark found', traceWho: 'User', traceUnknown: 'no owner found for this mark', ev_copy: 'Copy', ev_menu: 'Context menu', ev_print: 'Print', ev_save: 'Save page', ev_devtools: 'Developer tools', ev_screenshot: 'Screenshot', ev_pip: 'Picture-in-picture', ev_ratelimit: 'Bulk download', name: 'Title', title: 'Admin panel', dash: 'Overview', books: 'Books', videos: 'Videos', users: 'Users', orders: 'Payments', promos: 'Promo codes', settings: 'Settings',
     users_: 'users', views: 'views', likes: 'likes', shares: 'shares', revenue: 'revenue', orders_: 'orders', daily: 'Daily views, last 30 days', top: 'Most viewed materials',
     demoStats: 'In test mode, statistics are counted from activity in this browser only. Once the server is connected they cover all users.',
     addBook: 'New book', addUnit: 'New topic', addVideo: 'New video', units: 'Topics', free: 'Free', price: 'Price', kind: 'Type', authors: 'Authors (comma-separated)', about: 'Short description', cover: 'Cover image (URL)', accent: 'Colour',
@@ -32,7 +33,7 @@ let H; // yordamçilar (app.js dan)
 
 export function renderAdmin(view, sub, helpers) {
   H = helpers;
-  const nav = [['', 'chart', 'dash'], ['kitoblar', 'library', 'books'], ['videolar', 'screen', 'videos'], ['foydalanuvchilar', 'users', 'users'], ['tolovlar', 'receipt', 'orders'], ['promokodlar', 'gift', 'promos'], ['sozlamalar', 'settings', 'settings']];
+  const nav = [['', 'chart', 'dash'], ['kitoblar', 'library', 'books'], ['videolar', 'screen', 'videos'], ['foydalanuvchilar', 'users', 'users'], ['tolovlar', 'receipt', 'orders'], ['promokodlar', 'gift', 'promos'], ['xavfsizlik', 'shield', 'sec'], ['sozlamalar', 'settings', 'settings']];
   document.title = A('title') + ' — Expert';
   view.innerHTML = `<div class="wrap page-enter"><div class="acc-grid">
     <nav class="acc-nav"><div class="acc-user"><span class="avatar">${icon('settings')}</span><div><b>${A('title')}</b><span>${state.api.mode === 'demo' ? A('modeDemo') : A('modeFb')}</span></div></div>
@@ -40,7 +41,7 @@ export function renderAdmin(view, sub, helpers) {
       <a href="#/kabinet">${icon('left')} ${t('nav.account')}</a></nav>
     <div data-adm></div></div></div>`;
   const box = $('[data-adm]', view);
-  ({ '': dash, kitoblar: books, videolar: videos, foydalanuvchilar: users, tolovlar: orders, promokodlar: promos, sozlamalar: settings }[sub] || dash)(box);
+  ({ '': dash, kitoblar: books, videolar: videos, foydalanuvchilar: users, tolovlar: orders, promokodlar: promos, xavfsizlik: security, sozlamalar: settings }[sub] || dash)(box);
 }
 
 // ---------- umumiy
@@ -220,6 +221,25 @@ async function orders(box) {
   box.innerHTML = `<div class="toolbar"><h1 style="font-size:28px">${A('orders')}</h1><span class="price">${fmtPrice(total)}<small>${cur()}</small></span></div>
     ${os.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th></th><th>${A('books')}</th><th></th><th class="num">${t('buy.total')}</th><th></th></tr></thead><tbody>
     ${os.map(o => { const b = H.book(o.bookId); return `<tr><td class="mono">${esc(o.id)}</td><td class="small">${fmtDate(o.ts)}</td><td>${esc(b ? L(b.title) : o.bookId)}<div class="small muted">${t('offer.' + o.offer)}</div></td><td>${o.method === 'click' ? 'Click' : 'Payme'}${o.promo ? ` <span class="chip">${esc(o.promo)}</span>` : ''}</td><td class="num">${fmtPrice(o.amount)}</td><td>${o.status === 'paid' ? `<span class="badge badge-free">${t('acc.paid')}</span>` : `<span class="badge badge-lock">${esc(o.status)}</span>`}${o.test ? ' <span class="badge badge-acc">test</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card empty">${icon('receipt')}<h3>${A('none')}</h3></div>`}`;
+}
+
+// ---------- xavfsizlik: urinişlar jurnali va sizgan nusxa egasini aniqlaş
+async function security(box) {
+  let ev = []; try { ev = await state.api.admin.secEvents(); } catch { }
+  const by = {}; ev.forEach(e => { by[e.type] = (by[e.type] || 0) + 1; });
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:8px">${A('sec')}</h1><p class="muted small" style="margin-bottom:18px;max-width:70ch">${A('secS')}</p>
+    <div class="card card-pad"><h3 style="font-size:16px">${A('traceT')}</h3><p class="muted small" style="margin:6px 0 12px;max-width:70ch">${A('traceS')}</p>
+      <textarea class="input allow-copy" data-leak rows="5" style="width:100%;resize:vertical"></textarea>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-trace>${icon('search', 'ico-sm')} ${A('traceBtn')}</button><div data-res class="small"></div></div></div>
+    ${Object.keys(by).length ? `<div class="facts" style="margin:16px 0 0">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="fact"><b>${v}</b> ${esc(A('ev_' + k))}</span>`).join('')}</div>` : ''}
+    ${ev.length ? `<div class="card tbl-wrap" style="margin-top:16px"><table class="tbl"><thead><tr><th></th><th>${A('secType')}</th><th>${A('traceWho')}</th><th>${A('secWhere')}</th></tr></thead><tbody>
+      ${ev.map(e => `<tr><td class="small">${fmtAgo(e.ts)}</td><td><span class="chip">${esc(A('ev_' + e.type))}</span></td><td>${esc(e.user || (e.uid === 'anon' ? '—' : e.uid))}</td><td class="mono small">${esc(e.where || '')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty" style="margin-top:16px">${icon('shield')}<h3>${A('secNone')}</h3></div>`}`;
+  $('[data-trace]', box).onclick = async () => {
+    const codes = fpDecode($('[data-leak]', box).value); const res = $('[data-res]', box);
+    if (!codes.length) { res.textContent = A('traceNo'); return; }
+    let us = []; try { us = await state.api.admin.traceLeak(codes); } catch { }
+    res.innerHTML = codes.map(c => { const u = us.find(x => x.fp === c); return `<div>${A('traceCode')}: <b class="mono">${esc(c.toUpperCase().replace(/(.{4})/, '$1-'))}</b> — ${u ? `${A('traceWho')}: <b>${esc(u.name || '—')}</b> ${esc(u.phone || u.email || '')}` : A('traceUnknown')}</div>`; }).join('');
+  };
 }
 
 // ---------- promokodlar

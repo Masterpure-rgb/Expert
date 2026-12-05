@@ -4,7 +4,7 @@
 Natija:
   public  : <repo>/platforma/content/<kitob>/NN.html  — faqat bepul mavzular (töliq matn) + rasmlari
             <repo>/platforma/data/catalog.json         — mavzular röyxati, bölimlar, preview (pullik mavzular uçun)
-  private : ./platforma_private/<kitob>/NN.html — barça mavzular töliq (Firebase'ga yuklaş uçun, repoga kirmaydi)
+  private : /home/claude/platforma_private/<kitob>/NN.html — barça mavzular töliq (Firebase'ga yuklaş uçun, repoga kirmaydi)
 """
 import json, os, re, shutil, subprocess, sys, html
 from pathlib import Path
@@ -12,6 +12,20 @@ from bs4 import BeautifulSoup, NavigableString
 from PIL import Image
 import cv2, numpy as np
 _QRD = cv2.QRCodeDetector()
+
+LANG = ['uz']
+def qr_label(url, lang='uz'):
+    L = {'uz': {'e': 'Audio izoh', 'l': 'Laboratoriya iş', 'sandbox': 'Qumdon (Sandbox)', 'srsp': 'SRS va SRSP', 'me': 'Mening kabinetim', 'ish': '3D model va savollar', 'max': '3ds Max simulyatori', 'site': 'Modul sayti'},
+         'ru': {'e': 'Аудиообъяснение', 'l': 'Лабораторная работа', 'sandbox': 'Песочница', 'srsp': 'СРС и СРСП', 'me': 'Мой кабинет', 'ish': '3D-модель и вопросы', 'max': 'Симулятор 3ds Max', 'site': 'Сайт модуля'}}[lang]
+    u = url.lower()
+    for k in ['sandbox', 'srsp']:
+        if k in u: return L[k]
+    if '/me/' in u: return L['me']
+    if '#ish-' in u: return L['ish'] + ' ' + u.split('#ish-')[1].lstrip('0')
+    if '#max' in u: return L['max']
+    if '/e/' in u: return L['e']
+    if '/l/' in u: return L['l']
+    return L['site']
 
 def qr_url(path):
     im = Image.open(path)
@@ -21,10 +35,10 @@ def qr_url(path):
     except Exception: v = ''
     return v if v.startswith('http') else None
 
-REPO = Path(__file__).resolve().parents[3]  # ombor ildizi
+REPO = Path('/home/claude/expert')
 PUB = REPO / 'platforma'
-PRIV = Path(os.environ.get('PLATFORMA_PRIVATE', 'platforma_private')).resolve()  # ommaviy omborga kirmaydi
-WORK = Path('_work_kitob')
+PRIV = Path('/home/claude/platforma_private')
+WORK = Path('/tmp/bookx')
 KATEX = '/opt/npm-tools/node_modules/katex'
 
 ICON_CLASS = {'image3.png': 'ex', 'image5.png': 'warn', 'image7.png': 'tv'}
@@ -130,7 +144,7 @@ def enrich(html_str, media_root, img_dirs, img_prefix):
         if url:
             pf = img.find_parent('figure') or img.find_parent('p') or img
             a = soup.new_tag('a', attrs={'class': 'qrl', 'href': url, 'target': '_blank', 'rel': 'noopener'})
-            a.string = url.replace('https://', '')
+            a.string = qr_label(url, LANG[0])  # havola matni ochiq yozilmaydi — faqat nomi
             wrap = soup.new_tag('p'); wrap.append(a)
             pf.replace_with(wrap)
             continue
@@ -272,7 +286,7 @@ def preview_md(body_md, max_paras=2):
     return '\n\n'.join(paras)
 
 def build_book():
-    docx = Path(sys.argv[1] if len(sys.argv) > 1 else 'kitob.docx')
+    docx = Path('/mnt/user-data/uploads/e1d24e42-3D_modellastirish_texnologiyalari_2026.docx')
     md_path = WORK / 'book.pd.md'
     if not md_path.exists():
         pandoc_md(docx, md_path, WORK / 'media')
@@ -310,8 +324,8 @@ def build_book():
 
 # ---------------- USLUBIY KÖRSATMA
 def build_uslubiy():
-    docx = Path(sys.argv[2] if len(sys.argv) > 2 else 'uslubiy.docx')
-    uw = Path('_work_uslubiy'); md_path = uw / 'u.pd.md'
+    docx = Path('/mnt/user-data/attachments/e015a3a8-99d1-560f-a4ff-d1b93b9db880/cc1d5f8c-3D_modellashtirish_uslubiy_korsatma_2026_2.docx')
+    uw = Path('/tmp/usl'); md_path = uw / 'u.pd.md'
     if not md_path.exists():
         pandoc_md(docx, md_path, uw / 'media')
     md = md_path.read_text()
@@ -357,5 +371,5 @@ if __name__ == '__main__':
     book = build_book()
     usl = build_uslubiy()
     (PUB / 'data').mkdir(parents=True, exist_ok=True)
-    json.dump({'uch-olchovli': book, 'uslubiy-3d': usl}, open(Path(__file__).with_name('topics_extracted.json'), 'w'), ensure_ascii=False, indent=1)
+    json.dump({'uch-olchovli': book, 'uslubiy-3d': usl}, open('/home/claude/platforma_build/topics_extracted.json', 'w'), ensure_ascii=False, indent=1)
     print('ok')

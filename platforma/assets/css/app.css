@@ -514,3 +514,36 @@ p { margin: 0; }
 @keyframes sk { to { background-position: -200% 0; } }
 .page-enter { animation: enter .22s ease-out; }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+
+/* kutubxona guruhlari va narxlar röyxati */
+.lib-h{font:700 20px/1.3 var(--font-d, var(--font));margin:34px 0 14px;display:flex;gap:10px;align-items:center}
+.lib-h:first-of-type{margin-top:6px}
+.lib-h .n{font:600 12px/1 var(--font);padding:5px 9px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.price-list{display:grid;gap:10px}
+.price-row{padding:16px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.price-row .pr-t{display:flex;gap:14px;align-items:center;color:var(--text);text-decoration:none;min-width:0;flex:1 1 320px}
+.price-row .pr-p{display:flex;gap:12px;align-items:center}
+
+/* ===== kontent himoyasi ===== */
+.protected { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.protected img, .protected video { -webkit-user-drag: none; user-drag: none; }
+.protected .allow-copy, .protected .allow-copy * { -webkit-user-select: text; user-select: text; }
+.wm-host { position: relative; }
+.wm-tile { position: absolute; inset: 0; z-index: 4; pointer-events: none; background-repeat: repeat; background-size: 420px 250px; border-radius: inherit; }
+.player .wm-tile { z-index: 2; }
+body.shielded .protected { filter: blur(26px) saturate(.4); transition: filter .12s; }
+body.shielded .protected video { visibility: hidden; }
+body.shielded::after { content: attr(data-shield); position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 90; max-width: min(420px, 86vw); padding: 16px 20px; border-radius: var(--r3); background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font: 600 15px/1.45 var(--font); text-align: center; box-shadow: var(--shadow-lg); }
+.sec-warn { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); z-index: 95; display: flex; gap: 10px; align-items: center; max-width: min(520px, 92vw); padding: 12px 16px; border-radius: var(--r2); background: var(--surface-3); border: 1px solid var(--danger); color: var(--text); font: 500 14px/1.4 var(--font); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; box-shadow: var(--shadow-lg); }
+.sec-warn.on { opacity: 1; transform: translate(-50%, 0); }
+.sec-warn svg { color: var(--danger); flex: none; }
+@media print {
+  #app, .sec-warn { display: none !important; }
+  body::before { content: "Expert: bu material mualliflik huquqi bilan himoyalangan va çop etilmaydi. / Материал защищён авторским правом и не печатается. / This material is protected and cannot be printed."; display: block; padding: 40px; font: 600 16px/1.5 sans-serif; color: #000; }
+}
+@media (prefers-reduced-motion: reduce) { body.shielded .protected, .sec-warn { transition: none; } }
+.player .fs-btn { position: absolute; right: 10px; top: 10px; z-index: 5; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; border: 1px solid rgba(255,255,255,.22); background: rgba(8,22,43,.62); color: #fff; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.player:hover .fs-btn, .player .fs-btn:focus-visible, .player:fullscreen .fs-btn { opacity: 1; }
+@media (hover: none) { .player .fs-btn { opacity: .85; } }
+.player:fullscreen { border-radius: 0; background: #000; display: grid; place-items: center; }
+.player:fullscreen video { width: 100vw; height: 100vh; object-fit: contain; }

@@ -26,11 +26,14 @@ service cloud.firestore {
     match /entitlements/{uid} { allow read: if owns(uid) || isAdmin(); allow write: if false; }
     match /orders/{id} { allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin(); allow write: if false; }
 
-    // kontent: bepul mavzular hammaga, pullik — kitob sotib olinganda
+    // kontent: bepul mavzular hammaga; pullik matn faqat unitContent funksiyasi orqali beriladi (şaxsiy iz va tezlik çeklovi bilan)
     match /content/{id} {
-      allow read: if resource.data.get('free', false) == true || hasBook(resource.data.book) || isAdmin();
+      allow read: if resource.data.get('free', false) == true || isAdmin();
       allow write: if isAdmin();
     }
+    match /secEvents/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /rate/{uid} { allow read, write: if false; }
+    match /secSeen/{id} { allow read, write: if false; }
     match /catalog/{doc} { allow read: if true; allow write: if isAdmin(); }
 
     match /likes/{id} {

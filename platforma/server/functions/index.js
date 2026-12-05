@@ -39,6 +39,10 @@ const DEFAULT_OFFERS = {
   'uch-olchovli:ebook': { price: 149000, includes: ['text'] },
   'uch-olchovli:full': { price: 449000, includes: ['text', 'video'] },
   'uslubiy-3d:ebook': { price: 99000, includes: ['text'] },
+  'kg-uslubiy:ebook': { price: 99000, includes: ['text'] },
+  'opengl:ebook': { price: 99000, includes: ['text'] },
+  'htvt:ebook': { price: 189000, includes: ['text'] },
+  'golografiya:ebook': { price: 149000, includes: ['text'] },
 };
 async function offers() { const d = await db.doc('catalog/overrides').get(); return { ...DEFAULT_OFFERS, ...((d.exists && d.data().offers) || {}) }; }
 async function priceFor(uid, bookId, offer, promoCode) {
@@ -330,6 +334,65 @@ exports.onLikeWrite = onDocumentWritten('likes/{likeId}', async (ev) => {
   const d = (after ? ev.data.after : ev.data.before).data(); const delta = after ? 1 : -1;
   await db.doc(`stats/${d.kind}__${enc(d.id)}`).set({ likes: FieldValue.increment(delta), kind: d.kind, id: d.id }, { merge: true });
   if (after) await db.doc(`statsDaily/${today()}`).set({ likes: FieldValue.increment(1) }, { merge: true });
+});
+// ---------- kontent himoyasi
+// Pullik matn Firestore'dan töğridan-töğri öqilmaydi: faqat şu funksiya orqali beriladi.
+// Har bir javobga foydalanuvçining körinmas raqamli izi qöşiladi va sörovlar soni çeklanadi (ommaviy köçirib olişga qarşi).
+const Z0 = '​', Z1 = '‌', ZM = '⁠';
+const fpOf = (uid) => sha('fp|' + uid).slice(0, 8);
+const fpMark = (hex) => ZM + [...hex].map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join('').replace(/0/g, Z0).replace(/1/g, Z1) + ZM;
+function fpEmbed(html, hex) {
+  const mark = fpMark(hex);
+  return html.replace(/(<(?:p|li)(?:\s[^>]*)?>)([^<]{14,}?)(\s)/g, (m, tag, head, sp) => tag + head + mark + sp);
+}
+const UNIT_LIMIT_HOUR = 40, UNIT_LIMIT_DAY = 120;
+exports.unitContent = onCall(async (req) => {
+  const uid = requireAuth(req); const { bookId, n } = req.data || {};
+  if (!/^[a-z0-9-]{2,40}$/.test(bookId || '') || !Number.isInteger(n) || n < 0 || n > 200) throw new HttpsError('invalid-argument', 'unit');
+  const doc = await db.doc(`content/${bookId}__${String(n).padStart(2, '0')}`).get();
+  if (!doc.exists) return { locked: 'server' };
+  const d = doc.data();
+  if (!d.free && !req.auth.token.admin) {
+    const ent = (await db.doc(`entitlements/${uid}`).get()).data();
+    if (!ent || !ent.books || !ent.books[bookId]) return { locked: 'paid' };
+  }
+  // tezlik çeklovi: soatiga va kuniga
+  const hour = new Date().toISOString().slice(0, 13), day = today();
+  const rl = db.doc(`rate/${uid}`);
+  const over = await db.runTransaction(async (tx) => {
+    const r = (await tx.get(rl)).data() || {};
+    const h = r.hour === hour ? (r.hc || 0) : 0, dd = r.day === day ? (r.dc || 0) : 0;
+    if (h >= UNIT_LIMIT_HOUR || dd >= UNIT_LIMIT_DAY) return true;
+    tx.set(rl, { hour, hc: h + 1, day, dc: dd + 1 }); return false;
+  });
+  if (over) { await db.collection('secEvents').add({ uid, type: 'ratelimit', where: `${bookId}/${n}`, ts: Date.now() }); throw new HttpsError('resource-exhausted', 'rate'); }
+  const fp = fpOf(uid);
+  await db.doc(`users/${uid}`).set({ fp }, { merge: true });
+  return { html: fpEmbed(d.html, fp), fp };
+});
+const SEC_TYPES = new Set(['copy', 'menu', 'print', 'save', 'devtools', 'screenshot', 'pip']);
+exports.secEvent = onCall(async (req) => {
+  const uid = req.auth ? req.auth.uid : null; const { type, where } = req.data || {};
+  if (!uid || !SEC_TYPES.has(type)) return { ok: false };
+  const key = db.doc(`secSeen/${sha(`${uid}|${type}|${Math.floor(Date.now() / 60000)}`)}`);
+  try { await key.create({ t: Date.now() }); } catch { return { ok: true, dup: true }; } // daqiqasiga bir marta
+  await db.collection('secEvents').add({ uid, type, where: String(where || '').slice(0, 80), ts: Date.now(), ua: String((req.rawRequest && req.rawRequest.headers['user-agent']) || '').slice(0, 160) });
+  return { ok: true };
+});
+exports.adminSecEvents = onCall(async (req) => {
+  requireAdmin(req);
+  const q = await db.collection('secEvents').orderBy('ts', 'desc').limit(400).get();
+  const uids = [...new Set(q.docs.map(d => d.data().uid))].slice(0, 100); const names = {};
+  if (uids.length) (await admin.auth().getUsers(uids.map(uid => ({ uid })))).users.forEach(u => { names[u.uid] = u.displayName || u.phoneNumber || u.email || ''; });
+  return { events: q.docs.map(d => ({ ...d.data(), user: names[d.data().uid] || '' })) };
+});
+exports.adminTraceLeak = onCall(async (req) => {
+  requireAdmin(req); const codes = ((req.data || {}).codes || []).filter(c => /^[0-9a-f]{8}$/.test(c)).slice(0, 10);
+  if (!codes.length) return { users: [] };
+  const q = await db.collection('users').where('fp', 'in', codes).get();
+  const out = [];
+  for (const d of q.docs) { let a = {}; try { a = await admin.auth().getUser(d.id); } catch { } out.push({ uid: d.id, fp: d.data().fp, name: a.displayName || d.data().name || '', phone: a.phoneNumber || '', email: a.email || '' }); }
+  return { users: out };
 });
 exports.adminStats = onCall(async (req) => {
   requireAdmin(req); const days = Math.min(90, Number((req.data || {}).days) || 30);

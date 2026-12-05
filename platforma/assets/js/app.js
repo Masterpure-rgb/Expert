@@ -1,6 +1,7 @@
 // Expert platformasi — asosiy ilova: qobiq, router va sahifalar.
 import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, parseHash, go } from './core.js';
 import { createDemoApi } from './api-demo.js';
+import { initProtect, protectText, protectVideo } from './protect.js';
 
 const root = document.getElementById('app');
 let disposers = [];
@@ -34,7 +35,9 @@ const blockOf = (b, u) => (b.blocks || []).find(x => x.n === u.block);
 const videosOf = (b, u) => state.catalog.videos.filter(v => v.book === b.id && v.unit === u.n).sort((a, c) => a.part - c.part);
 const videoById = (id) => state.catalog.videos.find(v => v.id === id);
 const offerOf = (bid, o) => state.catalog.offers[bid + ':' + o];
-const unitLabel = (b, n) => t(b.kind === 'uslubiy' ? 'unit.nU' : 'unit.n', { n });
+const sfx = (b) => b.unitKind === 'bob' ? 'B' : b.unitKind === 'lab' ? 'L' : b.kind === 'uslubiy' ? 'U' : '';
+const unitLabel = (b, n) => { const u = unitOf(b, n); return u && u.tag ? L(u.tag) : Number(n) === 0 ? t('unit.intro') : t('unit.n' + sfx(b), { n }); };
+const nUnits = (b) => (b.stats && b.stats.units) || b.units.filter(u => u.n > 0).length;
 const freeCount = (b) => b.units.filter(u => u.free).length;
 const minPrice = (b) => Math.min(...(b.offers || []).map(o => (offerOf(b.id, o) || {}).price || Infinity));
 
@@ -125,7 +128,7 @@ function bookCard(b) {
     ${coverHtml(b)}
     <div><span class="badge badge-cyan">${esc(L(b.kindLabel))}</span><h3>${esc(L(b.title))}</h3><div class="auth">${esc((b.authors || []).join(', '))}</div>
       <p class="about">${esc(L(b.about))}</p>
-      <div class="facts"><span class="fact"><b>${b.units.length}</b> ${t(b.kind === 'uslubiy' ? 'book.unitsU' : 'book.units')}</span>${b.pages ? `<span class="fact"><b>${b.pages}</b> ${t('book.pages')}</span>` : ''}${vids ? `<span class="fact"><b>${vids}</b> ${t('book.videos')}</span>` : ''}</div>
+      <div class="facts"><span class="fact"><b>${nUnits(b)}</b> ${t('book.units' + sfx(b))}</span>${b.pages ? `<span class="fact"><b>${b.pages}</b> ${t('book.pages')}</span>` : ''}${vids ? `<span class="fact"><b>${vids}</b> ${t('book.videos')}</span>` : ''}</div>
       <div class="foot">${acc.text ? `<span class="badge badge-free">${icon('checkc')} ${t('book.owned')}</span>` : `<span class="badge badge-free">${t('book.freeUnits', { n: freeCount(b) })}</span>`}
         ${p > 0 ? `<span class="small muted">${t('book.progress', { p })}</span>` : (acc.text ? '' : `<span class="price">${fmtPrice(minPrice(b))}<small>${cur()}</small></span>`)}</div>
     </div></a>`;
@@ -155,7 +158,7 @@ function unitStatus(b, u) {
 function unitRow(b, u) {
   const blk = blockOf(b, u); const vids = videosOf(b, u); const p = state.api.progress(b.id).units[u.n];
   return `<a class="unit ${p && p.done ? 'done' : ''}" href="#/k/${esc(b.id)}/${u.n}" style="${blk ? `--bc:${blk.color};--bc-hi:${blk.hi}` : ''}">
-    <span class="num">${u.n}</span>
+    <span class="num">${u.n || icon('book', 'ico-sm')}</span>
     <div><h4>${esc(L(u.title))}</h4>${state.lang !== 'uz' ? `<div class="alt">${esc(u.title.uz)}</div>` : ''}
       <div class="sub"><span>${icon('text')} ${t('unit.min', { n: u.minutes })}</span>${vids.length ? `<span>${icon('video')} ${vids.length}</span>` : ''}${u.lab ? `<span>${icon('lab')} ${t('unit.lab')}</span>` : ''}${u.figures ? `<span>${icon('image')} ${u.figures}</span>` : ''}</div></div>
     ${unitStatus(b, u)}</a>`;
@@ -191,7 +194,7 @@ function trackOnce(type, kind, id) { const k = 'xp.seen.' + type + kind + id; tr
 function home(view) {
   setTitle('');
   const b0 = state.catalog.books[0];
-  const allUnits = state.catalog.books.reduce((s, b) => s + (b.kind === 'qollanma' ? b.units.length : 0), 0);
+  const allUnits = state.catalog.books.reduce((s, b) => s + (b.kind !== 'uslubiy' ? nUnits(b) : 0), 0);
   const lessons = state.catalog.videos.filter(v => v.lesson > 0);
   const figs = (b0.stats && b0.stats.figures) || 0;
   const labs = b0.units.filter(u => u.lab).length;
@@ -249,7 +252,7 @@ function continueItems() {
 function library(view) {
   setTitle(t('nav.library'));
   view.innerHTML = `<div class="wrap page-enter section"><div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('home.libraryT')}</h2><p>${t('home.librarySub')}</p></div></div>
-    <div class="books">${state.catalog.books.map(bookCard).join('')}</div></div>`;
+    ${[['lib.books', b => b.kind !== 'uslubiy'], ['lib.guides', b => b.kind === 'uslubiy']].map(([k, f]) => { const xs = state.catalog.books.filter(f); return xs.length ? `<h3 class="lib-h">${t(k)} <span class="n">${xs.length}</span></h3><div class="books">${xs.map(bookCard).join('')}</div>` : ''; }).join('')}</div>`;
 }
 
 // ================= kitob sahifasi
@@ -271,7 +274,7 @@ function bookPage(view, id) {
         <div class="small muted" style="margin-top:4px">${esc(L(b.org))}${b.year ? ', ' + b.year : ''}</div>
         <p class="about">${esc(L(b.about))}</p>
         <div class="bk-stats">
-          <div class="bk-stat"><b>${b.units.length}</b><span>${t(b.kind === 'uslubiy' ? 'book.unitsU' : 'book.units')}</span></div>
+          <div class="bk-stat"><b>${nUnits(b)}</b><span>${t('book.units' + sfx(b))}</span></div>
           ${b.pages ? `<div class="bk-stat"><b>${b.pages}</b><span>${t('book.pages')}</span></div>` : ''}
           ${b.stats && b.stats.figures ? `<div class="bk-stat"><b>${b.stats.figures}</b><span>${t('book.figures')}</span></div>` : ''}
           ${vids.length ? `<div class="bk-stat"><b>${vids.length}</b><span>${t('book.videos')}</span></div>` : (b.stats && b.stats.examples ? `<div class="bk-stat"><b>${b.stats.examples}</b><span>${t('book.examples')}</span></div>` : '')}
@@ -321,7 +324,7 @@ async function topicPage(view, bid, n, tab) {
   const tabs = [['matn', 'text', t('unit.read')]];
   if (vids.length) tabs.push(['video', 'video', t('unit.watch'), vids.length]);
   if (u.lab) tabs.push(['lab', 'lab', t('unit.lab')]);
-  if (u.audio) tabs.push(['audio', 'audio', t('unit.audio')]);
+  if (u.audio || u.audioPage) tabs.push(['audio', 'audio', t('unit.audio')]);
   if (u.test) tabs.push(['test', 'test', t('unit.test')]);
   if (!tabs.some(x => x[0] === tab)) tab = 'matn';
   trackOnce('view', 'unit', b.id + '/' + u.n);
@@ -388,7 +391,9 @@ async function textTab(box, b, u, vids) {
   try { res = await state.api.unitHtml(b, u); } catch { res = { error: true }; }
   if (!prose.isConnected) return;
   if (res.html) {
+    prose.lang = b.lang || 'uz'; reader.dataset.code = b.kind === 'uslubiy' ? '1' : '0';
     prose.innerHTML = (b.kind === 'uslubiy' ? '' : ideaBlock) + sanitize(res.html);
+    disposers.push(protectText(reader, prose));
     const hs = $$('h2[id]', prose);
     if (!hs.length) $('.toc', box).hidden = true;
     $('[data-toc]', box).innerHTML = hs.map(h2 => `<a href="#" data-to="${esc(h2.id)}">${esc(h2.textContent)}</a>`).join('');
@@ -406,8 +411,8 @@ async function textTab(box, b, u, vids) {
   } else if (res.locked) {
     const loggedIn = !!state.user;
     prose.innerHTML = `<div class="locked">${ideaBlock}<div class="fade">${u.preview || ''}${u.sections && u.sections.length ? `<h2>${t('topic.sections')}</h2><ol>${u.sections.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</div>
-      <div class="unlock">${icon(res.locked === 'server' ? 'shield' : 'lock', 'ico-lg')}
-        ${res.locked === 'server' ? `<h3>${t('book.owned')}</h3><p>${t('topic.serverOnly')}</p>`
+      <div class="unlock">${icon(res.locked === 'paid' ? 'lock' : 'shield', 'ico-lg')}
+        ${res.locked === 'rate' ? `<h3>${t('sec.rateT')}</h3><p>${t('sec.rate')}</p>` : res.locked === 'server' ? `<h3>${t('book.owned')}</h3><p>${t('topic.serverOnly')}</p>`
         : `<h3>${t('topic.lockedT')}</h3><p>${t('topic.lockedS')}</p><div class="acts">${(b.offers || []).map(o => { const of = offerOf(b.id, o); return of ? `<button class="btn ${o === 'full' ? 'btn-primary' : 'btn-ghost'}" data-offer="${o}">${t('offer.' + o)}: ${fmtPrice(of.price)} ${cur()}</button>` : ''; }).join('')}${loggedIn ? '' : `<button class="btn btn-ghost" data-login2>${icon('login', 'ico-sm')} ${t('topic.loginToUnlock')}</button>`}</div>`}
       </div></div>`;
     $$('[data-offer]', prose).forEach(x => x.onclick = () => checkoutFlow(b, x.dataset.offer));
@@ -431,6 +436,12 @@ function labTab(box, b, u) {
   trackOnce('view', 'lab', b.id + '/' + u.n);
 }
 function audioTab(box, b, u) {
+  if (!u.audio && u.audioPage) {
+    box.innerHTML = `<div class="lab"><div class="toolbar"><div><h3 style="font-size:20px">${esc(u.audioPage.title)}</h3><p class="muted small">${t('audio.pageDesc')}</p></div>
+      <a class="btn btn-cyan btn-sm" href="${esc(u.audioPage.url)}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div>
+      <div class="frame"><iframe src="${esc(u.audioPage.url)}" title="${esc(u.audioPage.title)}" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe></div></div>`;
+    trackOnce('view', 'audio', b.id + '/' + u.n); return;
+  }
   box.innerHTML = `<div style="padding:24px 0;max-width:720px"><div class="card audio-card">${icon('audio', 'ico-lg')}<h3>${t('audio.title')}</h3><p class="muted">${t('audio.desc')}</p><audio controls preload="none" src="${esc(u.audio)}"></audio></div></div>`;
   $('audio', box).addEventListener('play', () => trackOnce('view', 'audio', b.id + '/' + u.n), { once: true });
 }
@@ -452,7 +463,7 @@ async function mountPlayer(el, v, b) {
     const lb = $('[data-loginv]', el); if (lb) lb.onclick = () => authFlow().then(() => route(true));
     return;
   }
-  const u = state.user; const wm = !v.free && u ? (u.phone ? u.phone.replace(/(\+998)(\d{2})\d{3}(\d{2})(\d{2})/, '$1 $2 *** $3 $4') : (u.email || '').replace(/^(.{2}).*(@.*)$/, '$1***$2')) : '';
+  const wm = '';
   el.innerHTML = `<div class="player"><video controls playsinline preload="metadata" controlslist="nodownload" poster="${esc(v.poster)}" src="${esc(src)}">${vtt ? `<track kind="subtitles" srclang="uz" label="Oʻzbekça" src="${esc(vtt)}">` : ''}</video>${wm ? `<div class="wm">${esc(wm)}</div>` : ''}</div>
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:start">
       <div><h2 style="font-size:22px">${esc(v.title)}</h2><div class="small muted" style="margin-top:4px">${v.lesson ? `${t('video.lesson', { n: v.lesson })}, ${t('video.part', { n: v.part })}, ` : ''}${t('video.minutes', { n: Math.round(v.duration / 60) })}</div></div>
@@ -471,6 +482,7 @@ async function mountPlayer(el, v, b) {
   });
   video.addEventListener('ended', () => { state.api.setVideoPos(v.id, video.duration, video.duration); if (v.lesson) state.api.track('complete', 'video', v.id); });
   $$('[data-sp]', el).forEach(x => x.onclick = () => { video.playbackRate = Number(x.dataset.sp); $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', y === x)); });
+  disposers.push(protectVideo($('.player', el)));
   const wmEl = $('.wm', el); if (wmEl) { const iv = setInterval(() => { wmEl.style.top = (4 + Math.random() * 80) + '%'; wmEl.style.right = (3 + Math.random() * 60) + '%'; }, 20000); disposers.push(() => clearInterval(iv)); }
   disposers.push(() => { try { if (video.currentTime) state.api.setVideoPos(v.id, video.currentTime, video.duration); video.pause(); } catch { } });
 }
@@ -515,14 +527,15 @@ function pricing(view) {
       <div class="card plan hot"><span class="badge badge-acc ribbon" style="background:var(--accent);color:var(--accent-ink)">${icon('star')} ${t('offer.full')}</span><h3>${t('offer.full')}</h3><span class="muted small">${esc(L(b.title))}</span><div class="p">${fmtPrice(full.price)} <small>${cur()}</small></div><ul>${li('allText')}${li('allVideo')}${li('labs')}${li('audio')}${li('progress')}${li('devices')}</ul><button class="btn btn-primary btn-block" data-plan="full">${t('book.buy')}</button></div>
       <div class="card plan"><h3>${t('price.inst')}</h3><span class="muted small">${t('price.instS')}</span><div class="p" style="font-size:24px">${t('price.deal')}</div><ul>${li('allText')}${li('allVideo')}${li('group')}${li('stats')}${li('online')}</ul><a class="btn btn-ghost btn-block" href="${esc(CFG.contact && CFG.contact.telegram ? CFG.contact.telegram : '#/narxlar')}" target="_blank" rel="noopener">${icon('send', 'ico-sm')} ${t('price.contact')}</a></div>
     </div>
-    ${usl && ue ? `<div class="card" style="margin-top:16px;padding:18px 22px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div style="display:flex;gap:14px;align-items:center">${icon('book', 'ico-lg')}<div><b>${esc(L(usl.kindLabel))}: ${esc(L(usl.title))}</b><div class="small muted">${usl.units.length} ${t('book.unitsU')}, ${t('book.freeUnits', { n: freeCount(usl) })}</div></div></div><div style="display:flex;gap:12px;align-items:center"><span class="price">${fmtPrice(ue.price)}<small>${cur()}</small></span><button class="btn btn-ghost btn-sm" data-usl>${t('book.buy')}</button></div></div>` : ''}
+    <h3 class="lib-h" style="margin-top:36px">${t('price.others')}</h3>
+    <div class="price-list">${state.catalog.books.filter(x => x.id !== b.id && offerOf(x.id, 'ebook')).map(x => `<div class="card price-row"><a href="#/k/${x.id}" class="pr-t">${icon('book', 'ico-lg')}<div><b>${esc(L(x.title))}</b><div class="small muted">${esc(L(x.kindLabel))} · ${nUnits(x)} ${t('book.units' + sfx(x))}, ${t('book.freeUnits', { n: freeCount(x) })}</div></div></a><div class="pr-p">${state.api.access(x.id).text ? `<span class="badge badge-free">${icon('checkc')} ${t('book.owned')}</span>` : `<span class="price">${fmtPrice(offerOf(x.id, 'ebook').price)}<small>${cur()}</small></span><button class="btn btn-ghost btn-sm" data-buy-book="${esc(x.id)}">${t('book.buy')}</button>`}</div></div>`).join('')}</div>
     <section class="section" style="padding-bottom:0"><div class="card card-pad"><h2 style="font-size:24px">${t('price.cmpT')}</h2><p class="muted small" style="margin:6px 0 20px">${t('price.cmpS')}</p>
       <div class="cmp">${rows.map(([k, v, us]) => `<div class="cmp-row ${us ? 'us' : ''}"><span class="l">${t('price.' + k)}</span><span><span class="bar" style="display:block;width:${Math.max(2, v / max * 100)}%"></span></span><span class="v">${fmtNum(v)}</span></div>`).join('')}</div>
       <p class="small muted" style="margin-top:16px">ThriftBooks, Packt, Udemy, prom.uz</p></div></section>
     <section class="section faq" style="max-width:820px"><h2 style="font-size:24px;margin-bottom:10px">${t('price.faqT')}</h2>${[1, 2, 3, 4].map(i => `<details><summary>${t('price.q' + i)}${icon('down', 'ico-sm')}</summary><p>${t('price.a' + i)}</p></details>`).join('')}</section>
   </div>`;
   $$('[data-plan]', view).forEach(x => x.onclick = () => checkoutFlow(b, x.dataset.plan));
-  const us = $('[data-usl]', view); if (us) us.onclick = () => checkoutFlow(usl, 'ebook');
+  $$('[data-buy-book]', view).forEach(x => x.onclick = () => checkoutFlow(book(x.dataset.buyBook), 'ebook'));
 }
 
 // ================= kiriş
@@ -802,7 +815,7 @@ function notFound(view) { setTitle(t('notFound')); view.innerHTML = `<div class=
   try {
     if (CFG.backend === 'firebase' && CFG.firebase && CFG.firebase.apiKey) { const { createFirebaseApi } = await import('./api-firebase.js'); state.api = createFirebaseApi(CFG); }
     else state.api = createDemoApi();
-    await state.api.init();
+    await state.api.init(); initProtect();
     await reloadCatalog();
   } catch (e) {
     console.error(e); root.innerHTML = `<div class="wrap section"><div class="empty">${icon('alert')}<h3>${t('err.network')}</h3><button class="btn btn-primary" onclick="location.reload()">↻</button></div></div>`; return;

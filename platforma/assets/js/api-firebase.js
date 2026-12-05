@@ -67,7 +67,7 @@ export function createFirebaseApi(CFG) {
       await new Promise((res) => { let first = true; A.onAuthStateChanged(auth, async (u) => { await startUser(u); if (first) { first = false; res(); } }); });
       if (user) setInterval(() => F.updateDoc(F.doc(db, 'users', user.uid, 'sessions', sid), { lastSeen: F.serverTimestamp() }).catch(() => { }), 5 * 60000);
     },
-    currentUser() { return user ? { uid: user.uid, name: (profile && profile.name) || user.displayName || '', email: user.email || (profile && profile.email) || '', phone: user.phoneNumber || (profile && profile.phone) || '', photo: user.photoURL || '', providers: user.providerData.map(p => p.providerId.replace('.com', '')).concat(profile && profile.providers ? profile.providers : []).filter((v, i, a) => a.indexOf(v) === i) } : null; },
+    currentUser() { return user ? { uid: user.uid, name: (profile && profile.name) || user.displayName || '', email: user.email || (profile && profile.email) || '', phone: user.phoneNumber || (profile && profile.phone) || '', photo: user.photoURL || '', fp: (profile && profile.fp) || '', providers: user.providerData.map(p => p.providerId.replace('.com', '')).concat(profile && profile.providers ? profile.providers : []).filter((v, i, a) => a.indexOf(v) === i) } : null; },
     onAuth(cb) { authCbs.push(cb); cb(api.currentUser()); },
     isAdmin() { return !!claims.admin; },
 
@@ -118,8 +118,9 @@ export function createFirebaseApi(CFG) {
         if (!r.ok) throw new Error('net'); return { html: (await r.text()).replace(/(src=")img\//g, `$1content/${book.id}/img/`) };
       }
       if (!acc.text) return { locked: 'paid' };
-      const d = await F.getDoc(F.doc(db, 'content', id));
-      return d.exists() ? { html: d.data().html } : { locked: 'server' };
+      // pullik matn: server kiriş huquqini tekşiradi, şaxsiy izni qöşadi va sörovlar sonini çeklaydi
+      try { const r = await call('unitContent', { bookId: book.id, n: Number(unit.n) }); return r.html ? { html: r.html } : { locked: r.locked || 'server' }; }
+      catch (e) { return { locked: /resource-exhausted/.test(String(e && e.code)) ? 'rate' : 'server' }; }
     },
     videoSrc(v, bookId) {
       if (v.free && v.src) return v.src;
@@ -160,6 +161,7 @@ export function createFirebaseApi(CFG) {
     async checkout({ bookId, offer, method, promo }) { const r = await call('createOrder', { bookId, offer, method, promo, returnUrl: location.origin + location.pathname + '#/kabinet/xaridlar' }); return { redirect: r.redirect, order: r.order }; },
     orders() { return orders; },
 
+    secLog(type, where) { if (user) call('secEvent', { type, where }).catch(() => { }); },
     // ---------- boşqaruv (Firestore qoidalari faqat admin: true claim egasiga yoziş huquqini beradi)
     admin: {
       overrides() { return overrides; },
@@ -174,6 +176,8 @@ export function createFirebaseApi(CFG) {
       async savePromo(p) { await F.setDoc(F.doc(db, 'promos', p.code), { pct: p.pct, limit: p.limit || 0, until: p.until || null, book: p.book || null, used: p.used || 0 }); },
       async deletePromo(code) { await F.deleteDoc(F.doc(db, 'promos', code)); },
       async stats(days = 30) { return call('adminStats', { days }); },
+      async secEvents() { return (await call('adminSecEvents')).events; },
+      async traceLeak(codes) { return (await call('adminTraceLeak', { codes })).users; },
       async reset() { },
     },
   };
