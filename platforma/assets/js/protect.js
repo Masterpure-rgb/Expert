@@ -34,12 +34,25 @@ function tileUrl(label, ink) {
 // Öqiş maydoni yoki pleyer ustiga takrorlanuvçi şaxsiy suv belgisi. Olib taşlansa, qayta qöyiladi.
 export function watermark(host, { video = false } = {}) {
   const u = state.user; if (!host || !u) return () => { };
+  if (video) return floatMark(host, u);
   const light = !video && ['light', 'sepia'].includes(host.dataset.rt);
   const make = () => { const el = document.createElement('div'); el.className = 'wm-tile'; el.setAttribute('aria-hidden', 'true'); el.style.backgroundImage = tileUrl(wmLabel(u), light ? 'rgba(20,30,50,.055)' : video ? 'rgba(255,255,255,.13)' : 'rgba(234,242,251,.05)'); return el; };
   let el = make(); host.classList.add('wm-host'); host.append(el);
   const mo = new MutationObserver(() => { if (!el.isConnected || el.style.display || el.style.opacity || el.style.visibility) { el.remove(); el = make(); host.append(el); } });
   mo.observe(host, { childList: true, subtree: false, attributes: true, attributeFilter: ['style', 'class'] });
   return () => { mo.disconnect(); el.remove(); };
+}
+
+// Video uçun: butun kadrni qoplaydigan belgi örniga bitta kiçik yozuv, u har 20 soniyada boşqa joyga köçadi —
+// tomoşaga xalaqit bermaydi, lekin yozib olingan videoda kimniki ekani körinib turadi.
+function floatMark(host, u) {
+  const spots = [[4, 6], [58, 8], [6, 44], [60, 48], [30, 26], [8, 76], [56, 74], [32, 60]]; let i = Math.floor(Math.random() * spots.length), el, timer;
+  const place = () => { i = (i + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length; el.style.left = spots[i][0] + '%'; el.style.top = spots[i][1] + '%'; };
+  const make = () => { el = document.createElement('div'); el.className = 'wm-float'; el.setAttribute('aria-hidden', 'true'); el.textContent = wmLabel(u); place(); host.append(el); };
+  host.classList.add('wm-host'); make(); timer = setInterval(place, 20000);
+  const mo = new MutationObserver(() => { if (!el.isConnected || el.style.display || el.style.opacity || el.style.visibility) { el.remove(); make(); } });
+  mo.observe(host, { childList: true, attributes: true, attributeFilter: ['style', 'class'] });
+  return () => { clearInterval(timer); mo.disconnect(); el.remove(); };
 }
 
 let lastLog = {};

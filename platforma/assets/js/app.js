@@ -199,15 +199,7 @@ function home(view) {
   const labs = state.catalog.books.reduce((n, b) => n + b.units.filter(u => u.lab && u.n > 0).length, 0);
   const cont = continueItems();
   view.innerHTML = `<div class="page-enter">
-    <section class="hero"><div class="wrap hero-in">
-      <div>
-        <h1>${t('hero.title')}</h1>
-        <p class="hero-lead">${t('hero.lead')}</p>
-        <div class="hero-cta"><a class="btn btn-primary btn-lg" href="#/k/${b0.id}/1">${icon('book')} ${t('hero.start')}</a><a class="btn btn-ghost btn-lg" href="#/kutubxona">${t('hero.library')}</a></div>
-        <p class="hero-sum">${t('hero.sum', { b: state.catalog.books.length, u: allUnits, v: lessons.length, l: labs })}</p>
-      </div>
-      <div class="hero-shelf">${state.catalog.books.map((b, i) => `<a class="hs-book" href="#/k/${esc(b.id)}" style="--i:${i}" aria-label="${esc(L(b.title))}">${coverHtml(b)}<span class="hs-tip">${esc(L(b.title))}</span></a>`).join('')}</div>
-    </div></section>
+    <section class="hero" data-hero></section>
     ${cont.length ? `<section class="section" style="padding-bottom:0"><div class="wrap"><div class="section-h"><h2>${t('home.continue')}</h2></div><div class="continue">${cont.join('')}</div></div></section>` : ''}
     <section class="section"><div class="wrap">
       <div class="section-h"><div><h2>${t('home.libraryT')}</h2><p>${t('home.librarySub')}</p></div><a class="btn btn-ghost btn-sm hide-m" href="#/kutubxona">${t('home.allBooks')}</a></div>
@@ -221,7 +213,39 @@ function home(view) {
       <div class="section-h"><h2>${t('home.howT')}</h2></div>
       <div class="steps">${[1, 2, 3].map(i => `<div class="card step"><h3>${t('home.how' + i + 'T')}</h3><p>${t('home.how' + i)}</p></div>`).join('')}</div>
     </div></section></div>`;
+  // bugungi kitob: har kuni navbatdagi kitob (Toşkent vaqti), pastdagi muqovalar bilan boşqasini tanlasa böladi
+  const books = state.catalog.books; let cur = Math.floor((Date.now() + 5 * 3600e3) / 86400e3) % books.length, stopSim = null;
+  const heroEl = $('[data-hero]', view);
+  const paintHero = () => {
+    const b = books[cur]; const first = b.units.find(u => u.free) || b.units[0]; const labU = b.units.find(u => u.lab && u.n > 0);
+    if (stopSim) stopSim();
+    heroEl.style.setProperty('--bk', b.accent || '#F59E1B');
+    heroEl.innerHTML = `<div class="wrap hero-in">
+      <div class="hero-txt">
+        <p class="hero-day">${t('hero.today')}</p>
+        <h1>${esc(L(b.title))}</h1>
+        <p class="hero-auth">${esc(L(b.kindLabel))}. ${esc((b.authors || []).join(', '))}</p>
+        <p class="hero-lead">${esc(L(b.about).split(/(?<=[.!?])\s/)[0])}</p>
+        <div class="hero-cta"><a class="btn btn-primary btn-lg" href="#/k/${esc(b.id)}/${first.n}">${icon('book')} ${t('hero.start')}</a><a class="btn btn-ghost btn-lg" href="#/k/${esc(b.id)}">${t('hero.toc')}</a></div>
+        <div class="hero-pick" role="group" aria-label="${t('hero.others')}">${books.map((x, i) => `<button class="hp" data-pick="${i}" aria-pressed="${i === cur}" aria-label="${esc(L(x.title))}" title="${esc(L(x.title))}">${coverHtml(x)}</button>`).join('')}</div>
+        <p class="hero-sum">${t('hero.sum', { b: books.length, u: allUnits, v: lessons.length, l: labs })}</p>
+      </div>
+      <div class="hero-stage">
+        <a class="hero-cover" href="#/k/${esc(b.id)}" aria-label="${esc(L(b.title))}">${coverHtml(b)}</a>
+        <div class="hero-sim"><canvas aria-label="${esc(L(SIM_META[b.id] ? SIM_META[b.id].name : ''))}"></canvas>
+          <div class="hs-cap"><div><b data-sn></b><span data-sh></span></div><span class="hs-info mono" data-si></span></div>
+          ${labU ? `<a class="hs-open" href="#/k/${esc(b.id)}/${labU.n}?tab=lab">${icon('lab', 'ico-sm')} ${t('hero.openLab')}</a>` : ''}</div>
+      </div></div>`;
+    $$('[data-pick]', heroEl).forEach(x => x.onclick = () => { cur = Number(x.dataset.pick); paintHero(); });
+    import('./sims.js').then(({ mountSim, SIMS }) => {
+      const cv = $('.hero-sim canvas', heroEl); if (!cv) return; const m = SIMS[b.id] || SIMS['uch-olchovli'];
+      $('[data-sn]', heroEl).textContent = L(m.name); $('[data-sh]', heroEl).textContent = L(m.hint); cv.setAttribute('aria-label', L(m.name));
+      stopSim = mountSim(cv, b.id, { reduced: reducedMotion, accent: b.accent || '#F59E1B', onInfo: (v) => { const el = $('[data-si]', heroEl); if (el) el.textContent = v; } });
+    });
+  };
+  paintHero(); disposers.push(() => stopSim && stopSim());
 }
+const SIM_META = {};
 function continueItems() {
   const out = [];
   for (const b of state.catalog.books) {
