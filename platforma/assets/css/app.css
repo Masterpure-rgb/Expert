@@ -732,3 +732,36 @@ body.shielded:has(.scrim)::after { display: none; }
 .bk-stage { padding: 30px 20px 26px; }
 @media (max-width: 1000px) { .books { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bk-stage .cover { width: 50%; } }
 @media (max-width: 560px) { .books { grid-template-columns: 1fr; } .bk-stage .cover { width: 100%; } }
+
+/* ===== pastki qism ===== */
+.foot { padding: 48px 0 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--surface) 55%, transparent)); }
+.foot .foot-in { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) minmax(0, .9fr) minmax(0, 1.1fr); gap: 36px; padding-bottom: 36px; }
+.foot h6 { font: 600 12.5px/1 var(--font); color: var(--text-2); margin: 0 0 14px; letter-spacing: .01em; }
+.foot-col a { padding: 5px 0; font-size: 14px; color: var(--text-3); transition: color .15s; }
+.foot-col a:hover { color: var(--text); text-decoration: none; }
+.foot-books a { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.foot-books a i { flex: none; width: 8px; height: 8px; border-radius: 3px; opacity: .9; }
+.foot-books a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foot-help p { font-size: 14px; line-height: 1.55; color: var(--text-3); margin: 0 0 14px; max-width: 32ch; }
+.foot-help .foot-tg { display: inline-flex; padding: 8px 14px; color: var(--text); }
+.foot-help .foot-tg:hover { border-color: var(--cyan); color: var(--text); }
+.foot-bar { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 18px 0 24px; border-top: 1px solid var(--line); }
+.foot-bar .foot-brand { display: inline-flex; align-items: center; gap: 10px; padding: 0; margin: 0; }
+.foot-bar .brand-mark { width: 28px; height: 28px; }
+.foot-bar .brand-name { font-size: 17px; line-height: 1; }
+.foot-pay { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-3); margin-right: auto; }
+.foot-pay .ico { color: var(--text-2); }
+@media (max-width: 960px) { .foot .foot-in { grid-template-columns: 1fr 1fr; gap: 28px 24px; } }
+@media (max-width: 560px) {
+  .foot { padding-top: 34px; }
+  .foot .foot-in { grid-template-columns: 1fr; gap: 26px; }
+  .foot-bar { gap: 14px; }
+  .foot-pay { order: 3; width: 100%; margin-right: 0; }
+}
+.foot-col { min-width: 0; }
+.foot-books a span { min-width: 0; }
+.foot .foot-in { grid-template-columns: minmax(0, .75fr) minmax(0, 1.7fr) minmax(0, .9fr) minmax(0, 1.05fr); }
+@media (max-width: 560px) {
+  .foot .foot-in { grid-template-columns: 1fr 1fr; grid-template-areas: "pl lg" "bk bk" "hp hp"; gap: 26px 18px; }
+  .foot-in > .foot-col:nth-child(1) { grid-area: pl; } .foot-in > .foot-books { grid-area: bk; } .foot-in > .foot-col:nth-child(3) { grid-area: lg; } .foot-in > .foot-help { grid-area: hp; }
+}

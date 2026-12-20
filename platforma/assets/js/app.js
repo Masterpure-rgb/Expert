@@ -65,12 +65,19 @@ function renderShell() {
         : `<button class="btn btn-primary btn-sm" data-login>${icon('login', 'ico-sm')} ${t('login')}</button>`}
     </div></header>
     <main id="view" tabindex="-1"></main>
-    <footer class="foot"><div class="wrap foot-in">
-      <div><a class="brand foot-brand" href="#/">${BRAND_SVG}<span class="brand-name">${esc(CFG.name || 'Expert')}</span></a>
-        <div class="lang-sw" style="margin-top:16px" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
-      <div><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
-      <div><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
-      <div><h6>${t('foot.pay')}</h6><div class="pay">${(CFG.payments && CFG.payments.card && CFG.payments.card.number && !(CFG.payments.payme && CFG.payments.payme.merchantId) ? [t('buy.card'), 'Uzcard', 'Humo'] : ['Payme', 'Click', 'Uzcard', 'Humo', 'Visa', 'Mastercard']).map(p => `<span class="chip">${p}</span>`).join('')}</div></div>
+    <footer class="foot"><div class="wrap">
+      <div class="foot-in">
+        <div class="foot-col"><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
+        <div class="foot-col foot-books"><h6>${t('foot.books')}</h6>${(state.catalog ? state.catalog.books : []).map(b => `<a href="#/k/${esc(b.id)}" title="${esc(L(b.title))}"><i style="background:${esc(b.accent || '#5CC8FF')}"></i><span>${esc(L(b.title))}</span></a>`).join('')}</div>
+        <div class="foot-col"><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
+        <div class="foot-col foot-help"><h6>${t('foot.help')}</h6><p>${t('foot.helpS')}</p>
+          ${CFG.contact && CFG.contact.telegram ? `<a class="btn btn-ghost btn-sm foot-tg" href="${esc(CFG.contact.telegram)}" target="_blank" rel="noopener">${icon('send', 'ico-sm')} ${esc(CFG.contact.telegram.replace(/^https?:\/\/t\.me\//, '@'))}</a>` : ''}</div>
+      </div>
+      <div class="foot-bar">
+        <a class="brand foot-brand" href="#/">${BRAND_SVG}<span class="brand-name">${esc(CFG.name || 'Expert')}</span></a>
+        <span class="foot-pay">${icon('card', 'ico-sm')} ${t('foot.pay')}: ${(CFG.payments && CFG.payments.payme && CFG.payments.payme.merchantId) ? 'Payme, Click, Uzcard, Humo, Visa, Mastercard' : `${t('buy.card')} (Uzcard, Humo)`}</span>
+        <div class="lang-sw" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div>
+      </div>
     </div></footer>
     <nav class="tabbar" aria-label="${t('nav.home')}">
       <a href="#/" data-nav="">${icon('home')}<span>${t('nav.home')}</span></a>
