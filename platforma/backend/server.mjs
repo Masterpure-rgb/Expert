@@ -1,0 +1,418 @@
+// Expert platformasi — öz serveri (Contabo). Taşqi kutubxonalarsiz: Node 22+ (node:http, node:sqlite).
+// Vazifasi: sayt fayllarini beriş, kiriş (Google, telefon kodi), kartaga ötkazma sörovlari va admin tasdiği,
+// pullik matnni kiriş huquqi tekşirilgandan keyin beriş (şaxsiy iz bilan), statistika, xavfsizlik jurnali.
+//
+// Muhit özgaruvçilari (.env): PORT, DATA_DIR, SITE_DIR, SITE_URL, ADMIN_EMAILS, ADMIN_PHONES, GOOGLE_CLIENT_ID,
+// TELEGRAM_GATEWAY_TOKEN, ESKIZ_EMAIL, ESKIZ_PASSWORD, ESKIZ_FROM, PEPPER, MAX_DEVICES
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+
+const E = process.env;
+const PORT = Number(E.PORT || 8080);
+const SITE = path.resolve(E.SITE_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
+const DATA = path.resolve(E.DATA_DIR || path.join(SITE, '..', '..', 'expert-data'));
+const SITE_URL = (E.SITE_URL || '').replace(/\/$/, '');
+const list = (v) => String(v || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const ADMIN_EMAILS = list(E.ADMIN_EMAILS), ADMIN_PHONES = list(E.ADMIN_PHONES).map(p => p.replace(/[^\d+]/g, ''));
+const MAX_DEVICES = Number(E.MAX_DEVICES || 2);
+const DEV = E.DEV === '1'; // faqat mahalliy sinov uçun: kodlar javobda qaytadi, test kiriş yoqiladi
+fs.mkdirSync(path.join(DATA, 'content'), { recursive: true });
+const pepperFile = path.join(DATA, '.pepper');
+const PEPPER = E.PEPPER || (fs.existsSync(pepperFile) ? fs.readFileSync(pepperFile, 'utf8') : (() => { const p = crypto.randomBytes(32).toString('hex'); fs.writeFileSync(pepperFile, p, { mode: 0o600 }); return p; })());
+
+const now = () => Date.now();
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const hmac = (s) => crypto.createHmac('sha256', PEPPER).update(String(s)).digest('hex');
+const rid = (n = 16) => crypto.randomBytes(n).toString('base64url').slice(0, n);
+const today = (t = now()) => new Date(t).toISOString().slice(0, 10);
+const PHONE_RE = /^\+998\d{9}$/;
+const ID_RE = /^[a-z0-9-]{2,40}$/;
+
+// ---------------------------------------------------------------- baza
+const db = new DatabaseSync(path.join(DATA, 'expert.db'));
+db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=4000;
+CREATE TABLE IF NOT EXISTS users(uid TEXT PRIMARY KEY, name TEXT DEFAULT '', email TEXT UNIQUE, phone TEXT UNIQUE, photo TEXT DEFAULT '', providers TEXT DEFAULT '[]', created INTEGER, blobs TEXT DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS sessions(sid TEXT PRIMARY KEY, pub TEXT, uid TEXT, device TEXT, created INTEGER, last INTEGER);
+CREATE INDEX IF NOT EXISTS ses_uid ON sessions(uid);
+CREATE TABLE IF NOT EXISTS ent(uid TEXT, book TEXT, offer TEXT, ts INTEGER, ord TEXT, by TEXT, PRIMARY KEY(uid, book));
+CREATE TABLE IF NOT EXISTS likes(uid TEXT, k TEXT, ts INTEGER, PRIMARY KEY(uid, k));
+CREATE INDEX IF NOT EXISTS likes_k ON likes(k);
+CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, uid TEXT, who TEXT, book TEXT, offer TEXT, method TEXT, amount INTEGER, promo TEXT, payer TEXT, status TEXT, ts INTEGER, done INTEGER, by TEXT);
+CREATE INDEX IF NOT EXISTS ord_uid ON orders(uid);
+CREATE TABLE IF NOT EXISTS events(ts INTEGER, type TEXT, kind TEXT, id TEXT, uid TEXT, amount INTEGER DEFAULT 0, ua TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
+CREATE INDEX IF NOT EXISTS ev_item ON events(kind, id, type);
+CREATE TABLE IF NOT EXISTS promos(code TEXT PRIMARY KEY, pct INTEGER, book TEXT, lim INTEGER DEFAULT 0, used INTEGER DEFAULT 0, until INTEGER);
+CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS otp(phone TEXT PRIMARY KEY, hash TEXT, exp INTEGER, tries INTEGER DEFAULT 0, locked INTEGER DEFAULT 0, last INTEGER, channel TEXT);
+CREATE TABLE IF NOT EXISTS rate(k TEXT PRIMARY KEY, n INTEGER, exp INTEGER);`);
+const q = (sql) => db.prepare(sql);
+const get = (sql, ...a) => q(sql).get(...a);
+const all = (sql, ...a) => q(sql).all(...a);
+const run = (sql, ...a) => q(sql).run(...a);
+const tx = (fn) => { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+const kvGet = (k, d = null) => { const r = get('SELECT v FROM kv WHERE k=?', k); return r ? JSON.parse(r.v) : d; };
+const kvSet = (k, v) => run('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, JSON.stringify(v));
+// hisoblagiç: `n` martadan oşsa true qaytaradi (oyna — `sec` soniya)
+function limited(key, n, sec) {
+  const t = now(); const r = get('SELECT n, exp FROM rate WHERE k=?', key);
+  if (!r || r.exp < t) { run('INSERT INTO rate(k,n,exp) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=1, exp=excluded.exp', key, t + sec * 1000); return false; }
+  if (r.n >= n) return true;
+  run('UPDATE rate SET n=n+1 WHERE k=?', key); return false;
+}
+setInterval(() => { try { run('DELETE FROM rate WHERE exp<?', now()); run('DELETE FROM otp WHERE exp<?', now() - 3600e3); run('DELETE FROM events WHERE ts<? AND type NOT IN (\'purchase\')', now() - 400 * 86400e3); } catch { } }, 3600e3).unref();
+
+// ---------------------------------------------------------------- katalog va narx
+let catCache = null, catM = 0;
+function catalog() {
+  const f = path.join(SITE, 'data', 'catalog.json'); const m = fs.statSync(f).mtimeMs;
+  if (!catCache || m !== catM) { catCache = JSON.parse(fs.readFileSync(f, 'utf8')); catM = m; }
+  return catCache;
+}
+const overrides = () => kvGet('overrides', { books: {}, videos: {}, offers: {} });
+const offers = () => ({ ...catalog().offers, ...(overrides().offers || {}) });
+function unitMeta(bookId, n) {
+  const ov = overrides(); const b = catalog().books.find(x => x.id === bookId) || (ov.books || {})[bookId];
+  if (!b) return null; const u = (b.units || []).find(x => x.n === n); if (!u) return null;
+  const o = (((ov.books || {})[bookId] || {}).units || {})[n] || {};
+  return { free: o.free != null ? !!o.free : !!u.free };
+}
+function promoOf(code, bookId) {
+  const p = get('SELECT * FROM promos WHERE code=?', String(code || '').trim().toUpperCase());
+  if (!p || (p.until && p.until < now()) || (p.lim && p.used >= p.lim) || (p.book && p.book !== bookId)) return null;
+  return p;
+}
+function priceFor(uid, bookId, offer, promoCode) {
+  const o = offers()[`${bookId}:${offer}`]; if (!o || !o.price) throw bad(400, 'offer');
+  let price = o.price; const have = get('SELECT offer FROM ent WHERE uid=? AND book=?', uid, bookId);
+  if (have && (have.offer === 'full' || have.offer === offer)) throw bad(409, 'owned');
+  const eb = offers()[`${bookId}:ebook`];
+  if (have && offer === 'full' && eb) price -= eb.price;
+  const p = promoCode ? promoOf(promoCode, bookId) : null;
+  if (p) price = Math.round(price * (1 - p.pct / 100) / 100) * 100;
+  return { price, promo: p ? p.code : null };
+}
+function grant(uid, book, offer, ord, by) {
+  const prev = get('SELECT offer FROM ent WHERE uid=? AND book=?', uid, book);
+  const of = prev && prev.offer === 'full' ? 'full' : offer;
+  run('INSERT INTO ent(uid,book,offer,ts,ord,by) VALUES(?,?,?,?,?,?) ON CONFLICT(uid,book) DO UPDATE SET offer=excluded.offer, ts=excluded.ts, ord=excluded.ord, by=excluded.by', uid, book, of, now(), ord || null, by || null);
+}
+
+// ---------------------------------------------------------------- foydalanuvçi va seans
+const fpOf = (uid) => sha('fp|' + PEPPER + '|' + uid).slice(0, 8);
+const isAdminUser = (u) => !!u && ((u.email && ADMIN_EMAILS.includes(u.email)) || (u.phone && ADMIN_PHONES.includes(u.phone)));
+const pubUser = (u) => ({ uid: u.uid, name: u.name || '', email: u.email || '', phone: u.phone || '', photo: u.photo || '', providers: JSON.parse(u.providers || '[]'), createdAt: u.created, fp: fpOf(u.uid) });
+function findOrCreate(field, value, fields, provider) {
+  let u = get(`SELECT * FROM users WHERE ${field}=?`, value);
+  if (!u) {
+    const uid = rid(20);
+    run('INSERT INTO users(uid,name,email,phone,photo,providers,created) VALUES(?,?,?,?,?,?,?)', uid, fields.name || '', fields.email || null, fields.phone || null, fields.photo || '', JSON.stringify([provider]), now());
+    u = get('SELECT * FROM users WHERE uid=?', uid);
+  } else {
+    const pr = JSON.parse(u.providers || '[]'); if (!pr.includes(provider)) pr.push(provider);
+    run('UPDATE users SET providers=?, name=CASE WHEN name=\'\' THEN ? ELSE name END, photo=CASE WHEN ?<>\'\' THEN ? ELSE photo END WHERE uid=?', JSON.stringify(pr), fields.name || '', fields.photo || '', fields.photo || '', u.uid);
+    u = get('SELECT * FROM users WHERE uid=?', u.uid);
+  }
+  return u;
+}
+function deviceLabel(ua = '') {
+  const os = /iPhone|iPad/.test(ua) ? (/iPad/.test(ua) ? 'iPad' : 'iPhone') : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '—';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /YaBrowser/.test(ua) ? 'Yandex' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  return `${br}, ${os}`;
+}
+function startSession(req, res, u) {
+  const token = crypto.randomBytes(32).toString('base64url'); const t = now();
+  run('INSERT INTO sessions(sid,pub,uid,device,created,last) VALUES(?,?,?,?,?,?)', sha(token), rid(10), u.uid, deviceLabel(req.headers['user-agent']), t, t);
+  // bir vaqtda MAX_DEVICES ta qurilma: eng eski seanslar yopiladi
+  const ss = all('SELECT sid FROM sessions WHERE uid=? ORDER BY last DESC', u.uid);
+  ss.slice(MAX_DEVICES).forEach(s => run('DELETE FROM sessions WHERE sid=?', s.sid));
+  const secure = (req.headers['x-forwarded-proto'] || '') === 'https' || SITE_URL.startsWith('https');
+  res.setHeader('Set-Cookie', `xs=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${90 * 86400}${secure ? '; Secure' : ''}`);
+  run('INSERT INTO events(ts,type,kind,id,uid) VALUES(?,?,?,?,?)', t, 'login', 'user', u.uid, u.uid);
+}
+function auth(req) {
+  const m = /(?:^|;\s*)xs=([A-Za-z0-9_-]{20,})/.exec(req.headers.cookie || ''); if (!m) return null;
+  const s = get('SELECT * FROM sessions WHERE sid=?', sha(m[1])); if (!s) return null;
+  if (now() - s.last > 300e3) run('UPDATE sessions SET last=? WHERE sid=?', now(), s.sid);
+  const u = get('SELECT * FROM users WHERE uid=?', s.uid); if (!u) return null;
+  u._sid = s.sid; return u;
+}
+function mePayload(u) {
+  if (!u) return null;
+  const ent = {}; all('SELECT * FROM ent WHERE uid=?', u.uid).forEach(e => { ent[e.book] = { offer: e.offer, ts: e.ts, order: e.ord }; });
+  const likes = {}; all('SELECT k, ts FROM likes WHERE uid=?', u.uid).forEach(l => { likes[l.k] = l.ts; });
+  const blobs = JSON.parse(u.blobs || '{}');
+  return {
+    user: pubUser(u), admin: isAdminUser(u), ent, likes, progress: blobs.progress || {}, saves: blobs.saves || {}, vpos: blobs.vpos || {},
+    orders: all('SELECT * FROM orders WHERE uid=? ORDER BY ts DESC LIMIT 100', u.uid).map(orderOut),
+    sessions: all('SELECT * FROM sessions WHERE uid=? ORDER BY last DESC', u.uid).map(s => ({ sid: s.pub, device: s.device, createdAt: s.created, lastSeen: s.last, current: s.sid === u._sid })),
+  };
+}
+const orderOut = (o) => ({ id: o.id, uid: o.uid, who: o.who, bookId: o.book, offer: o.offer, method: o.method, amount: o.amount, promo: o.promo, payer: o.payer, status: o.status, ts: o.ts });
+const methods = () => [...(E.GOOGLE_CLIENT_ID ? ['google'] : []), ...((E.TELEGRAM_GATEWAY_TOKEN || E.ESKIZ_EMAIL || DEV) ? ['phone'] : []), ...(DEV ? ['dev'] : [])];
+
+// ---------------------------------------------------------------- telefon kodi
+async function sendTelegram(phone, code) {
+  const r = await fetch('https://gatewayapi.telegram.org/sendVerificationMessage', { method: 'POST', headers: { Authorization: `Bearer ${E.TELEGRAM_GATEWAY_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ phone_number: phone, code, ttl: 300 }) });
+  const j = await r.json().catch(() => ({})); if (!j.ok) throw bad(503, 'channel');
+}
+let eskizToken = null;
+async function sendEskiz(phone, code) {
+  const login = async () => { const r = await fetch('https://notify.eskiz.uz/api/auth/login', { method: 'POST', body: new URLSearchParams({ email: E.ESKIZ_EMAIL, password: E.ESKIZ_PASSWORD }) }); const j = await r.json(); eskizToken = j.data && j.data.token; };
+  if (!eskizToken) await login();
+  const send = () => fetch('https://notify.eskiz.uz/api/message/sms/send', { method: 'POST', headers: { Authorization: `Bearer ${eskizToken}` }, body: new URLSearchParams({ mobile_phone: phone.replace('+', ''), message: `Expert platformasi: tasdiqlaş kodi ${code}`, from: E.ESKIZ_FROM || '4546' }) });
+  let r = await send(); if (r.status === 401) { await login(); r = await send(); }
+  if (!r.ok) throw bad(503, 'channel');
+}
+
+// ---------------------------------------------------------------- pullik matn: körinmas iz
+const Z0 = '\u200B', Z1 = '\u200C', ZM = '\u2060';
+const fpMark = (hex) => ZM + [...hex].map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join('').replace(/0/g, Z0).replace(/1/g, Z1) + ZM;
+const fpEmbed = (html, hex) => { const m = fpMark(hex); return html.replace(/(<(?:p|li)(?:\s[^>]*)?>)([^<]{14,}?)(\s)/g, (x, tag, head, sp) => tag + head + m + sp); };
+function unitFile(bookId, n) {
+  const nn = String(n).padStart(2, '0');
+  const custom = kvGet(`content.${bookId}.${n}`); if (custom != null) return custom;
+  for (const f of [path.join(DATA, 'content', bookId, nn + '.html'), path.join(SITE, 'content', bookId, nn + '.html')]) if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8');
+  return null;
+}
+
+// ---------------------------------------------------------------- HTTP yordamçilari
+const bad = (status, code, extra) => Object.assign(new Error(code), { status, code, extra });
+const json = (res, obj, status = 200) => { const b = JSON.stringify(obj); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(b); };
+function body(req, max = 3e6) {
+  return new Promise((ok, no) => {
+    let n = 0; const ch = [];
+    req.on('data', d => { n += d.length; if (n > max) { no(bad(413, 'large')); req.destroy(); } else ch.push(d); });
+    req.on('end', () => { try { ok(ch.length ? JSON.parse(Buffer.concat(ch).toString('utf8')) : {}); } catch { no(bad(400, 'json')); } });
+    req.on('error', no);
+  });
+}
+const ipOf = (req) => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+const need = (u) => { if (!u) throw bad(401, 'auth'); return u; };
+const needAdmin = (u) => { if (!isAdminUser(u)) throw bad(403, 'admin'); return u; };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gif': 'image/gif' };
+const HIDDEN = /^\/(backend|server|android|deploy)(\/|$)|\/\.|\.(md|py|mjs|sh|env|db)$/i;
+function sendFile(req, res, file, cache) {
+  let st; try { st = fs.statSync(file); } catch { return false; }
+  if (!st.isFile()) return false;
+  const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+  const etag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+  const h = { 'Content-Type': type, 'Cache-Control': cache, ETag: etag, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Accept-Ranges': 'bytes' };
+  if (type.startsWith('text/html')) { h['X-Frame-Options'] = 'SAMEORIGIN'; h['Strict-Transport-Security'] = 'max-age=31536000'; }
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, h); res.end(); return true; }
+  const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (rg && (rg[1] || rg[2])) {
+    let s = rg[1] ? Number(rg[1]) : st.size - Number(rg[2]), e = rg[1] && rg[2] ? Number(rg[2]) : st.size - 1;
+    if (s < 0) s = 0; if (e >= st.size) e = st.size - 1;
+    if (s > e) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); res.end(); return true; }
+    res.writeHead(206, { ...h, 'Content-Range': `bytes ${s}-${e}/${st.size}`, 'Content-Length': e - s + 1 });
+    if (req.method === 'HEAD') res.end(); else fs.createReadStream(file, { start: s, end: e }).pipe(res);
+    return true;
+  }
+  res.writeHead(200, { ...h, 'Content-Length': st.size });
+  if (req.method === 'HEAD') res.end(); else fs.createReadStream(file).pipe(res);
+  return true;
+}
+function serveStatic(req, res, pathname) {
+  let p; try { p = decodeURIComponent(pathname); } catch { p = '/'; }
+  if (p.includes('\0') || HIDDEN.test(p)) { res.writeHead(404); return res.end('Not found'); }
+  if (p.endsWith('/')) p += 'index.html';
+  const file = path.join(SITE, p);
+  if (!file.startsWith(SITE + path.sep)) { res.writeHead(404); return res.end('Not found'); }
+  const longCache = /^\/assets\/(fonts|vendor|img)\//.test(p) || /^\/media\//.test(p) || /^\/content\/[^/]+\/img\//.test(p);
+  if (sendFile(req, res, file, longCache ? 'public, max-age=604800' : 'no-cache')) return;
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found');
+}
+
+// ---------------------------------------------------------------- API
+const R = {};
+R['GET /api/boot'] = (req, res, u) => json(res, { ok: true, methods: methods(), googleClientId: E.GOOGLE_CLIENT_ID || '', overrides: overrides(), me: mePayload(u) });
+
+R['POST /api/auth/google'] = async (req, res, u, b) => {
+  if (!E.GOOGLE_CLIENT_ID) throw bad(400, 'off');
+  if (limited('g|' + ipOf(req), 20, 600)) throw bad(429, 'rate');
+  const tok = String(b.access_token || ''); if (!/^[\w.-]{20,4096}$/.test(tok)) throw bad(400, 'token');
+  // token aynan bizning Client ID uçun berilganini Google'dan tekşiramiz
+  const info = await (await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(tok))).json().catch(() => ({}));
+  if (info.aud !== E.GOOGLE_CLIENT_ID || !info.email || String(info.email_verified) !== 'true') throw bad(401, 'google');
+  const prof = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + tok } })).json().catch(() => ({}));
+  const email = String(info.email).toLowerCase();
+  const user = findOrCreate('email', email, { email, name: String(prof.name || email.split('@')[0]).slice(0, 80), photo: /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(prof.picture || '') ? prof.picture : '' }, 'google');
+  startSession(req, res, user); user._sid = null; json(res, { me: mePayload(auth({ headers: { cookie: res.getHeader('Set-Cookie').split(';')[0] } })) });
+};
+R['POST /api/auth/code/send'] = async (req, res, u, b) => {
+  const phone = String(b.phone || ''), channel = b.channel === 'sms' ? 'sms' : 'telegram';
+  if (!PHONE_RE.test(phone)) throw bad(400, 'phone');
+  if (!methods().includes('phone')) throw bad(400, 'off');
+  const t = now(); const o = get('SELECT * FROM otp WHERE phone=?', phone);
+  if (o && o.locked > t) return json(res, { error: 'locked', minutes: Math.ceil((o.locked - t) / 60000) });
+  if (o && o.last && t - o.last < 30000) return json(res, { error: 'wait', seconds: Math.ceil((30000 - (t - o.last)) / 1000) });
+  if (limited('otp-ip|' + ipOf(req), 8, 3600) || limited('otp-ph|' + phone, 5, 3600)) return json(res, { error: 'locked', minutes: 60 });
+  const code = String(crypto.randomInt(100000, 1000000));
+  run('INSERT INTO otp(phone,hash,exp,tries,locked,last,channel) VALUES(?,?,?,0,0,?,?) ON CONFLICT(phone) DO UPDATE SET hash=excluded.hash, exp=excluded.exp, tries=0, last=excluded.last, channel=excluded.channel', phone, hmac(phone + '|' + code), t + 300e3, t, channel);
+  if (DEV && !E.TELEGRAM_GATEWAY_TOKEN && !E.ESKIZ_EMAIL) return json(res, { sent: true, channel, demoCode: code });
+  if (channel === 'telegram' && E.TELEGRAM_GATEWAY_TOKEN) await sendTelegram(phone, code);
+  else if (E.ESKIZ_EMAIL) await sendEskiz(phone, code);
+  else if (E.TELEGRAM_GATEWAY_TOKEN) await sendTelegram(phone, code);
+  json(res, { sent: true, channel });
+};
+R['POST /api/auth/code/verify'] = (req, res, u, b) => {
+  const phone = String(b.phone || ''), code = String(b.code || '');
+  if (!PHONE_RE.test(phone) || !/^\d{6}$/.test(code)) return json(res, { error: 'wrong', left: 0 });
+  const t = now(); const o = get('SELECT * FROM otp WHERE phone=?', phone);
+  if (!o || o.exp < t) return json(res, { error: 'expired' });
+  if (o.locked > t) return json(res, { error: 'locked', minutes: Math.ceil((o.locked - t) / 60000) });
+  if (!crypto.timingSafeEqual(Buffer.from(o.hash), Buffer.from(hmac(phone + '|' + code)))) {
+    const tries = o.tries + 1;
+    if (tries >= 5) { run('UPDATE otp SET tries=?, locked=? WHERE phone=?', tries, t + 900e3, phone); return json(res, { error: 'locked', minutes: 15 }); }
+    run('UPDATE otp SET tries=? WHERE phone=?', tries, phone); return json(res, { error: 'wrong', left: 5 - tries });
+  }
+  run('DELETE FROM otp WHERE phone=?', phone);
+  const user = findOrCreate('phone', phone, { phone }, o.channel === 'sms' ? 'sms' : 'telegram');
+  startSession(req, res, user); json(res, { me: mePayload(auth({ headers: { cookie: res.getHeader('Set-Cookie').split(';')[0] } })) });
+};
+if (DEV) R['POST /api/auth/dev'] = (req, res, u, b) => { const email = String(b.email || '').toLowerCase(); const user = findOrCreate('email', email, { email, name: b.name || email.split('@')[0] }, 'google'); startSession(req, res, user); json(res, { me: mePayload(auth({ headers: { cookie: res.getHeader('Set-Cookie').split(';')[0] } })) }); };
+R['POST /api/auth/logout'] = (req, res, u) => { if (u) run('DELETE FROM sessions WHERE sid=?', u._sid); res.setHeader('Set-Cookie', 'xs=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'); json(res, { ok: true }); };
+R['POST /api/auth/logout-others'] = (req, res, u) => { need(u); run('DELETE FROM sessions WHERE uid=? AND sid<>?', u.uid, u._sid); json(res, { me: mePayload(u) }); };
+R['POST /api/profile'] = (req, res, u, b) => { need(u); if (typeof b.name === 'string') run('UPDATE users SET name=? WHERE uid=?', b.name.trim().slice(0, 80), u.uid); const nu = get('SELECT * FROM users WHERE uid=?', u.uid); nu._sid = u._sid; json(res, { me: mePayload(nu) }); };
+R['POST /api/account/delete'] = (req, res, u) => {
+  need(u); tx(() => { for (const tname of ['sessions', 'ent', 'likes']) run(`DELETE FROM ${tname} WHERE uid=?`, u.uid); run('UPDATE orders SET who=\'\', payer=\'\' WHERE uid=?', u.uid); run('UPDATE events SET uid=\'deleted\' WHERE uid=?', u.uid); run('DELETE FROM users WHERE uid=?', u.uid); });
+  res.setHeader('Set-Cookie', 'xs=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'); json(res, { ok: true });
+};
+// progress, saqlanganlar, video joyi — foydalanuvçining öz maʼlumoti (kiçik JSON)
+R['POST /api/blob'] = (req, res, u, b) => {
+  need(u); if (!['progress', 'saves', 'vpos'].includes(b.k) || typeof b.v !== 'object' || !b.v) throw bad(400, 'blob');
+  const s = JSON.stringify(b.v); if (s.length > 400000) throw bad(413, 'large');
+  const blobs = JSON.parse(u.blobs || '{}'); blobs[b.k] = b.v; run('UPDATE users SET blobs=? WHERE uid=?', JSON.stringify(blobs), u.uid); json(res, { ok: true });
+};
+R['POST /api/like'] = (req, res, u, b) => {
+  need(u); const k = `${b.kind}:${b.id}`; if (!/^[a-z]{2,10}:[\w/.:-]{1,80}$/.test(k)) throw bad(400, 'key');
+  const had = get('SELECT 1 x FROM likes WHERE uid=? AND k=?', u.uid, k);
+  if (had) run('DELETE FROM likes WHERE uid=? AND k=?', u.uid, k); else { run('INSERT INTO likes(uid,k,ts) VALUES(?,?,?)', u.uid, k, now()); run('INSERT INTO events(ts,type,kind,id,uid) VALUES(?,?,?,?,?)', now(), 'like', String(b.kind), String(b.id), u.uid); }
+  json(res, { liked: !had });
+};
+R['GET /api/counts'] = (req, res, u, b, sp) => {
+  const kind = sp.get('kind') || '', id = sp.get('id') || '';
+  const c = (type) => get('SELECT COUNT(*) n FROM events WHERE kind=? AND id=? AND type=?', kind, id, type).n;
+  json(res, { views: c('view'), shares: c('share'), likes: get('SELECT COUNT(*) n FROM likes WHERE k=?', `${kind}:${id}`).n });
+};
+R['POST /api/track'] = (req, res, u, b) => {
+  if (!['view', 'share', 'complete'].includes(b.type) || !/^[a-z]{2,10}$/.test(b.kind || '') || !/^[\w/.:-]{1,80}$/.test(String(b.id || ''))) throw bad(400, 'ev');
+  const who = u ? u.uid : 'ip:' + sha(ipOf(req) + today()).slice(0, 16);
+  // bir kişi bir narsani soatiga bir marta «körgan» hisoblanadi — hisoblagiçni sunʼiy oşirib bölmaydi
+  if (!limited(`tr|${who}|${b.type}|${b.kind}|${b.id}`, 1, 3600) && !limited('tr-ip|' + ipOf(req), 600, 3600)) run('INSERT INTO events(ts,type,kind,id,uid) VALUES(?,?,?,?,?)', now(), b.type, b.kind, String(b.id), u ? u.uid : 'anon');
+  json(res, { ok: true });
+};
+const SEC = new Set(['copy', 'menu', 'print', 'save', 'devtools', 'screenshot', 'pip']);
+R['POST /api/sec'] = (req, res, u, b) => {
+  if (u && SEC.has(b.type) && !limited(`sec|${u.uid}|${b.type}`, 1, 60)) run('INSERT INTO events(ts,type,kind,id,uid,ua) VALUES(?,?,?,?,?,?)', now(), 'sec', b.type, String(b.where || '').slice(0, 80), u.uid, String(req.headers['user-agent'] || '').slice(0, 160));
+  json(res, { ok: true });
+};
+R['GET /api/unit'] = (req, res, u, b, sp) => {
+  const bookId = sp.get('book') || '', n = Number(sp.get('n'));
+  if (!ID_RE.test(bookId) || !Number.isInteger(n) || n < 0 || n > 300) throw bad(400, 'unit');
+  const meta = unitMeta(bookId, n); if (!meta) throw bad(404, 'unit');
+  const admin = isAdminUser(u);
+  if (!meta.free && !admin) {
+    if (!u) return json(res, { locked: 'paid' });
+    if (!get('SELECT 1 x FROM ent WHERE uid=? AND book=?', u.uid, bookId)) return json(res, { locked: 'paid' });
+    // ommaviy köçirib olişga qarşi: soatiga 40, kuniga 120 mavzu
+    if (limited(`unit-h|${u.uid}`, 40, 3600) || limited(`unit-d|${u.uid}`, 120, 86400)) { run('INSERT INTO events(ts,type,kind,id,uid) VALUES(?,?,?,?,?)', now(), 'sec', 'ratelimit', `${bookId}/${n}`, u.uid); return json(res, { locked: 'rate' }); }
+  }
+  let html = unitFile(bookId, n); if (html == null) return json(res, { locked: 'server' });
+  html = html.replace(/(src=")img\//g, `$1api/cimg/${bookId}/`);
+  json(res, { html: u ? fpEmbed(html, fpOf(u.uid)) : html });
+};
+R['GET /api/promo'] = (req, res, u, b, sp) => { need(u); if (limited('promo|' + u.uid, 20, 600)) throw bad(429, 'rate'); const p = promoOf(sp.get('code'), sp.get('book')); json(res, p ? { code: p.code, pct: p.pct } : { none: true }); };
+R['POST /api/checkout'] = (req, res, u, b) => {
+  need(u); if (b.method !== 'card') throw bad(400, 'method');
+  if (!ID_RE.test(b.bookId || '') || !/^[a-z]{2,10}$/.test(b.offer || '')) throw bad(400, 'offer');
+  const { price, promo } = priceFor(u.uid, b.bookId, b.offer, b.promo);
+  const pend = all('SELECT book, offer FROM orders WHERE uid=? AND status=\'pending\'', u.uid);
+  if (pend.some(o => o.book === b.bookId && o.offer === b.offer)) throw bad(409, 'dup');
+  if (pend.length >= 5) throw bad(429, 'orders');
+  const id = 'K' + crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8);
+  run('INSERT INTO orders(id,uid,who,book,offer,method,amount,promo,payer,status,ts) VALUES(?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, (u.name || u.phone || u.email || '').slice(0, 80) + (u.name && (u.phone || u.email) ? ` (${u.phone || u.email})` : ''), b.bookId, b.offer, 'card', price, promo, String(b.payer || '').replace(/\D/g, '').slice(0, 4), 'pending', now());
+  json(res, { manual: true, order: id, me: mePayload(u) });
+};
+
+// ---- boşqaruv
+R['GET /api/admin/users'] = (req, res, u) => {
+  needAdmin(u); const ent = {}; all('SELECT uid, book FROM ent').forEach(e => { (ent[e.uid] = ent[e.uid] || []).push(e.book); });
+  const last = {}; all('SELECT uid, MAX(last) l FROM sessions GROUP BY uid').forEach(s => { last[s.uid] = s.l; });
+  json(res, { users: all('SELECT * FROM users ORDER BY created DESC LIMIT 2000').map(x => ({ ...pubUser(x), books: ent[x.uid] || [], lastSeen: last[x.uid] || 0 })) });
+};
+R['POST /api/admin/grant'] = (req, res, u, b) => { needAdmin(u); if (!get('SELECT 1 x FROM users WHERE uid=?', b.uid) || !ID_RE.test(b.bookId || '')) throw bad(400, 'arg'); run('DELETE FROM ent WHERE uid=? AND book=?', b.uid, b.bookId); grant(b.uid, b.bookId, b.offer === 'ebook' ? 'ebook' : 'full', null, u.uid); json(res, { ok: true }); };
+R['POST /api/admin/revoke'] = (req, res, u, b) => { needAdmin(u); run('DELETE FROM ent WHERE uid=? AND book=?', String(b.uid), String(b.bookId)); json(res, { ok: true }); };
+R['GET /api/admin/orders'] = (req, res, u) => { needAdmin(u); json(res, { orders: all('SELECT * FROM orders ORDER BY ts DESC LIMIT 1000').map(orderOut) }); };
+R['POST /api/admin/order/confirm'] = (req, res, u, b) => {
+  needAdmin(u);
+  tx(() => {
+    const o = get('SELECT * FROM orders WHERE id=?', String(b.id)); if (!o || o.status !== 'pending') throw bad(409, 'order');
+    run('UPDATE orders SET status=\'paid\', done=?, by=? WHERE id=?', now(), u.uid, o.id);
+    grant(o.uid, o.book, o.offer, o.id, u.uid);
+    if (o.promo) run('UPDATE promos SET used=used+1 WHERE code=?', o.promo);
+    run('INSERT INTO events(ts,type,kind,id,uid,amount) VALUES(?,?,?,?,?,?)', now(), 'purchase', 'book', o.book, o.uid, o.amount);
+  });
+  json(res, { ok: true });
+};
+R['POST /api/admin/order/reject'] = (req, res, u, b) => { needAdmin(u); const r = run('UPDATE orders SET status=\'rejected\', done=?, by=? WHERE id=? AND status=\'pending\'', now(), u.uid, String(b.id)); if (!r.changes) throw bad(409, 'order'); json(res, { ok: true }); };
+R['POST /api/admin/overrides'] = (req, res, u, b) => { needAdmin(u); if (typeof b.overrides !== 'object' || !b.overrides) throw bad(400, 'arg'); kvSet('overrides', b.overrides); json(res, { ok: true }); };
+R['GET /api/admin/content'] = (req, res, u, b, sp) => { needAdmin(u); json(res, { html: kvGet(`content.${sp.get('book')}.${Number(sp.get('n'))}`) }); };
+R['POST /api/admin/content'] = (req, res, u, b) => { needAdmin(u); if (!ID_RE.test(b.bookId || '') || !Number.isInteger(b.n)) throw bad(400, 'arg'); kvSet(`content.${b.bookId}.${b.n}`, String(b.html || '')); json(res, { ok: true }); };
+R['GET /api/admin/promos'] = (req, res, u) => { needAdmin(u); json(res, { promos: all('SELECT * FROM promos ORDER BY code').map(p => ({ code: p.code, pct: p.pct, book: p.book, limit: p.lim, used: p.used, until: p.until })) }); };
+R['POST /api/admin/promo/save'] = (req, res, u, b) => { needAdmin(u); const p = b.promo || {}; const code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9_-]/g, ''); if (code.length < 3) throw bad(400, 'code'); run('INSERT INTO promos(code,pct,book,lim,used,until) VALUES(?,?,?,?,0,?) ON CONFLICT(code) DO UPDATE SET pct=excluded.pct, book=excluded.book, lim=excluded.lim, until=excluded.until', code, Math.min(100, Math.max(1, Number(p.pct) || 0)), p.book || null, Number(p.limit) || 0, p.until || null); json(res, { ok: true }); };
+R['POST /api/admin/promo/delete'] = (req, res, u, b) => { needAdmin(u); run('DELETE FROM promos WHERE code=?', String(b.code)); json(res, { ok: true }); };
+R['GET /api/admin/sec'] = (req, res, u) => {
+  needAdmin(u);
+  json(res, { events: all('SELECT e.ts, e.kind type, e.id "where", e.uid, u.name, u.phone, u.email FROM events e LEFT JOIN users u ON u.uid=e.uid WHERE e.type=\'sec\' ORDER BY e.ts DESC LIMIT 400').map(e => ({ ts: e.ts, type: e.type, where: e.where, uid: e.uid, user: e.name || e.phone || e.email || '' })) });
+};
+R['POST /api/admin/trace'] = (req, res, u, b) => {
+  needAdmin(u); const codes = (b.codes || []).filter(c => /^[0-9a-f]{8}$/.test(c)).slice(0, 10);
+  json(res, { users: codes.length ? all('SELECT * FROM users').filter(x => codes.includes(fpOf(x.uid))).map(x => ({ uid: x.uid, name: x.name, phone: x.phone || '', email: x.email || '', fp: fpOf(x.uid) })) : [] });
+};
+R['GET /api/admin/stats'] = (req, res, u, b, sp) => {
+  needAdmin(u); const days = Math.min(365, Math.max(1, Number(sp.get('days')) || 30)); const since = now() - days * 86400e3;
+  const daily = {}; for (let i = days - 1; i >= 0; i--) daily[today(now() - i * 86400e3)] = { views: 0, likes: 0, purchases: 0, revenue: 0 };
+  all('SELECT date(ts/1000, \'unixepoch\') d, type, COUNT(*) n, SUM(amount) s FROM events WHERE ts>=? AND type IN (\'view\',\'like\',\'purchase\') GROUP BY d, type', since).forEach(r => { const x = daily[r.d]; if (!x) return; if (r.type === 'view') x.views = r.n; if (r.type === 'like') x.likes = r.n; if (r.type === 'purchase') { x.purchases = r.n; x.revenue = r.s || 0; } });
+  const top = all('SELECT kind || \':\' || id k, COUNT(*) n FROM events WHERE ts>=? AND type=\'view\' GROUP BY k ORDER BY n DESC LIMIT 10', since).map(r => [r.k, r.n]);
+  const one = (sql) => get(sql).n || 0;
+  json(res, { daily, top, totals: { users: one('SELECT COUNT(*) n FROM users'), views: one('SELECT COUNT(*) n FROM events WHERE type=\'view\''), likes: one('SELECT COUNT(*) n FROM likes'), shares: one('SELECT COUNT(*) n FROM events WHERE type=\'share\''), revenue: one('SELECT COALESCE(SUM(amount),0) n FROM orders WHERE status=\'paid\''), orders: one('SELECT COUNT(*) n FROM orders') } });
+};
+
+// pullik boblarning rasmlari: ommaviy papkada bölsa — hammaga, yopiq papkadagisi — faqat kitobi borlarga
+function contentImage(req, res, u, bookId, file) {
+  if (!ID_RE.test(bookId) || !/^[\w.-]{1,80}\.(webp|png|jpg|jpeg|gif|svg)$/i.test(file)) { res.writeHead(404); return res.end(); }
+  if (sendFile(req, res, path.join(SITE, 'content', bookId, 'img', file), 'public, max-age=604800')) return;
+  if (!u || !(isAdminUser(u) || get('SELECT 1 x FROM ent WHERE uid=? AND book=?', u.uid, bookId))) { res.writeHead(403); return res.end(); }
+  if (sendFile(req, res, path.join(DATA, 'content', bookId, 'img', file), 'private, max-age=86400')) return;
+  res.writeHead(404); res.end();
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x'); const p = url.pathname;
+  try {
+    if (!p.startsWith('/api/')) { if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } return serveStatic(req, res, p); }
+    const u = auth(req);
+    const im = /^\/api\/cimg\/([^/]+)\/([^/]+)$/.exec(p);
+    if (im && req.method === 'GET') return contentImage(req, res, u, im[1], im[2]);
+    const h = R[`${req.method} ${p}`]; if (!h) throw bad(404, 'route');
+    let b = {};
+    if (req.method === 'POST') {
+      // CSRF: faqat öz sahifamizdan kelgan JSON sörovlar
+      const origin = req.headers.origin; const host = req.headers['x-forwarded-host'] || req.headers.host;
+      if (req.headers['x-xp'] !== '1' || !/^application\/json/.test(req.headers['content-type'] || '') || (origin && new URL(origin).host !== host)) throw bad(403, 'csrf');
+      b = await body(req);
+    }
+    await h(req, res, u, b, url.searchParams);
+  } catch (e) {
+    if (!e.status) console.error(new Date().toISOString(), p, e);
+    if (!res.headersSent) json(res, { error: e.code || 'server', ...(e.extra || {}) }, e.status || 500); else res.end();
+  }
+});
+server.listen(PORT, () => console.log(`Expert server :${PORT}  site=${SITE}  data=${DATA}  kiriş: ${methods().join(', ') || 'sozlanmagan'}  adminlar: ${ADMIN_EMAILS.length + ADMIN_PHONES.length}`));
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { server.close(() => { db.close(); process.exit(0); }); setTimeout(() => process.exit(0), 3000).unref(); });

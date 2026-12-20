@@ -570,12 +570,13 @@ export function authFlow() {
           <div class="note">${icon('shield')}<span>${t('auth.secure')}</span></div>
         </div>`;
       $('[data-consent]', step).onchange = (e) => ls.set('consent', e.target.checked);
+      if (state.api.methods) { $$('[data-p]', step).forEach(b => { if (!state.api.methods.includes(b.dataset.p)) b.remove(); }); if (!$('[data-p]', step)) $('.note', step).insertAdjacentHTML('beforebegin', `<div class="note warn">${icon('info')}<span>${t('auth.none')}</span></div>`); }
       $$('[data-p]', step).forEach(b => b.onclick = () => { if (needConsent()) return; ({ google, phone, email, qr: qrLogin })[b.dataset.p](); });
     };
     const backBtn = `<button class="btn btn-sm btn-ghost" data-back style="margin-bottom:14px">${icon('left', 'ico-sm')} ${t('auth.back')}</button>`;
     const wireBack = () => { const b = $('[data-back]', step); if (b) b.onclick = choose; };
     const google = async () => {
-      if (state.api.mode !== 'demo') { try { finish(await state.api.signInGoogle()); } catch (e) { toast(t('err.generic'), 'err'); } return; }
+      if (state.api.mode !== 'demo') { try { finish(await state.api.signInGoogle()); } catch (e) { if (!e || e.message !== 'cancel') toast(t('err.generic'), 'err'); } return; }
       step.innerHTML = `${backBtn}<h2>${t('auth.google')}</h2><div class="note warn" style="margin:10px 0 14px">${icon('info')}<span>${t('demoBand')}</span></div>
         <div class="stack"><input class="input" data-n autocomplete="name" placeholder="${t('acc.name')}"><input class="input" data-e type="email" autocomplete="email" placeholder="name@gmail.com"><button class="btn btn-primary" data-ok>${GOOGLE_G} ${t('login')}</button></div>`;
       wireBack();
@@ -842,7 +843,12 @@ function notFound(view) { setTitle(t('notFound')); view.innerHTML = `<div class=
   document.documentElement.dataset.theme = state.theme;
   try {
     if (CFG.backend === 'firebase' && CFG.firebase && CFG.firebase.apiKey) { const { createFirebaseApi } = await import('./api-firebase.js'); state.api = createFirebaseApi(CFG); }
-    else state.api = createDemoApi();
+    else {
+      // sayt öz serverida turgan bölsa (api/boot javob beradi) — haqiqiy rejim; aks holda sinov rejimi
+      const { detectServer, createServerApi } = await import('./api-server.js');
+      const boot = CFG.backend === 'demo-only' ? null : await detectServer();
+      state.api = boot ? createServerApi(boot) : createDemoApi();
+    }
     await state.api.init(); initProtect();
     await reloadCatalog();
   } catch (e) {
@@ -853,5 +859,7 @@ function notFound(view) { setTitle(t('notFound')); view.innerHTML = `<div class=
   renderShell(); first = false;
   addEventListener('hashchange', () => route());
   on('access', async () => { await reloadCatalog(); if (state.api.mode !== 'demo') route(true); });
+  // admin tölovni tasdiqlagan bölsa, sahifaga qaytilganda kitob özi oçiladi
+  if (state.api.refresh) { let last = 0; const chk = async () => { if (document.hidden || !state.user || Date.now() - last < 20000) return; last = Date.now(); if (await state.api.refresh()) { toast(t('buy.opened')); emit('access'); } }; document.addEventListener('visibilitychange', chk); addEventListener('focus', chk); setInterval(chk, 60000); }
   route();
 })();

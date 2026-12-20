@@ -1,0 +1,27 @@
+# Expert platformasi — Contabo serverida. Mavjud Caddy (davr-caddy) tarmoğiga ulanadi; taşqariga port oçilmaydi.
+services:
+  expert-app:
+    image: node:22-alpine
+    container_name: expert-app
+    restart: unless-stopped
+    user: "1000:1000"
+    working_dir: /app
+    command: ["node", "--disable-warning=ExperimentalWarning", "backend/server.mjs"]
+    env_file: /opt/expert/.env
+    environment:
+      PORT: "8080"
+      SITE_DIR: /app
+      DATA_DIR: /data
+    volumes:
+      - /opt/expert/repo/platforma:/app:ro
+      - /opt/expert/data:/data
+    networks: [caddy]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/boot"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:-contabo_default}

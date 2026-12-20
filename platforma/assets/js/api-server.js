@@ -1,0 +1,126 @@
+// ÖZ SERVER REJIMI (Contabo): hisoblar, tölov sörovlari, pullik matn va statistika serverda (backend/server.mjs).
+// Interfeys api-demo.js bilan bir xil. Seans — HttpOnly cookie; brauzerda hech qanday kalit saqlanmaydi.
+import { ls } from './core.js';
+
+const now = () => Date.now();
+async function req(method, url, data) {
+  const r = await fetch(url, { method, credentials: 'same-origin', headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-XP': '1' } : {}, body: method === 'POST' ? JSON.stringify(data || {}) : undefined, cache: 'no-store' });
+  let j = {}; try { j = await r.json(); } catch { }
+  if (!r.ok) { const e = new Error(j.error || 'net'); e.code = j.error; e.status = r.status; throw e; }
+  return j;
+}
+const GET = (u) => req('GET', u), POST = (u, d) => req('POST', u, d);
+const qs = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+
+export function createServerApi(boot) {
+  let me = boot.me, overrides = boot.overrides || { books: {}, videos: {}, offers: {} };
+  const cbs = []; const fire = () => cbs.forEach(cb => cb(api.currentUser()));
+  const setMe = (m) => { me = m || null; fire(); return api.currentUser(); };
+  // kirmagan foydalanuvçining progressi şu qurilmada saqlanadi
+  const blob = (k) => (me ? me[k] : ls.get('anon.' + k, {}));
+  const timers = {};
+  const saveBlob = (k) => { if (!me) return ls.set('anon.' + k, blob(k)); clearTimeout(timers[k]); timers[k] = setTimeout(() => POST('api/blob', { k, v: me[k] }).catch(() => { }), 1200); };
+  addEventListener('pagehide', () => { if (!me) return; for (const k of Object.keys(timers)) { try { navigator.sendBeacon && fetch('api/blob', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-XP': '1' }, body: JSON.stringify({ k, v: me[k] }) }); } catch { } } });
+  let gsi = null;
+  const loadGsi = () => gsi || (gsi = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { gsi = null; no(new Error('gsi')); }; document.head.append(s); }));
+  if (boot.methods.includes('google')) loadGsi().catch(() => { }); // oldindan yuklanadi: tugma bosilganda oyna darhol oçiladi
+
+  const api = {
+    mode: 'server',
+    publicStats: true,
+    methods: boot.methods,
+    async init() { },
+    currentUser: () => (me ? me.user : null),
+    onAuth(cb) { cbs.push(cb); cb(api.currentUser()); },
+    isAdmin: () => !!(me && me.admin),
+
+    // ---------- kiriş
+    async signInGoogle() {
+      await loadGsi();
+      const token = await new Promise((ok, no) => {
+        const c = google.accounts.oauth2.initTokenClient({ client_id: boot.googleClientId, scope: 'openid email profile', prompt: 'select_account', callback: (r) => (r && r.access_token ? ok(r.access_token) : no(new Error('cancel'))), error_callback: () => no(new Error('cancel')) });
+        c.requestAccessToken();
+      });
+      const r = await POST('api/auth/google', { access_token: token }); return setMe(r.me);
+    },
+    async sendCode(phone, channel = 'telegram') { try { return await POST('api/auth/code/send', { phone, channel }); } catch (e) { if (e.code === 'channel') throw e; throw e; } },
+    async verifyCode(phone, code) { const r = await POST('api/auth/code/verify', { phone, code }); if (r.me) return { user: setMe(r.me) }; return r; },
+    async devLogin(email, name) { const r = await POST('api/auth/dev', { email, name }); return setMe(r.me); },
+    async signOut() { await POST('api/auth/logout').catch(() => { }); setMe(null); },
+    sessions: () => (me ? me.sessions : []),
+    async signOutOthers() { const r = await POST('api/auth/logout-others'); me.sessions = r.me.sessions; },
+    async updateProfile(patch) { const r = await POST('api/profile', patch); return setMe(r.me); },
+    async deleteAccount() { await POST('api/account/delete'); setMe(null); },
+    exportData() { return me ? { exportedAt: new Date().toISOString(), profile: me.user, sessions: me.sessions, entitlements: me.ent, progress: me.progress, likes: me.likes, saves: me.saves, videoPositions: me.vpos, orders: me.orders } : null; },
+
+    // ---------- kiriş huquqi
+    access(bookId) { const e = me && me.ent[bookId]; if (me && me.admin) return { text: true, video: true, offer: 'full' }; return e ? { text: true, video: e.offer === 'full' || e.offer === 'inst', offer: e.offer } : { text: false, video: false }; },
+    entitlements: () => (me ? me.ent : {}),
+
+    // ---------- kontent
+    async unitHtml(book, unit) {
+      try { const r = await GET('api/unit?' + qs({ book: book.id, n: unit.n })); return r.html != null ? { html: r.html } : { locked: r.locked || 'server' }; }
+      catch (e) { if (e.status === 404) return { locked: 'server' }; throw e; }
+    },
+    videoSrc(v) { return v.free && v.src ? v.src : null; },
+    videoVtt(v) { return v.free && v.vtt ? v.vtt : null; },
+
+    // ---------- statistika
+    track(type, kind, id) { if (['view', 'share', 'complete'].includes(type)) POST('api/track', { type, kind, id: String(id) }).catch(() => { }); },
+    secLog(type, where) { if (me) POST('api/sec', { type, where }).catch(() => { }); },
+    async counts(kind, id) { try { return await GET('api/counts?' + qs({ kind, id })); } catch { return { views: 0, shares: 0, likes: 0 }; } },
+    isLiked: (kind, id) => !!(me && me.likes[kind + ':' + id]),
+    async toggleLike(kind, id) { if (!me) return false; const r = await POST('api/like', { kind, id: String(id) }); const k = kind + ':' + id; if (r.liked) me.likes[k] = now(); else delete me.likes[k]; return r.liked; },
+    isSaved: (kind, id) => !!blob('saves')[kind + ':' + id],
+    async toggleSave(kind, id) { const m = blob('saves'); const k = kind + ':' + id; if (m[k]) delete m[k]; else m[k] = now(); if (!me) ls.set('anon.saves', m); saveBlob('saves'); return !!m[k]; },
+    likedList() { return Object.entries(me ? me.likes : {}).sort((a, b) => b[1] - a[1]).map(([k, ts]) => { const [kind, ...rest] = k.split(':'); return { kind, id: rest.join(':'), ts }; }); },
+
+    // ---------- progress
+    progress(bookId) { return blob('progress')[bookId] || { units: {}, last: null }; },
+    allProgress: () => blob('progress'),
+    setProgress(bookId, n, patch) {
+      const mine = blob('progress'); const p = mine[bookId] || { units: {}, last: null }; const u = p.units[n] || { read: 0, done: false };
+      if (patch.read != null) u.read = Math.max(u.read || 0, Math.round(patch.read));
+      if (patch.done != null) { u.done = patch.done; if (patch.done) api.track('complete', 'unit', bookId + '/' + n); }
+      u.ts = now(); p.units[n] = u; p.last = n; mine[bookId] = p; if (!me) ls.set('anon.progress', mine); saveBlob('progress');
+    },
+    videoPos: (id) => blob('vpos')[id] || null,
+    setVideoPos(id, sec, dur) { const m = blob('vpos'); m[id] = { sec: Math.round(sec), dur: Math.round(dur || 0), ts: now() }; if (!me) ls.set('anon.vpos', m); saveBlob('vpos'); },
+    watchedMinutes() { return Math.round(Object.values(blob('vpos')).reduce((s, x) => s + (x.sec || 0), 0) / 60); },
+
+    // ---------- tölov (kartaga ötkazma; admin tasdiqlaydi)
+    async promo(code, bookId, offer) { try { const r = await GET('api/promo?' + qs({ code, book: bookId, offer })); return r.code ? r : null; } catch { return null; } },
+    async checkout({ bookId, offer, method, promo, payer }) {
+      try { const r = await POST('api/checkout', { bookId, offer, method, promo, payer }); if (r.me) { me.orders = r.me.orders; } return { manual: true, order: r.order }; }
+      catch (e) { throw new Error(e.code === 'dup' ? 'dup' : 'err'); }
+    },
+    orders: () => (me ? me.orders : []),
+    // kabinet oçilganda holatni yangilaydi (admin tasdiqlagan bölsa, kitob şu zahoti körinadi)
+    async refresh() { try { const b = await GET('api/boot'); overrides = b.overrides || overrides; const was = JSON.stringify(me && me.ent); me = b.me; return was !== JSON.stringify(me && me.ent); } catch { return false; } },
+
+    // ---------- boşqaruv
+    admin: {
+      overrides: () => overrides,
+      async saveOverrides(o) { overrides = o; await POST('api/admin/overrides', { overrides: o }); },
+      async saveContent(bookId, n, html) { await POST('api/admin/content', { bookId, n: Number(n), html }); },
+      async getContent(bookId, n) { return (await GET('api/admin/content?' + qs({ book: bookId, n }))).html; },
+      async users() { return (await GET('api/admin/users')).users; },
+      async grant(uid, bookId, offer) { await POST('api/admin/grant', { uid, bookId, offer }); },
+      async revoke(uid, bookId) { await POST('api/admin/revoke', { uid, bookId }); },
+      async orders() { return (await GET('api/admin/orders')).orders; },
+      async confirmOrder(id) { await POST('api/admin/order/confirm', { id }); },
+      async rejectOrder(id) { await POST('api/admin/order/reject', { id }); },
+      async secEvents() { return (await GET('api/admin/sec')).events; },
+      async traceLeak(codes) { return (await POST('api/admin/trace', { codes })).users; },
+      async promos() { return (await GET('api/admin/promos')).promos; },
+      async savePromo(p) { await POST('api/admin/promo/save', { promo: p }); },
+      async deletePromo(code) { await POST('api/admin/promo/delete', { code }); },
+      async stats(days = 30) { return GET('api/admin/stats?days=' + days); },
+    },
+  };
+  return api;
+}
+// Sayt öz serverida turibdimi? (GitHub Pages'da bu manzil yöq — unda sinov rejimi işlaydi.)
+export async function detectServer() {
+  try { const c = new AbortController(); const tm = setTimeout(() => c.abort(), 4000); const r = await fetch('api/boot', { credentials: 'same-origin', cache: 'no-store', signal: c.signal }); clearTimeout(tm); if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return null; const j = await r.json(); return j && j.ok ? j : null; } catch { return null; }
+}

@@ -1,0 +1,7 @@
+# Expert öquv platformasi → expert-app konteyneri (deploy/install.sh qöyadi)
+__DOMAIN__ {
+	encode zstd gzip
+	reverse_proxy expert-app:8080 {
+		header_up X-Real-IP {remote_host}
+	}
+}
