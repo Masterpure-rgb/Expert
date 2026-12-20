@@ -59,6 +59,16 @@ PY
   chown -R 1000:1000 "$ROOT/data/content"; mv "$z" "$ROOT/data/backup/"
 done
 
+# pullik video darslar: hali yuklanmagan bölsa, GitHub'dagi video-darslar tarmoğidan bir marta olib kelinadi
+if [ ! -d "$ROOT/data/video/2-dars" ] && [ "${SKIP_VIDEO:-}" != 1 ]; then
+  T="$(mktemp -d)"; echo "video darslar yuklanmoqda (700 MB atrofida, bir neça daqiqa)..."
+  if git clone -q --depth 1 --branch video-darslar --filter=blob:none --sparse "$REPO" "$T/v" 2>/dev/null && git -C "$T/v" sparse-checkout set video >/dev/null 2>&1 && [ -d "$T/v/video" ]; then
+    mkdir -p "$ROOT/data/video"; cp -r "$T/v/video/." "$ROOT/data/video/"; rm -rf "$ROOT/data/video/reklama"
+    chown -R 1000:1000 "$ROOT/data/video"; echo "video: $(find "$ROOT/data/video" -name '*.mp4' | wc -l) ta fayl"
+  else echo "video darslar topilmadi (video-darslar tarmoği yöq) — ötkazib yuborildi"; fi
+  rm -rf "$T"
+fi
+
 docker compose --env-file "$ROOT/compose.env" -p expert -f "$ROOT/repo/platforma/deploy/docker-compose.yml" up -d --force-recreate
 sed "s/__DOMAIN__/$DOMAIN/" "$ROOT/repo/platforma/deploy/expert.caddy" > "$SITES/expert.caddy"
 if docker exec "$CADDY" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then

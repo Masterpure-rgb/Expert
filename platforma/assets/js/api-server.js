@@ -62,8 +62,9 @@ export function createServerApi(boot) {
       try { const r = await GET('api/unit?' + qs({ book: book.id, n: unit.n })); return r.html != null ? { html: r.html } : { locked: r.locked || 'server' }; }
       catch (e) { if (e.status === 404) return { locked: 'server' }; throw e; }
     },
-    videoSrc(v) { return v.free && v.src ? v.src : null; },
-    videoVtt(v) { return v.free && v.vtt ? v.vtt : null; },
+    // pullik videolar serverdan, kiriş huquqi tekşirilib beriladi
+    videoSrc(v, bookId) { if (v.free && v.src) return v.src; return v.file && api.access(bookId || v.book).video ? 'api/video/' + v.file : null; },
+    videoVtt(v, bookId) { if (v.free && v.vtt) return v.vtt; return v.vttFile && api.access(bookId || v.book).video ? 'api/video/' + v.vttFile : null; },
 
     // ---------- statistika
     track(type, kind, id) { if (['view', 'share', 'complete'].includes(type)) POST('api/track', { type, kind, id: String(id) }).catch(() => { }); },

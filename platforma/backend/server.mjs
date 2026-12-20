@@ -393,6 +393,18 @@ function contentImage(req, res, u, bookId, file) {
   res.writeHead(404); res.end();
 }
 
+// pullik video darslar: faqat «töliq paket» egalari va adminlarga; fayllar DATA/video içida (ommaviy omborda emas)
+function videoFile(req, res, u, rel) {
+  if (!/^[\w-]{1,40}\/[\w.-]{1,120}\.(mp4|vtt)$/.test(rel)) { res.writeHead(404); return res.end(); }
+  const v = [...catalog().videos, ...Object.values(overrides().videos || {})].find(x => x && (x.file === rel || x.vttFile === rel));
+  if (!v) { res.writeHead(404); return res.end(); }
+  if (!v.free) {
+    const e = u && get('SELECT offer FROM ent WHERE uid=? AND book=?', u.uid, v.book);
+    if (!u || !(isAdminUser(u) || (e && (e.offer === 'full' || e.offer === 'inst')))) { res.writeHead(403); return res.end(); }
+  }
+  if (!sendFile(req, res, path.join(DATA, 'video', rel), 'private, no-store')) { res.writeHead(404); res.end(); }
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'); const p = url.pathname;
   try {
@@ -400,6 +412,7 @@ const server = http.createServer(async (req, res) => {
     const u = auth(req);
     const im = /^\/api\/cimg\/([^/]+)\/([^/]+)$/.exec(p);
     if (im && req.method === 'GET') return contentImage(req, res, u, im[1], im[2]);
+    if (p.startsWith('/api/video/') && (req.method === 'GET' || req.method === 'HEAD')) return videoFile(req, res, u, decodeURIComponent(p.slice(11)));
     const h = R[`${req.method} ${p}`]; if (!h) throw bad(404, 'route');
     let b = {};
     if (req.method === 'POST') {
