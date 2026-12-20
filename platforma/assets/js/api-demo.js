@@ -167,8 +167,14 @@ export function createDemoApi() {
       if (!p || (p.until && p.until < now()) || (p.limit && (p.used || 0) >= p.limit) || (p.book && p.book !== bookId)) return null;
       return { code: p.code, pct: p.pct };
     },
-    async checkout({ bookId, offer, method, promo, amount }) {
+    async checkout({ bookId, offer, method, promo, amount, payer }) {
       const u = me(); if (!u) throw new Error('auth');
+      if (method === 'card') { // kartaga ötkazma: admin tasdiqlamaguniça kiriş oçilmaydi
+        const os = ls.get('orders', []);
+        if (os.some(o => o.uid === u.uid && o.bookId === bookId && o.offer === offer && o.status === 'pending')) throw new Error('dup');
+        const order = { id: 'K' + rid(8).toUpperCase(), uid: u.uid, who: u.name || u.phone || u.email || '', bookId, offer, method, amount, promo: promo || null, payer: payer || '', status: 'pending', ts: now() };
+        os.push(order); ls.set('orders', os); return { manual: true, order };
+      }
       await new Promise(r => setTimeout(r, 900));
       const order = { id: 'T' + rid(8).toUpperCase(), uid: u.uid, bookId, offer, method, amount, promo: promo || null, status: 'paid', test: true, ts: now() };
       const orders = ls.get('orders', []); orders.push(order); ls.set('orders', orders);
@@ -193,6 +199,14 @@ export function createDemoApi() {
       async grant(uid, bookId, offer) { const ent = ls.get('ent', {}); const m = ent[uid] || {}; m[bookId] = { offer, ts: now(), by: 'admin' }; ent[uid] = m; ls.set('ent', ent); },
       async revoke(uid, bookId) { const ent = ls.get('ent', {}); if (ent[uid]) delete ent[uid][bookId]; ls.set('ent', ent); },
       orders() { return ls.get('orders', []).sort((a, b) => b.ts - a.ts); },
+      async confirmOrder(id) {
+        const os = ls.get('orders', []); const o = os.find(x => x.id === id); if (!o || o.status !== 'pending') return;
+        o.status = 'paid'; o.confirmedAt = now(); ls.set('orders', os);
+        if (o.promo) { const ps = ls.get('promos', []); const p = ps.find(x => x.code === o.promo); if (p) { p.used = (p.used || 0) + 1; ls.set('promos', ps); } }
+        const ent = ls.get('ent', {}); const m = ent[o.uid] || {}; const prev = m[o.bookId];
+        m[o.bookId] = { offer: prev && prev.offer === 'full' ? 'full' : o.offer, ts: now(), order: o.id }; ent[o.uid] = m; ls.set('ent', ent);
+      },
+      async rejectOrder(id) { const os = ls.get('orders', []); const o = os.find(x => x.id === id); if (o && o.status === 'pending') { o.status = 'rejected'; ls.set('orders', os); } },
       secEvents() { const us = users(); return ls.get('events', []).filter(e => e.type === 'sec').sort((a, b) => b.ts - a.ts).slice(0, 400).map(e => ({ ts: e.ts, type: e.kind, where: e.id, uid: e.uid, user: us[e.uid] ? (us[e.uid].name || us[e.uid].phone || us[e.uid].email) : '' })); },
       traceLeak(codes) { return Object.values(users()).filter(u => codes.includes(fnv(String(u.uid)))).map(u => ({ uid: u.uid, name: u.name, phone: u.phone, email: u.email, fp: fnv(String(u.uid)) })); },
       promos() { return ls.get('promos', []); },

@@ -547,3 +547,9 @@ body.shielded::after { content: attr(data-shield); position: fixed; left: 50%; t
 @media (hover: none) { .player .fs-btn { opacity: .85; } }
 .player:fullscreen { border-radius: 0; background: #000; display: grid; place-items: center; }
 .player:fullscreen video { width: 100vw; height: 100vh; object-fit: contain; }
+
+/* kartaga ötkazma */
+.paycard { padding: 20px 22px; border-radius: var(--r3); background: linear-gradient(135deg, #16304F, #0B2A4A 60%, #123A5E); border: 1px solid var(--line-2); color: #EAF2FB; }
+.paycard .pc-num { font: 700 clamp(20px, 5.4vw, 27px)/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .06em; user-select: all; -webkit-user-select: all; }
+.paycard .pc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 14px; font-size: 14px; }
+.paycard .pc-row b { font-size: 17px; color: var(--accent); }

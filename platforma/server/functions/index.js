@@ -183,9 +183,17 @@ exports.deleteAccount = onCall(async (req) => {
 exports.promoCheck = onCall(async (req) => { const { code, bookId } = req.data || {}; return await checkPromo(code, bookId); });
 exports.createOrder = onCall(async (req) => {
   const uid = requireAuth(req); const { bookId, offer, method, promo, returnUrl } = req.data || {};
-  if (!['payme', 'click'].includes(method)) throw new HttpsError('invalid-argument', 'method');
+  if (!['payme', 'click', 'card'].includes(method)) throw new HttpsError('invalid-argument', 'method');
   const { price, promo: p } = await priceFor(uid, bookId, offer, promo);
   const ref = db.collection('orders').doc();
+  if (method === 'card') { // kartaga ötkazma: admin tasdiqlaguniça «pending» turadi
+    const dup = await db.collection('orders').where('uid', '==', uid).where('status', '==', 'pending').get();
+    if (dup.docs.some(d => d.data().method === 'card' && d.data().bookId === bookId && d.data().offer === offer)) throw new HttpsError('already-exists', 'dup');
+    if (dup.docs.filter(d => d.data().method === 'card').length >= 5) throw new HttpsError('resource-exhausted', 'orders');
+    const tk = req.auth.token || {};
+    await ref.set({ uid, who: String(tk.name || tk.phone_number || tk.email || '').slice(0, 80), bookId, offer, method, amount: price, promo: p ? p.code : null, payer: String((req.data || {}).payer || '').replace(/\D/g, '').slice(0, 4), status: 'pending', createdAt: FieldValue.serverTimestamp() });
+    return { order: ref.id, manual: true };
+  }
   const ret = String(returnUrl || env('SITE_URL')).slice(0, 300);
   await ref.set({ uid, bookId, offer, method, amount: price, promo: p ? p.code : null, status: 'pending', createdAt: FieldValue.serverTimestamp() });
   let redirect;
@@ -409,6 +417,16 @@ exports.adminUsers = onCall(async (req) => {
   requireAdmin(req); const list = await admin.auth().listUsers(500);
   const ents = await db.collection('entitlements').get(); const em = Object.fromEntries(ents.docs.map(d => [d.id, Object.keys(d.data().books || {})]));
   return { users: list.users.map(u => ({ uid: u.uid, name: u.displayName || '', email: u.email || '', phone: u.phoneNumber || '', providers: u.providerData.map(p => p.providerId.replace('.com', '')), books: em[u.uid] || [], lastSeen: Date.parse(u.metadata.lastSignInTime || 0) || 0 })) };
+});
+exports.adminConfirmOrder = onCall(async (req) => {
+  requireAdmin(req); const ref = db.doc(`orders/${String((req.data || {}).id || '')}`); const d = await ref.get();
+  if (!d.exists || d.data().method !== 'card' || d.data().status !== 'pending') throw new HttpsError('failed-precondition', 'order');
+  await grantOrder(ref, { confirmedBy: req.auth.uid }); return { ok: true };
+});
+exports.adminRejectOrder = onCall(async (req) => {
+  requireAdmin(req); const ref = db.doc(`orders/${String((req.data || {}).id || '')}`); const d = await ref.get();
+  if (!d.exists || d.data().method !== 'card' || d.data().status !== 'pending') throw new HttpsError('failed-precondition', 'order');
+  await ref.update({ status: 'rejected', rejectedBy: req.auth.uid, rejectedAt: FieldValue.serverTimestamp() }); return { ok: true };
 });
 exports.adminGrant = onCall(async (req) => { requireAdmin(req); const { uid, bookId, offer } = req.data || {}; await db.doc(`entitlements/${uid}`).set({ books: { [bookId]: { offer: offer === 'ebook' ? 'ebook' : 'full', ts: Date.now(), by: req.auth.uid } } }, { merge: true }); return { ok: true }; });
 exports.adminRevoke = onCall(async (req) => { requireAdmin(req); const { uid, bookId } = req.data || {}; await db.doc(`entitlements/${uid}`).update({ [`books.${bookId}`]: FieldValue.delete() }).catch(() => { }); return { ok: true }; });

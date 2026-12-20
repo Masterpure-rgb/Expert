@@ -158,7 +158,7 @@ export function createFirebaseApi(CFG) {
 
     // ---------- tölov: narx serverda hisoblanadi, mijoz yuborgan summaga işonilmaydi
     async promo(code, bookId, offer) { try { return await call('promoCheck', { code, bookId, offer }); } catch { return null; } },
-    async checkout({ bookId, offer, method, promo }) { const r = await call('createOrder', { bookId, offer, method, promo, returnUrl: location.origin + location.pathname + '#/kabinet/xaridlar' }); return { redirect: r.redirect, order: r.order }; },
+    async checkout({ bookId, offer, method, promo, payer }) { if (method === 'card') { try { const r = await call('createOrder', { bookId, offer, method, promo, payer }); return { manual: true, order: r.order }; } catch (e) { throw new Error(/already-exists/.test(String(e && e.code)) ? 'dup' : 'err'); } } const r = await call('createOrder', { bookId, offer, method, promo, returnUrl: location.origin + location.pathname + '#/kabinet/xaridlar' }); return { redirect: r.redirect, order: r.order }; },
     orders() { return orders; },
 
     secLog(type, where) { if (user) call('secEvent', { type, where }).catch(() => { }); },
@@ -176,6 +176,8 @@ export function createFirebaseApi(CFG) {
       async savePromo(p) { await F.setDoc(F.doc(db, 'promos', p.code), { pct: p.pct, limit: p.limit || 0, until: p.until || null, book: p.book || null, used: p.used || 0 }); },
       async deletePromo(code) { await F.deleteDoc(F.doc(db, 'promos', code)); },
       async stats(days = 30) { return call('adminStats', { days }); },
+      async confirmOrder(id) { await call('adminConfirmOrder', { id }); },
+      async rejectOrder(id) { await call('adminRejectOrder', { id }); },
       async secEvents() { return (await call('adminSecEvents')).events; },
       async traceLeak(codes) { return (await call('adminTraceLeak', { codes })).users; },
       async reset() { },

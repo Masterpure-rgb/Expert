@@ -307,7 +307,7 @@ function buyCard(b) {
     ${acc.text ? `<div class="owned" style="margin-bottom:10px">${icon('checkc')} ${t('offer.ebook')}</div>` : ''}
     ${avail.map((o, i) => { const price = acc.text && ebook ? o.price - ebook.price : o.price; return `<label class="offer"><input type="radio" name="offer" value="${o.id}" ${i === avail.length - 1 ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${t('offer.' + o.id + 'S')}</span></div><span class="price" style="font-size:17px">${fmtPrice(price)}</span></label>`; }).join('')}
     <button class="btn btn-primary btn-block" data-buy-go style="margin-top:4px">${icon('card', 'ico-sm')} ${t('book.buy')}</button>
-    <p class="small muted" style="text-align:center;margin-top:8px">${cur()}, ${t('book.forever')}. Payme, Click</p>
+    <p class="small muted" style="text-align:center;margin-top:8px">${cur()}, ${t('book.forever')}. ${CFG.payments && CFG.payments.card && CFG.payments.card.number ? t('buy.card') : 'Payme, Click'}</p>
     ${social}${qrBox}`;
 }
 function wireBuy(scope, b) {
@@ -662,7 +662,9 @@ export async function checkoutFlow(b, offerId) {
   if (!offers.length) return toast(t('book.owned'));
   const ebook = offerOf(b.id, 'ebook');
   const priceOf = (o) => (acc.text && o.id === 'full' && ebook ? o.price - ebook.price : o.price);
-  let sel = offers.find(o => o.id === offerId) || offers[offers.length - 1], promo = null, method = 'payme';
+  const P = CFG.payments || {}; const card = P.card && P.card.number ? P.card : null;
+  const methods = [...(card ? ['card'] : []), ...((P.payme && P.payme.merchantId) || !card ? ['payme'] : []), ...((P.click && P.click.serviceId) || !card ? ['click'] : [])];
+  let sel = offers.find(o => o.id === offerId) || offers[offers.length - 1], promo = null, method = methods[0];
   const m = modal('<div data-co></div>', { label: t('buy.title') });
   const box = $('[data-co]', m.el);
   const total = () => Math.round(priceOf(sel) * (1 - (promo ? promo.pct / 100 : 0)) / 100) * 100;
@@ -671,18 +673,19 @@ export async function checkoutFlow(b, offerId) {
       <div class="stack">
         ${offers.map(o => `<label class="offer"><input type="radio" name="co-offer" value="${o.id}" ${o.id === sel.id ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${t('offer.' + o.id + 'S')}</span></div><span class="price" style="font-size:16px">${fmtPrice(priceOf(o))}</span></label>`).join('')}
         <div class="lbl">${t('buy.method')}</div>
-        <div class="stack" style="grid-template-columns:1fr 1fr">${['payme', 'click'].map(k => `<label class="offer" style="grid-template-columns:auto 1fr;margin:0"><input type="radio" name="co-m" value="${k}" ${k === method ? 'checked' : ''}><div><b>${k === 'payme' ? 'Payme' : 'Click'}</b><span>${t('buy.uzcard')}</span></div></label>`).join('')}</div>
+        <div class="stack" style="grid-template-columns:repeat(${Math.min(methods.length, 2)},1fr)">${methods.map(k => `<label class="offer" style="grid-template-columns:auto 1fr;margin:0"><input type="radio" name="co-m" value="${k}" ${k === method ? 'checked' : ''}><div><b>${methodName(k)}</b><span>${t(k === 'card' ? 'buy.cardS' : 'buy.uzcard')}</span></div></label>`).join('')}</div>
         <div class="input-group"><input data-promo placeholder="${t('buy.promo')}" value="${promo ? esc(promo.code) : ''}" autocapitalize="characters"><button class="btn btn-sm btn-ghost" style="margin:5px;border:0" data-ap>${t('buy.apply')}</button></div>
         ${promo ? `<div class="small" style="color:var(--free)">${t('buy.discount')}: −${promo.pct}%</div>` : ''}
         <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px"><span class="muted">${t('buy.total')}</span><span class="price" style="font-size:26px">${fmtPrice(total())} <small>${cur()}</small></span></div>
-        ${state.api.mode === 'demo' ? `<div class="note warn">${icon('info')}<span>${t('buy.test')}</span></div>` : ''}
-        <button class="btn btn-primary btn-lg" data-pay>${icon('card', 'ico-sm')} ${t('buy.pay', { p: fmtPrice(total()) })}</button>
+        ${state.api.mode === 'demo' ? `<div class="note warn">${icon('info')}<span>${t(method === 'card' ? 'buy.testCard' : 'buy.test')}</span></div>` : ''}
+        <button class="btn btn-primary btn-lg" data-pay>${icon('card', 'ico-sm')} ${method === 'card' ? t('buy.next') : t('buy.pay', { p: fmtPrice(total()) })}</button>
         <p class="small muted" style="text-align:center">${t('buy.terms')}</p>
       </div>`;
     $$('input[name=co-offer]', box).forEach(x => x.onchange = () => { sel = offers.find(o => o.id === x.value); paint(); });
-    $$('input[name=co-m]', box).forEach(x => x.onchange = () => { method = x.value; });
+    $$('input[name=co-m]', box).forEach(x => x.onchange = () => { method = x.value; paint(); });
     $('[data-ap]', box).onclick = async () => { const c = $('[data-promo]', box).value.trim(); if (!c) { promo = null; return paint(); } const p = await state.api.promo(c, b.id, sel.id); if (!p) { toast(t('buy.badPromo'), 'err'); promo = null; } else promo = p; paint(); };
     $('[data-pay]', box).onclick = async (e) => {
+      if (method === 'card') return paintCard();
       const btn = e.currentTarget; btn.disabled = true; btn.textContent = t('buy.paying');
       try {
         const r = await state.api.checkout({ bookId: b.id, offer: sel.id, method, promo: promo && promo.code, amount: total() });
@@ -691,8 +694,33 @@ export async function checkoutFlow(b, offerId) {
       } catch (err) { btn.disabled = false; toast(t('err.generic'), 'err'); paint(); }
     };
   };
+  // kartaga ötkazma: karta raqami, QR (skaner qilinsa raqam matn bölib çiqadi), «Ötkazdim» → admin tasdiqlaydi
+  const paintCard = () => {
+    const digits = card.number.replace(/\D/g, '');
+    box.innerHTML = `<button class="btn btn-ghost btn-sm" data-back>${icon('left', 'ico-sm')} ${t('auth.back')}</button>
+      <h2 style="margin-top:12px">${t('buy.cardT')}</h2><p class="lead">${t('buy.cardLead', { p: fmtPrice(total()), c: cur() })}</p>
+      <div class="stack">
+        <div class="paycard allow-copy"><div class="pc-num">${esc(card.number)}</div><div class="pc-row"><span>${esc(card.holder || '')}</span><b>${fmtPrice(total())} ${cur()}</b></div></div>
+        <div class="stack" style="grid-template-columns:1fr 1fr"><button class="btn btn-cyan" data-cp="${digits}">${icon('copy', 'ico-sm')} ${t('buy.copyNum')}</button><button class="btn btn-ghost" data-cp="${total()}">${icon('copy', 'ico-sm')} ${t('buy.copySum')}</button></div>
+        <div class="qr-box" style="margin:0 auto">${qr(digits, 168)}</div>
+        <p class="small muted" style="text-align:center">${t('buy.qrHint')}</p>
+        <ol class="small muted" style="margin:0;padding-left:18px;line-height:1.6"><li>${t('buy.s1')}</li><li>${t('buy.s2')}</li><li>${t('buy.s3')}</li></ol>
+        <input class="input" data-payer inputmode="numeric" maxlength="4" placeholder="${t('buy.payer')}">
+        <button class="btn btn-primary btn-lg" data-sent>${icon('checkc', 'ico-sm')} ${t('buy.sent')}</button>
+      </div>`;
+    $('[data-back]', box).onclick = paint;
+    $$('[data-cp]', box).forEach(x => x.onclick = async () => { try { await navigator.clipboard.writeText(x.dataset.cp); toast(t('buy.copied')); } catch { toast(x.dataset.cp, 'info'); } });
+    $('[data-sent]', box).onclick = async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      try {
+        await state.api.checkout({ bookId: b.id, offer: sel.id, method: 'card', promo: promo && promo.code, amount: total(), payer: $('[data-payer]', box).value.replace(/\D/g, '').slice(0, 4) });
+        m.close(); toast(t('buy.wait'), 'info'); location.hash = '#/kabinet/xaridlar'; route(true);
+      } catch (err) { btn.disabled = false; toast(t(err && err.message === 'dup' ? 'buy.dup' : 'err.generic'), 'err'); }
+    };
+  };
   paint();
 }
+export const methodName = (k) => (k === 'card' ? t('buy.card') : k === 'click' ? 'Click' : 'Payme');
 
 // ================= qidiruv
 function searchModal() {
@@ -761,7 +789,7 @@ function accLiked(box) {
 }
 function accOrders(box) {
   const os = state.api.orders();
-  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.purchases')}</h1>${os.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>${t('acc.receipt')}</th><th></th><th></th><th class="num">${t('buy.total')}</th><th></th></tr></thead><tbody>${os.map(o => { const b = book(o.bookId); return `<tr><td class="mono">${esc(o.id)}</td><td>${fmtDate(o.ts)}</td><td>${esc(b ? L(b.title) : o.bookId)}<div class="small muted">${t('offer.' + o.offer)}, ${o.method === 'click' ? 'Click' : 'Payme'}</div></td><td class="num">${fmtPrice(o.amount)} ${cur()}</td><td>${o.status === 'paid' ? `<span class="badge badge-free">${t('acc.paid')}</span>` : `<span class="badge badge-lock">${t('acc.pending')}</span>`}${o.test ? ' <span class="badge badge-acc">test</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card empty">${icon('receipt')}<h3>${t('acc.noPurchases')}</h3></div>`}`;
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.purchases')}</h1>${os.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>${t('acc.receipt')}</th><th></th><th></th><th class="num">${t('buy.total')}</th><th></th></tr></thead><tbody>${os.map(o => { const b = book(o.bookId); return `<tr><td class="mono">${esc(o.id)}</td><td>${fmtDate(o.ts)}</td><td>${esc(b ? L(b.title) : o.bookId)}<div class="small muted">${t('offer.' + o.offer)}, ${methodName(o.method)}</div></td><td class="num">${fmtPrice(o.amount)} ${cur()}</td><td>${o.status === 'paid' ? `<span class="badge badge-free">${t('acc.paid')}</span>` : o.status === 'rejected' ? `<span class="badge badge-lock">${t('acc.rejected')}</span>` : `<span class="badge badge-acc">${t(o.method === 'card' ? 'acc.review' : 'acc.pending')}</span>`}${o.test ? ' <span class="badge badge-acc">test</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card empty">${icon('receipt')}<h3>${t('acc.noPurchases')}</h3></div>`}`;
 }
 async function accSecurity(box, u) {
   const ses = await state.api.sessions();

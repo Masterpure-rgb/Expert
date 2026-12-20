@@ -21,7 +21,9 @@ window.EXPERT_PLATFORM = {
   },
   payments: {
     payme: { merchantId: "", test: true },
-    click: { serviceId: "", merchantId: "" }
+    click: { serviceId: "", merchantId: "" },
+    // kartaga ötkazma: foydalanuvçi şu kartaga pul ötkazadi, admin tölovni tekşirib tasdiqlaydi
+    card: { number: "5614 6887 0732 8638", holder: "Ibodullayev Sardor" }
   },
   contact: {
     telegram: ""          // masalan: "https://t.me/kafedra_bot" — «Muassasalar uçun» tugmasi şu yerga olib boradi
