@@ -1,6 +1,6 @@
 // ÖZ SERVER REJIMI (Contabo): hisoblar, tölov sörovlari, pullik matn va statistika serverda (backend/server.mjs).
 // Interfeys api-demo.js bilan bir xil. Seans — HttpOnly cookie; brauzerda hech qanday kalit saqlanmaydi.
-import { ls } from './core.js';
+import { ls, state } from './core.js';
 
 const now = () => Date.now();
 async function req(method, url, data) {
@@ -117,8 +117,22 @@ export function createServerApi(boot) {
       async savePromo(p) { await POST('api/admin/promo/save', { promo: p }); },
       async deletePromo(code) { await POST('api/admin/promo/delete', { code }); },
       async stats(days = 30) { return GET('api/admin/stats?days=' + days); },
+      async report(from, to) { return GET('api/admin/report?' + qs({ from, to })); },
+      async online() { return GET('api/admin/online'); },
+      async saveShares(shares) { return (await POST('api/admin/shares', { shares })).shares; },
     },
   };
+  // «hozir saytda» hisobi: sahifa oçiq va körinib turganda daqiqasiga bir marta belgi yuboriladi (qaysi kitob oçiqligi bilan)
+  const bookNow = () => {
+    const h = location.hash; let m = h.match(/^#\/k\/([\w-]+)/); if (m) return m[1];
+    m = h.match(/^#\/video\/([\w-]+)/); const v = m && ((state.catalog && state.catalog.videos) || []).find(x => x.id === m[1]); return v ? v.book : '';
+  };
+  let lastPing = 0, pingT = 0;
+  const ping = () => { if (document.visibilityState !== 'visible') return; lastPing = now(); POST('api/ping', { book: bookNow() }).catch(() => { }); };
+  setInterval(() => { if (now() - lastPing > 55e3) ping(); }, 15e3);
+  addEventListener('hashchange', () => { clearTimeout(pingT); pingT = setTimeout(ping, 1500); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && now() - lastPing > 30e3) ping(); });
+  setTimeout(ping, 800);
   return api;
 }
 // Sayt öz serverida turibdimi? (GitHub Pages'da bu manzil yöq — unda sinov rejimi işlaydi.)

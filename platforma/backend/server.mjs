@@ -308,9 +308,10 @@ R['GET /api/counts'] = (req, res, u, b, sp) => {
 };
 R['POST /api/track'] = (req, res, u, b) => {
   if (!['view', 'share', 'complete'].includes(b.type) || !/^[a-z]{2,10}$/.test(b.kind || '') || !/^[\w/.:-]{1,80}$/.test(String(b.id || ''))) throw bad(400, 'ev');
-  const who = u ? u.uid : 'ip:' + sha(ipOf(req) + today()).slice(0, 16);
+  if (isAdminUser(u)) return json(res, { ok: true }); // adminning öz faolligi statistikaga kirmaydi
+  const who = u ? u.uid : visitorOf(req);
   // bir kişi bir narsani soatiga bir marta «körgan» hisoblanadi — hisoblagiçni sunʼiy oşirib bölmaydi
-  if (!limited(`tr|${who}|${b.type}|${b.kind}|${b.id}`, 1, 3600) && !limited('tr-ip|' + ipOf(req), 600, 3600)) run('INSERT INTO events(ts,type,kind,id,uid) VALUES(?,?,?,?,?)', now(), b.type, b.kind, String(b.id), u ? u.uid : 'anon');
+  if (!limited(`tr|${who}|${b.type}|${b.kind}|${b.id}`, 1, 3600) && !limited('tr-ip|' + ipOf(req), 600, 3600)) run('INSERT INTO events(ts,type,kind,id,uid) VALUES(?,?,?,?,?)', now(), b.type, b.kind, String(b.id), who);
   json(res, { ok: true });
 };
 const SEC = new Set(['copy', 'menu', 'print', 'save', 'devtools', 'screenshot', 'pip']);
@@ -388,6 +389,82 @@ R['GET /api/admin/stats'] = (req, res, u, b, sp) => {
   const top = all('SELECT kind || \':\' || id k, COUNT(*) n FROM events WHERE ts>=? AND type=\'view\' GROUP BY k ORDER BY n DESC LIMIT 10', since).map(r => [r.k, r.n]);
   const one = (sql) => get(sql).n || 0;
   json(res, { daily, top, totals: { users: one('SELECT COUNT(*) n FROM users'), views: one('SELECT COUNT(*) n FROM events WHERE type=\'view\''), likes: one('SELECT COUNT(*) n FROM likes'), shares: one('SELECT COUNT(*) n FROM events WHERE type=\'share\''), revenue: one('SELECT COALESCE(SUM(amount),0) n FROM orders WHERE status=\'paid\''), orders: one('SELECT COUNT(*) n FROM orders') } });
+};
+
+// ---------------------------------------------------------------- statistika: onlayn, tashrif, kitoblar va sotuvlar
+// Kunlar Toşkent vaqti böyiça. Kirmagan mehmon IP + brauzer + kun xeşi bilan ajratiladi (IP özi saqlanmaydi, ertasi kuni xeş boşqa).
+const TZ = (Number(E.TZ_OFFSET_MIN) || 300) * 60e3;
+const dayOf = (t = now()) => new Date(t + TZ).toISOString().slice(0, 10);
+const dayStart = (d) => Date.parse(d + 'T00:00:00Z') - TZ;
+const visitorOf = (req) => 'v:' + sha('v|' + PEPPER + '|' + ipOf(req) + '|' + String(req.headers['user-agent'] || '').slice(0, 200) + '|' + dayOf()).slice(0, 16);
+const ONLINE = new Map(), SEEN = new Map(), PINGS = new Map();
+const ONLINE_MS = 130e3;
+R['POST /api/ping'] = (req, res, u, b) => {
+  const t = now(), ip = ipOf(req); let r = PINGS.get(ip);
+  if (!r || r.exp < t) { r = { n: 0, exp: t + 60e3 }; PINGS.set(ip, r); }
+  if (++r.n > 30 || isAdminUser(u)) return json(res, { ok: true });
+  const who = u ? u.uid : visitorOf(req);
+  const book = typeof b.book === 'string' && catalog().books.some(x => x.id === b.book) ? b.book : '';
+  if (ONLINE.size < 20000 || ONLINE.has(who)) ONLINE.set(who, { t, book, user: !!u });
+  const k = who + '|' + dayOf(t);
+  if (!SEEN.has(k) && SEEN.size < 200000) {
+    SEEN.set(k, 1);
+    if (!get('SELECT 1 x FROM events WHERE ts>=? AND type=\'visit\' AND uid=?', dayStart(dayOf(t)), who)) run('INSERT INTO events(ts,type,kind,id,uid) VALUES(?,?,?,?,?)', t, 'visit', u ? 'user' : 'guest', book, who);
+  }
+  json(res, { ok: true });
+};
+setInterval(() => { const t = now(), d = '|' + dayOf(t); for (const [k, v] of ONLINE) if (t - v.t > ONLINE_MS) ONLINE.delete(k); for (const [k, v] of PINGS) if (v.exp < t) PINGS.delete(k); for (const k of SEEN.keys()) if (!k.endsWith(d)) SEEN.delete(k); }, 60e3).unref();
+function onlineNow() {
+  const t = now(), o = { total: 0, users: 0, guests: 0, books: {} };
+  for (const v of ONLINE.values()) { if (t - v.t > ONLINE_MS) continue; o.total++; v.user ? o.users++ : o.guests++; if (v.book) o.books[v.book] = (o.books[v.book] || 0) + 1; }
+  return o;
+}
+R['GET /api/admin/online'] = (req, res, u) => { needAdmin(u); json(res, onlineNow()); };
+R['POST /api/admin/shares'] = (req, res, u, b) => {
+  needAdmin(u); const ids = new Set(catalog().books.map(x => x.id)); const out = {};
+  for (const [k, v] of Object.entries(b.shares || {})) { const n = Math.round(Number(v) * 10) / 10; if (ids.has(k) && n >= 0 && n <= 100) out[k] = n; }
+  kvSet('shares', out); json(res, { ok: true, shares: out });
+};
+R['GET /api/admin/report'] = (req, res, u, b, sp) => {
+  needAdmin(u);
+  const D = /^\d{4}-\d{2}-\d{2}$/, f = sp.get('from') || '', g = sp.get('to') || '';
+  const to = D.test(g) ? g : dayOf(), from = D.test(f) ? f : dayOf(now() - 29 * 86400e3);
+  let t0 = dayStart(from); const t1 = dayStart(to) + 86400e3;
+  if (!(t1 > t0)) throw bad(400, 'range');
+  if (t1 - t0 > 400 * 86400e3) t0 = t1 - 400 * 86400e3;
+  const cat = catalog(), ids = cat.books.map(x => x.id), vbook = Object.fromEntries((cat.videos || []).map(v => [v.id, v.book]));
+  const bookOf = (kind, id) => kind === 'book' ? id : kind === 'video' ? vbook[id] : String(id).split('/')[0];
+  const days = {}; for (let t = t0; t < t1; t += 86400e3) days[dayOf(t)] = { v: new Set(), u: new Set(), visitors: 0, users: 0, newUsers: 0, sales: 0, revenue: 0 };
+  const per = {}; for (const id of ids) per[id] = { readers: new Set(), readerUsers: new Set(), book: 0, units: 0, completes: 0, videos: 0, labs: 0, tests: 0, audio: 0, sales: 0, revenue: 0, free: 0, grants: 0, offers: {}, owners: 0, ownersFull: 0 };
+  const active = new Set(), unitTop = {};
+  for (const e of all('SELECT ts, type, kind, id, uid FROM events WHERE ts>=? AND ts<? AND type IN (\'visit\',\'view\',\'complete\')', t0, t1)) {
+    const d = days[dayOf(e.ts)]; const user = e.uid && !e.uid.startsWith('v:') && !e.uid.startsWith('ip:') && e.uid !== 'anon';
+    if (d && e.uid && e.uid !== 'anon') { d.v.add(e.uid); if (user) d.u.add(e.uid); }
+    if (user) active.add(e.uid);
+    if (e.type === 'visit') continue;
+    const p = per[bookOf(e.kind, e.id)]; if (!p) continue;
+    if (e.uid && e.uid !== 'anon') { p.readers.add(e.uid); if (user) p.readerUsers.add(e.uid); }
+    if (e.type === 'complete') { if (e.kind === 'unit') p.completes++; continue; }
+    if (e.kind === 'book') p.book++; else if (e.kind === 'unit') { p.units++; unitTop[e.id] = (unitTop[e.id] || 0) + 1; } else if (e.kind === 'video') p.videos++; else if (e.kind === 'lab') p.labs++; else if (e.kind === 'test') p.tests++; else if (e.kind === 'audio') p.audio++;
+  }
+  const sales = all('SELECT * FROM orders WHERE status=\'paid\' AND COALESCE(done, ts)>=? AND COALESCE(done, ts)<? ORDER BY COALESCE(done, ts) DESC LIMIT 5000', t0, t1).map(o => ({ ...orderOut(o), done: o.done || o.ts }));
+  for (const o of sales) {
+    const p = per[o.bookId], d = days[dayOf(o.done)]; if (!p) continue;
+    if (o.amount > 0) { p.sales++; p.revenue += o.amount; const x = (p.offers[o.offer] = p.offers[o.offer] || { n: 0, sum: 0 }); x.n++; x.sum += o.amount; if (d) { d.sales++; d.revenue += o.amount; } } else p.free++;
+  }
+  for (const e of all('SELECT book, COUNT(*) n FROM ent WHERE ord IS NULL AND ts>=? AND ts<? GROUP BY book', t0, t1)) if (per[e.book]) per[e.book].grants = e.n;
+  for (const e of all('SELECT book, offer, COUNT(*) n FROM ent GROUP BY book, offer')) if (per[e.book]) { per[e.book].owners += e.n; if (e.offer === 'full' || e.offer === 'inst') per[e.book].ownersFull += e.n; }
+  for (const x of all('SELECT created FROM users WHERE created>=? AND created<?', t0, t1)) { const d = days[dayOf(x.created)]; if (d) d.newUsers++; }
+  const months = {};
+  for (const o of all('SELECT book, amount, COALESCE(done, ts) t FROM orders WHERE status=\'paid\' AND amount>0')) { const m = dayOf(o.t).slice(0, 7), mm = (months[m] = months[m] || {}), x = (mm[o.book] = mm[o.book] || { n: 0, sum: 0 }); x.n++; x.sum += o.amount; }
+  let visits = 0, newUsers = 0;
+  const daily = Object.fromEntries(Object.entries(days).map(([k, d]) => { visits += d.v.size; newUsers += d.newUsers; return [k, { visitors: d.v.size, users: d.u.size, newUsers: d.newUsers, sales: d.sales, revenue: d.revenue }]; }));
+  const books = Object.fromEntries(Object.entries(per).map(([k, p]) => [k, { ...p, readers: p.readers.size, readerUsers: p.readerUsers.size }]));
+  json(res, {
+    from: dayOf(t0), to, online: onlineNow(), daily, books, months, sales, shares: kvGet('shares', {}),
+    units: Object.entries(unitTop).sort((a, b) => b[1] - a[1]).slice(0, 40),
+    totals: { visits, active: active.size, newUsers, users: get('SELECT COUNT(*) n FROM users').n, pending: get('SELECT COUNT(*) n FROM orders WHERE status=\'pending\'').n, sales: Object.values(per).reduce((s, p) => s + p.sales, 0), revenue: Object.values(per).reduce((s, p) => s + p.revenue, 0) },
+  });
 };
 
 // pullik boblarning rasmlari: ommaviy papkada bölsa — hammaga, yopiq papkadagisi — faqat kitobi borlarga

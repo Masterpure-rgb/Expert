@@ -1,6 +1,6 @@
 // SINOV REJIMI: barça maʼlumot şu brauzerda (localStorage). Haqiqiy server (Firebase) bilan bir xil interfeys.
 // Maqsad — interfeys va jarayonlarni körsatiş. Bu rejimda pul yeçilmaydi, kodlar ekranda körsatiladi.
-import { ls, CFG } from './core.js';
+import { ls, CFG, state } from './core.js';
 
 const now = () => Date.now();
 const rid = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
@@ -228,6 +228,28 @@ export function createDemoApi() {
           totals: { users: Object.keys(users()).length, views: ev.filter(e => e.type === 'view').length, likes: Object.values(ls.get('likes', {})).reduce((s, m) => s + Object.keys(m).length, 0), shares: ev.filter(e => e.type === 'share').length, revenue: orders.filter(o => o.status === 'paid').reduce((s, o) => s + (o.amount || 0), 0), orders: orders.length },
         };
       },
+      // sinov rejimi: şu brauzerdagi maʼlumotlardan server bilan bir xil şakldagi hisobot
+      report(from, to) {
+        const TZ = 5 * 3600e3, dayOf = (t) => new Date(t + TZ).toISOString().slice(0, 10), t0 = Date.parse(from + 'T00:00:00Z') - TZ, t1 = Date.parse(to + 'T00:00:00Z') - TZ + 864e5;
+        const cat = state.catalog || { books: [], videos: [] }, vb = Object.fromEntries(cat.videos.map(v => [v.id, v.book]));
+        const days = {}; for (let t = t0; t < t1; t += 864e5) days[dayOf(t)] = { visitors: 0, users: 0, newUsers: 0, sales: 0, revenue: 0 };
+        const books = {}; for (const b of cat.books) books[b.id] = { readers: 0, readerUsers: 0, book: 0, units: 0, completes: 0, videos: 0, labs: 0, tests: 0, audio: 0, sales: 0, revenue: 0, free: 0, grants: 0, offers: {}, owners: 0, ownersFull: 0 };
+        const rd = {}, unitTop = {};
+        for (const e of ls.get('events', [])) {
+          if (e.ts < t0 || e.ts >= t1 || e.type !== 'view') continue; const bid = e.kind === 'book' ? e.id : e.kind === 'video' ? vb[e.id] : String(e.id).split('/')[0]; const p = books[bid]; if (!p) continue;
+          (rd[bid] = rd[bid] || new Set()).add(e.uid || 'me'); if (e.kind === 'unit') { p.units++; unitTop[e.id] = (unitTop[e.id] || 0) + 1; } else if (e.kind === 'video') p.videos++; else if (e.kind === 'book') p.book++; else if (e.kind === 'lab') p.labs++; else if (e.kind === 'test') p.tests++; else if (e.kind === 'audio') p.audio++;
+          const d = days[dayOf(e.ts)]; if (d) d.visitors = 1;
+        }
+        for (const [k, v] of Object.entries(rd)) books[k].readers = v.size;
+        const sales = ls.get('orders', []).filter(o => o.status === 'paid').map(o => ({ ...o, done: o.confirmedAt || o.ts })).filter(o => o.done >= t0 && o.done < t1).sort((a, b) => b.done - a.done);
+        for (const o of sales) { const p = books[o.bookId]; if (!p) continue; if (o.amount > 0) { p.sales++; p.revenue += o.amount; const x = (p.offers[o.offer] = p.offers[o.offer] || { n: 0, sum: 0 }); x.n++; x.sum += o.amount; const d = days[dayOf(o.done)]; if (d) { d.sales++; d.revenue += o.amount; } } else p.free++; }
+        for (const m of Object.values(ls.get('ent', {}))) for (const [bid, e] of Object.entries(m)) if (books[bid]) { books[bid].owners++; if (e.offer === 'full') books[bid].ownersFull++; }
+        const months = {}; for (const o of ls.get('orders', [])) if (o.status === 'paid' && o.amount > 0) { const m = dayOf(o.confirmedAt || o.ts).slice(0, 7), mm = (months[m] = months[m] || {}), x = (mm[o.bookId] = mm[o.bookId] || { n: 0, sum: 0 }); x.n++; x.sum += o.amount; }
+        const P = Object.values(books);
+        return { from, to, online: { total: 1, users: me() ? 1 : 0, guests: me() ? 0 : 1, books: {} }, daily: days, books, months, sales, shares: ls.get('shares', {}), units: Object.entries(unitTop).sort((a, b) => b[1] - a[1]).slice(0, 40), totals: { visits: Object.values(days).reduce((s, d) => s + d.visitors, 0), active: me() ? 1 : 0, newUsers: 0, users: Object.keys(users()).length, pending: ls.get('orders', []).filter(o => o.status === 'pending').length, sales: P.reduce((s, p) => s + p.sales, 0), revenue: P.reduce((s, p) => s + p.revenue, 0) } };
+      },
+      online() { return { total: 1, users: me() ? 1 : 0, guests: me() ? 0 : 1, books: {} }; },
+      async saveShares(sh) { ls.set('shares', sh); return sh; },
       async reset() { for (const k of Object.keys(localStorage)) if (k.startsWith('xp.')) localStorage.removeItem(k); },
     },
   };

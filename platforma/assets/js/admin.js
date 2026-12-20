@@ -3,7 +3,7 @@ import { fpDecode } from './protect.js';
 import { state, t, L, LANGS, esc, icon, fmtNum, fmtPrice, cur, fmtDate, fmtAgo, fmtDur, $, $$, toast, modal, confirmBox, go } from './core.js';
 
 const AD = {
-  uz: { card: 'Kartaga ötkazma', payer: 'Tölovçi kartasi', confirm: 'Tasdiqlaş', reject: 'Rad etiş', waiting: 'Tasdiq kutmoqda', confirmQ: 'Pul kartangizga tuşganini bank ilovasida tekşirdingizmi? Tasdiqlasangiz, kitob foydalanuvçiga oçiladi.', rejectQ: 'Sörov rad etilsinmi? Kitob oçilmaydi.', confirmed: 'Tasdiqlandi, kitob oçildi', sec: 'Xavfsizlik', secS: 'Nusxalaş, çop etiş, ekran surati va boşqa urinişlar jurnali. Har bir foydalanuvçi uçun daqiqasiga bitta yozuv saqlanadi.', secType: 'Voqea', secWhere: 'Sahifa', secNone: 'Urinişlar qayd etilmagan', traceT: 'Sizgan matn kimniki?', traceS: 'Internetda tarqalgan matn parçasini şu yerga qöying. Matn içidagi körinmas iz foydalanuvçini körsatadi. Skrinşotlarda esa rasm ustidagi şaxsiy belgi (telefon yoki poçta va ID) körinib turadi.', traceBtn: 'Tekşiriş', traceNo: 'Bu matnda iz topilmadi. Matn qayta terilgan yoki bepul mavzudan olingan böliși mumkin.', traceCode: 'Topilgan iz', traceWho: 'Foydalanuvçi', traceUnknown: 'bu iz egasi topilmadi', ev_copy: 'Nusxalaş', ev_menu: 'Kontekst menyu', ev_print: 'Çop etiş', ev_save: 'Sahifani saqlaş', ev_devtools: 'Işlab çiquvçi asboblari', ev_screenshot: 'Ekran surati', ev_pip: 'Rasm içida rasm', ev_ratelimit: 'Ommaviy yuklab oliş', name: 'Nomi', title: 'Boşqaruv paneli', dash: 'Umumiy', books: 'Kitoblar', videos: 'Videolar', users: 'Foydalanuvçilar', orders: 'Tölovlar', promos: 'Promokodlar', settings: 'Sozlamalar',
+  uz: { card: 'Kartaga ötkazma', payer: 'Tölovçi kartasi', confirm: 'Tasdiqlaş', reject: 'Rad etiş', waiting: 'Tasdiq kutmoqda', confirmQ: 'Pul kartangizga tuşganini bank ilovasida tekşirdingizmi? Tasdiqlasangiz, kitob foydalanuvçiga oçiladi.', rejectQ: 'Sörov rad etilsinmi? Kitob oçilmaydi.', confirmed: 'Tasdiqlandi, kitob oçildi', sec: 'Xavfsizlik', secS: 'Nusxalaş, çop etiş, ekran surati va boşqa urinişlar jurnali. Har bir foydalanuvçi uçun daqiqasiga bitta yozuv saqlanadi.', secType: 'Voqea', secWhere: 'Sahifa', secNone: 'Urinişlar qayd etilmagan', traceT: 'Sizgan matn kimniki?', traceS: 'Internetda tarqalgan matn parçasini şu yerga qöying. Matn içidagi körinmas iz foydalanuvçini körsatadi. Skrinşotlarda esa rasm ustidagi şaxsiy belgi (telefon yoki poçta va ID) körinib turadi.', traceBtn: 'Tekşiriş', traceNo: 'Bu matnda iz topilmadi. Matn qayta terilgan yoki bepul mavzudan olingan böliși mumkin.', traceCode: 'Topilgan iz', traceWho: 'Foydalanuvçi', traceUnknown: 'bu iz egasi topilmadi', ev_copy: 'Nusxalaş', ev_menu: 'Kontekst menyu', ev_print: 'Çop etiş', ev_save: 'Sahifani saqlaş', ev_devtools: 'Işlab çiquvçi asboblari', ev_screenshot: 'Ekran surati', ev_pip: 'Rasm içida rasm', ev_ratelimit: 'Ommaviy yuklab oliş', name: 'Nomi', title: 'Boşqaruv paneli', dash: 'Statistika', books: 'Kitoblar', videos: 'Videolar', users: 'Foydalanuvçilar', orders: 'Tölovlar', promos: 'Promokodlar', settings: 'Sozlamalar',
     users_: 'foydalanuvçi', views: 'köriş', likes: 'yoqtiriş', shares: 'ulaşiş', revenue: 'tuşum', orders_: 'buyurtma', daily: 'Kunlik körişlar, oxirgi 30 kun', top: 'Eng köp körilgan materiallar',
     demoStats: 'Sinov rejimida statistika faqat şu brauzerdagi faollikdan hisoblanadi. Server ulangaç barça foydalanuvçilar böyiça yiğiladi.',
     addBook: 'Yangi kitob', addUnit: 'Yangi mavzu', addVideo: 'Yangi video', units: 'Mavzular', free: 'Bepul', price: 'Narx', kind: 'Turi', authors: 'Mualliflar (vergul bilan)', about: 'Qisqa tavsif', cover: 'Muqova rasmi (URL)', accent: 'Rang',
@@ -11,7 +11,7 @@ const AD = {
     code: 'Kod', pct: 'Çegirma, %', limit: 'Limit (0 — çeksiz)', until: 'Amal qiliş muddati', anyBook: 'Hamma kitoblar', used: 'işlatilgan', none: 'Hozirça böş', src: 'Video fayl (URL)', poster: 'Muqova kadri (URL)', lesson: 'Dars', part: 'Qism', unit: 'Mavzu', duration: 'Davomiyligi, s',
     mode: 'Işlaş rejimi', modeDemo: 'Sinov rejimi (localStorage)', modeFb: 'Server', reset: 'Sinov maʼlumotlarini tozalaş', resetQ: 'Şu brauzerdagi barça sinov maʼlumotlari öçiriladi. Davom etasizmi?', setupT: 'Serverni ulaş', setupS: 'Haqiqiy hisoblar, Payme/Click tölovlari, himoyalangan videolar va umumiy statistika uçun Firebase loyihasini ulang. Qadamlar ombordagi platforma/server/README.md faylida.',
     contentNote: 'Pullik mavzular matni serverda (Firestore) saqlanadi va faqat kirişi bor foydalanuvçiga beriladi. Sinov rejimida bu yerga kiritilgan matn faqat şu brauzerda saqlanadi.', deleteQ: 'Öçirilsinmi?', newId: 'Identifikator (lotin harflari, masalan: vr-asoslari)' },
-  ru: { card: 'Перевод на карту', payer: 'Карта плательщика', confirm: 'Подтвердить', reject: 'Отклонить', waiting: 'Ждут подтверждения', confirmQ: 'Вы проверили в банковском приложении, что деньги поступили на карту? После подтверждения книга откроется пользователю.', rejectQ: 'Отклонить заявку? Книга не откроется.', confirmed: 'Подтверждено, книга открыта', sec: 'Безопасность', secS: 'Журнал попыток копирования, печати, снимков экрана и других действий. По каждому пользователю сохраняется одна запись в минуту.', secType: 'Событие', secWhere: 'Страница', secNone: 'Попыток не зафиксировано', traceT: 'Чей текст утёк?', traceS: 'Вставьте сюда фрагмент текста, появившийся в интернете. Невидимая метка внутри текста укажет пользователя. На скриншотах виден личный знак поверх изображения (телефон или почта и ID).', traceBtn: 'Проверить', traceNo: 'Метка в тексте не найдена. Возможно, текст перепечатан или взят из бесплатной темы.', traceCode: 'Найденная метка', traceWho: 'Пользователь', traceUnknown: 'владелец метки не найден', ev_copy: 'Копирование', ev_menu: 'Контекстное меню', ev_print: 'Печать', ev_save: 'Сохранение страницы', ev_devtools: 'Инструменты разработчика', ev_screenshot: 'Снимок экрана', ev_pip: 'Картинка в картинке', ev_ratelimit: 'Массовая выгрузка', name: 'Название', title: 'Панель управления', dash: 'Обзор', books: 'Книги', videos: 'Видео', users: 'Пользователи', orders: 'Платежи', promos: 'Промокоды', settings: 'Настройки',
+  ru: { card: 'Перевод на карту', payer: 'Карта плательщика', confirm: 'Подтвердить', reject: 'Отклонить', waiting: 'Ждут подтверждения', confirmQ: 'Вы проверили в банковском приложении, что деньги поступили на карту? После подтверждения книга откроется пользователю.', rejectQ: 'Отклонить заявку? Книга не откроется.', confirmed: 'Подтверждено, книга открыта', sec: 'Безопасность', secS: 'Журнал попыток копирования, печати, снимков экрана и других действий. По каждому пользователю сохраняется одна запись в минуту.', secType: 'Событие', secWhere: 'Страница', secNone: 'Попыток не зафиксировано', traceT: 'Чей текст утёк?', traceS: 'Вставьте сюда фрагмент текста, появившийся в интернете. Невидимая метка внутри текста укажет пользователя. На скриншотах виден личный знак поверх изображения (телефон или почта и ID).', traceBtn: 'Проверить', traceNo: 'Метка в тексте не найдена. Возможно, текст перепечатан или взят из бесплатной темы.', traceCode: 'Найденная метка', traceWho: 'Пользователь', traceUnknown: 'владелец метки не найден', ev_copy: 'Копирование', ev_menu: 'Контекстное меню', ev_print: 'Печать', ev_save: 'Сохранение страницы', ev_devtools: 'Инструменты разработчика', ev_screenshot: 'Снимок экрана', ev_pip: 'Картинка в картинке', ev_ratelimit: 'Массовая выгрузка', name: 'Название', title: 'Панель управления', dash: 'Статистика', books: 'Книги', videos: 'Видео', users: 'Пользователи', orders: 'Платежи', promos: 'Промокоды', settings: 'Настройки',
     users_: 'пользователей', views: 'просмотров', likes: 'лайков', shares: 'репостов', revenue: 'выручка', orders_: 'заказов', daily: 'Просмотры по дням, последние 30 дней', top: 'Самые просматриваемые материалы',
     demoStats: 'В тестовом режиме статистика считается только по активности в этом браузере. После подключения сервера она собирается по всем пользователям.',
     addBook: 'Новая книга', addUnit: 'Новая тема', addVideo: 'Новое видео', units: 'Темы', free: 'Бесплатно', price: 'Цена', kind: 'Тип', authors: 'Авторы (через запятую)', about: 'Краткое описание', cover: 'Обложка (URL)', accent: 'Цвет',
@@ -19,7 +19,7 @@ const AD = {
     code: 'Код', pct: 'Скидка, %', limit: 'Лимит (0 — без ограничений)', until: 'Действует до', anyBook: 'Все книги', used: 'использовано', none: 'Пока пусто', src: 'Видеофайл (URL)', poster: 'Обложка (URL)', lesson: 'Урок', part: 'Часть', unit: 'Тема', duration: 'Длительность, с',
     mode: 'Режим работы', modeDemo: 'Тестовый режим (localStorage)', modeFb: 'Сервер', reset: 'Очистить тестовые данные', resetQ: 'Все тестовые данные в этом браузере будут удалены. Продолжить?', setupT: 'Подключить сервер', setupS: 'Для настоящих аккаунтов, оплаты Payme/Click, защищённых видео и общей статистики подключите проект Firebase. Шаги — в файле platforma/server/README.md.',
     contentNote: 'Текст платных тем хранится на сервере (Firestore) и выдаётся только пользователям с доступом. В тестовом режиме текст сохраняется только в этом браузере.', deleteQ: 'Удалить?', newId: 'Идентификатор (латиница, например: vr-osnovy)' },
-  en: { card: 'Card transfer', payer: 'Payer card', confirm: 'Confirm', reject: 'Reject', waiting: 'Awaiting confirmation', confirmQ: 'Have you checked in your banking app that the money arrived? Confirming opens the book for the user.', rejectQ: 'Reject this request? The book stays locked.', confirmed: 'Confirmed, book unlocked', sec: 'Security', secS: 'Log of copy, print, screenshot and similar attempts. One entry per minute is kept for each user.', secType: 'Event', secWhere: 'Page', secNone: 'No attempts recorded', traceT: 'Whose copy leaked?', traceS: 'Paste a piece of text found online. The invisible mark inside it points to the user. Screenshots show the personal mark over the image (phone or email and ID).', traceBtn: 'Check', traceNo: 'No mark found. The text may have been retyped or taken from a free topic.', traceCode: 'Mark found', traceWho: 'User', traceUnknown: 'no owner found for this mark', ev_copy: 'Copy', ev_menu: 'Context menu', ev_print: 'Print', ev_save: 'Save page', ev_devtools: 'Developer tools', ev_screenshot: 'Screenshot', ev_pip: 'Picture-in-picture', ev_ratelimit: 'Bulk download', name: 'Title', title: 'Admin panel', dash: 'Overview', books: 'Books', videos: 'Videos', users: 'Users', orders: 'Payments', promos: 'Promo codes', settings: 'Settings',
+  en: { card: 'Card transfer', payer: 'Payer card', confirm: 'Confirm', reject: 'Reject', waiting: 'Awaiting confirmation', confirmQ: 'Have you checked in your banking app that the money arrived? Confirming opens the book for the user.', rejectQ: 'Reject this request? The book stays locked.', confirmed: 'Confirmed, book unlocked', sec: 'Security', secS: 'Log of copy, print, screenshot and similar attempts. One entry per minute is kept for each user.', secType: 'Event', secWhere: 'Page', secNone: 'No attempts recorded', traceT: 'Whose copy leaked?', traceS: 'Paste a piece of text found online. The invisible mark inside it points to the user. Screenshots show the personal mark over the image (phone or email and ID).', traceBtn: 'Check', traceNo: 'No mark found. The text may have been retyped or taken from a free topic.', traceCode: 'Mark found', traceWho: 'User', traceUnknown: 'no owner found for this mark', ev_copy: 'Copy', ev_menu: 'Context menu', ev_print: 'Print', ev_save: 'Save page', ev_devtools: 'Developer tools', ev_screenshot: 'Screenshot', ev_pip: 'Picture-in-picture', ev_ratelimit: 'Bulk download', name: 'Title', title: 'Admin panel', dash: 'Statistics', books: 'Books', videos: 'Videos', users: 'Users', orders: 'Payments', promos: 'Promo codes', settings: 'Settings',
     users_: 'users', views: 'views', likes: 'likes', shares: 'shares', revenue: 'revenue', orders_: 'orders', daily: 'Daily views, last 30 days', top: 'Most viewed materials',
     demoStats: 'In test mode, statistics are counted from activity in this browser only. Once the server is connected they cover all users.',
     addBook: 'New book', addUnit: 'New topic', addVideo: 'New video', units: 'Topics', free: 'Free', price: 'Price', kind: 'Type', authors: 'Authors (comma-separated)', about: 'Short description', cover: 'Cover image (URL)', accent: 'Colour',
@@ -44,42 +44,199 @@ export function renderAdmin(view, sub, helpers) {
   ({ '': dash, kitoblar: books, videolar: videos, foydalanuvchilar: users, tolovlar: orders, promokodlar: promos, xavfsizlik: security, sozlamalar: settings }[sub] || dash)(box);
 }
 
-// ---------- umumiy
-async function dash(box) {
-  const s = await state.api.admin.stats(30);
-  const days = Object.entries(s.daily);
-  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${A('dash')}</h1>
-    ${state.api.mode === 'demo' ? `<div class="note warn" style="margin-bottom:16px">${icon('info')}<span>${A('demoStats')}</span></div>` : ''}
-    <div class="kpis">
-      <div class="card kpi">${icon('users')}<b>${fmtNum(s.totals.users)}</b><span>${A('users_')}</span></div>
-      <div class="card kpi">${icon('eye')}<b>${fmtNum(s.totals.views)}</b><span>${A('views')}</span></div>
-      <div class="card kpi">${icon('heart')}<b>${fmtNum(s.totals.likes)}</b><span>${A('likes')}</span></div>
-      <div class="card kpi">${icon('card')}<b>${fmtPrice(s.totals.revenue)}</b><span>${A('revenue')}, ${cur()} (${fmtNum(s.totals.orders)} ${A('orders_')})</span></div>
-    </div>
-    <div class="card card-pad" style="margin-top:16px"><h3 style="font-size:16px;margin-bottom:12px">${A('daily')}</h3>${lineChart(days.map(([d, v]) => [d, v.views]))}</div>
-    <div class="card card-pad" style="margin-top:16px"><h3 style="font-size:16px;margin-bottom:12px">${A('top')}</h3>${s.top.length ? `<div class="bars">${(() => { const mx = Math.max(...s.top.map(x => x[1])); return s.top.map(([k, v]) => `<div class="br"><span>${esc(labelFor(k))}</span><span><i style="width:${Math.max(2, v / mx * 100)}%"></i></span><span class="v">${fmtNum(v)}</span></div>`).join(''); })()}</div>` : `<p class="muted">${A('none')}</p>`}</div>`;
+// ---------- statistika: onlayn, taşriflar, kitoblar böyiça foydalaniş va sotuvlar (hammualliflar hisobi uçun)
+const ST = {
+  uz: {
+    title: 'Statistika', live: 'Hozir saytda', liveS: (o) => `${o.users} ta kirgan, ${o.guests} ta mehmon`,
+    p_today: 'Bugun', p_d7: '7 kun', p_d30: '30 kun', p_month: 'Şu oy', p_prev: 'Ötgan oy', p_year: 'Şu yil', p_all: 'Hammasi', from: 'Boşlaniş sanasi', to: 'Tugaş sanasi',
+    k_visits: 'Taşriflar', k_visitsS: 'har kuni noyob kişilar yiğindisi', k_active: 'Faol foydalanuvçilar', k_activeS: (n, all) => `yangi: ${n} · jami röyxatda: ${all}`, k_rev: 'Tuşum', salesN: 'ta sotuv',
+    chart: 'Kunlik taşrifçilar', all_: 'hammasi', users_: 'kirganlar', oneDay: (a, b) => `Bu kun ${a} kişi kirdi, ulardan ${b} tasi hisobi bilan.`,
+    books: 'Kitoblar böyiça', booksS: 'Qatorni bosing: şu kitobning har bir sotuvi, tariflar va eng köp öqilgan mavzular oçiladi. Uluş foizini yozsangiz, hammualliflarga tegişli summa hisoblanadi.',
+    c_book: 'Kitob', c_now: 'Hozir', c_readers: 'Öquvçilar', c_units: 'Mavzular oçildi', c_videos: 'Video', c_sold: 'Sotildi', c_rev: 'Tuşum', c_share: 'Hammualliflar uluşi', c_owners: 'Kitob egalari',
+    done_: 'oxirigaça', inUsers: 'kirgan', free_: 'bepul', grants: 'Admin bepul bergan', promo100: '100 % promokod bilan', offers: 'Tariflar', topUnits: 'Eng köp oçilgan mavzular', noSales: 'Bu davrda sotuv yöq',
+    salesList: 'Sotuvlar', s_date: 'Tasdiqlangan', s_req: 'Sörov yuborilgan', s_id: 'Buyurtma', s_buyer: 'Xaridor', s_offer: 'Tarif', s_promo: 'Promokod', s_payer: 'Karta (oxirgi 4 raqam)', s_sum: 'Summa',
+    csv: 'Yuklab oliş (CSV)', months: 'Oylar böyiça sotuvlar', monthsS: 'Hammualliflarga uluş ajratiş uçun: har oyda qaysi kitob neça marta sotilgan va qança pul tuşgan.', month: 'Oy', noSalesAll: 'Hali birorta sotuv tasdiqlanmagan.',
+    total: 'Jami', pcs: 'ta', shareShort: 'uluş', shareSaved: 'Uluş foizi saqlandi', how: 'Qanday hisoblanadi', nodata: 'Bu davrda maʼlumot yöq', err: 'Statistikani yuklab bölmadi. Sahifani yangilang.',
+    howL: ['Sotuv — faqat siz tasdiqlagan tölov. U tasdiqlangan kuni (Toşkent vaqti) böyiça va promokod çegirmasidan keyingi haqiqiy summa bilan hisoblanadi. Elektron kitobdan töliq paketga ötiş farq summasi bilan alohida sotuv bölib yoziladi.',
+      'Admin qölda bergan kiriş va 0 sömlik (100 % promokod) buyurtmalar sotuv va tuşumga qöşilmaydi, «bepul» deb alohida körsatiladi.',
+      'Öquvçilar — tanlangan davrda kitob sahifasi, mavzusi, videosi, testi yoki laboratoriyasini oçgan kişilar. Hisobga kirmagan mehmon har kuni alohida sanaladi.',
+      'Hozir saytda — oxirgi 2 daqiqada sahifasi oçiq turganlar. Sizning (admin) faolligingiz hiç qayerda hisobga olinmaydi.',
+      'Taşrif, öquvçi va «hozir saytda» hisobi 20-dekabr 2026 dan boşlab yiğiladi. Sotuvlar esa birinçi kundan beri töliq.'],
+  },
+  ru: {
+    title: 'Статистика', live: 'Сейчас на сайте', liveS: (o) => `вошли: ${o.users}, гостей: ${o.guests}`,
+    p_today: 'Сегодня', p_d7: '7 дней', p_d30: '30 дней', p_month: 'Этот месяц', p_prev: 'Прошлый месяц', p_year: 'Этот год', p_all: 'Всё время', from: 'Дата начала', to: 'Дата окончания',
+    k_visits: 'Посещения', k_visitsS: 'сумма уникальных людей по дням', k_active: 'Активные пользователи', k_activeS: (n, all) => `новых: ${n} · всего: ${all}`, k_rev: 'Выручка', salesN: 'продаж',
+    chart: 'Посетители по дням', all_: 'все', users_: 'вошедшие', oneDay: (a, b) => `За день: ${a} чел., из них ${b} с аккаунтом.`,
+    books: 'По книгам', booksS: 'Нажмите на строку — откроются все продажи этой книги, тарифы и самые читаемые темы. Укажите процент доли — сумма для соавторов посчитается.',
+    c_book: 'Книга', c_now: 'Сейчас', c_readers: 'Читатели', c_units: 'Открыто тем', c_videos: 'Видео', c_sold: 'Продано', c_rev: 'Выручка', c_share: 'Доля соавторов', c_owners: 'Владельцы',
+    done_: 'дочитано', inUsers: 'с аккаунтом', free_: 'бесплатно', grants: 'Выдано админом бесплатно', promo100: 'По промокоду 100 %', offers: 'Тарифы', topUnits: 'Самые открываемые темы', noSales: 'За период продаж нет',
+    salesList: 'Продажи', s_date: 'Подтверждено', s_req: 'Заявка', s_id: 'Заказ', s_buyer: 'Покупатель', s_offer: 'Тариф', s_promo: 'Промокод', s_payer: 'Карта (последние 4 цифры)', s_sum: 'Сумма',
+    csv: 'Скачать (CSV)', months: 'Продажи по месяцам', monthsS: 'Для расчёта с соавторами: сколько раз и на какую сумму продана каждая книга по месяцам.', month: 'Месяц', noSalesAll: 'Подтверждённых продаж пока нет.',
+    total: 'Итого', pcs: 'шт.', shareShort: 'доля', shareSaved: 'Процент доли сохранён', how: 'Как считается', nodata: 'За период данных нет', err: 'Не удалось загрузить статистику. Обновите страницу.',
+    howL: ['Продажа — только оплата, которую вы подтвердили. Считается по дню подтверждения (время Ташкента) и по фактической сумме после скидки промокода. Переход с электронной книги на полный пакет записывается отдельной продажей на сумму разницы.',
+      'Доступ, выданный админом вручную, и заказы на 0 сумов (промокод 100 %) не входят в продажи и выручку, они показаны отдельно как «бесплатно».',
+      'Читатели — люди, открывшие за период страницу книги, тему, видео, тест или лабораторию. Гость без аккаунта считается отдельно в каждый день.',
+      'Сейчас на сайте — у кого страница открыта в последние 2 минуты. Ваша (админ) активность нигде не учитывается.',
+      'Посещения, читатели и «сейчас на сайте» собираются с 20 декабря 2026 г. Продажи — полностью с первого дня.'],
+  },
+  en: {
+    title: 'Statistics', live: 'On the site now', liveS: (o) => `${o.users} signed in, ${o.guests} guests`,
+    p_today: 'Today', p_d7: '7 days', p_d30: '30 days', p_month: 'This month', p_prev: 'Last month', p_year: 'This year', p_all: 'All time', from: 'Start date', to: 'End date',
+    k_visits: 'Visits', k_visitsS: 'unique people per day, summed', k_active: 'Active users', k_activeS: (n, all) => `new: ${n} · registered: ${all}`, k_rev: 'Revenue', salesN: 'sales',
+    chart: 'Daily visitors', all_: 'all', users_: 'signed in', oneDay: (a, b) => `${a} people visited this day, ${b} of them signed in.`,
+    books: 'By book', booksS: 'Click a row to see every sale of that book, its plans and most-read topics. Enter a share percentage to calculate the co-authors’ amount.',
+    c_book: 'Book', c_now: 'Now', c_readers: 'Readers', c_units: 'Topics opened', c_videos: 'Video', c_sold: 'Sold', c_rev: 'Revenue', c_share: 'Co-author share', c_owners: 'Owners',
+    done_: 'finished', inUsers: 'signed in', free_: 'free', grants: 'Granted free by admin', promo100: 'With a 100 % promo code', offers: 'Plans', topUnits: 'Most opened topics', noSales: 'No sales in this period',
+    salesList: 'Sales', s_date: 'Confirmed', s_req: 'Requested', s_id: 'Order', s_buyer: 'Buyer', s_offer: 'Plan', s_promo: 'Promo code', s_payer: 'Card (last 4 digits)', s_sum: 'Amount',
+    csv: 'Download (CSV)', months: 'Sales by month', monthsS: 'For paying co-authors: how many times each book sold each month and for how much.', month: 'Month', noSalesAll: 'No sales have been confirmed yet.',
+    total: 'Total', pcs: 'pcs', shareShort: 'share', shareSaved: 'Share saved', how: 'How it is counted', nodata: 'No data for this period', err: 'Could not load statistics. Refresh the page.',
+    howL: ['A sale is a payment you confirmed. It counts on the day you confirmed it (Tashkent time) at the real amount after any promo discount. An upgrade from the e-book to the full package is recorded as a separate sale for the difference.',
+      'Access you granted by hand and 0-sum orders (100 % promo code) are not counted as sales or revenue; they are shown separately as “free”.',
+      'Readers are people who opened the book page, a topic, video, test or lab in the period. A guest without an account is counted separately each day.',
+      'On the site now means the page was open within the last 2 minutes. Your own (admin) activity is never counted.',
+      'Visits, readers and “on the site now” are collected from 20 December 2026. Sales are complete from the first day.'],
+  },
+};
+const MN = { uz: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'], ru: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+const S = (k) => { const d = ST[state.lang] || ST.uz; return d[k] !== undefined ? d[k] : ST.uz[k]; };
+const TZH = 5 * 3600e3;
+const tday = (t = Date.now()) => new Date(t + TZH).toISOString().slice(0, 10);
+const tstamp = (t) => new Date(t + TZH).toISOString().slice(0, 16).replace('T', ' ');
+const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const PRESETS = ['today', 'd7', 'd30', 'month', 'prev', 'year', 'all'];
+function preset(k) {
+  const td = tday(), m = td.slice(0, 7);
+  if (k === 'today') return [td, td];
+  if (k === 'd7') return [addDays(td, -6), td];
+  if (k === 'month') return [m + '-01', td];
+  if (k === 'prev') { const last = addDays(m + '-01', -1); return [last.slice(0, 7) + '-01', last]; }
+  if (k === 'year') return [td.slice(0, 4) + '-01-01', td];
+  if (k === 'all') return [addDays(td, -399), td];
+  return [addDays(td, -29), td];
 }
-function labelFor(key) {
-  const [kind, ...r] = key.split(':'); const id = r.join(':');
-  if (kind === 'unit' || kind === 'lab' || kind === 'audio') { const [bid, n] = id.split('/'); const b = H.book(bid); const u = b && H.unitOf(b, n); return u ? `${n}. ${L(u.title)}${kind !== 'unit' ? ` (${t('unit.' + kind)})` : ''}` : id; }
-  if (kind === 'video') { const v = state.catalog.videos.find(x => x.id === id); return v ? `▶ ${v.title}` : id; }
-  if (kind === 'book') { const b = H.book(id); return b ? L(b.title) : id; }
-  return key;
+const PER = { k: 'd30', from: '', to: '' }, OPEN = new Set();
+let liveT = 0, dashTok = 0;
+function csvDownload(name, rows) {
+  const s = '\ufeff' + rows.map(r => r.map(c => { c = String(c == null ? '' : c); return /[;"\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv;charset=utf-8' })); a.download = name;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
-function lineChart(points) {
-  const W = 720, Hh = 180, P = { l: 34, r: 10, t: 12, b: 26 };
-  const mx = Math.max(4, ...points.map(p => p[1])); const step = Math.pow(10, Math.floor(Math.log10(mx))); const top = Math.ceil(mx / step) * step;
-  const x = (i) => P.l + i * (W - P.l - P.r) / Math.max(1, points.length - 1), y = (v) => P.t + (1 - v / top) * (Hh - P.t - P.b);
-  const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(' ');
-  const area = d + ` L${x(points.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`;
-  const ticks = [0, top / 2, top];
-  const peak = points.reduce((m, p, i) => (p[1] > points[m][1] ? i : m), 0);
-  return `<svg class="spark" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${A('daily')}">
-    ${ticks.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" /><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-3)">${fmtNum(v)}</text>`).join('')}
-    <path d="${area}" fill="var(--cyan)" opacity=".12"/><path d="${d}" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"/>
-    ${points.map((p, i) => ((i % 7 === 0 && points.length - 1 - i > 3) || i === points.length - 1) ? `<text x="${x(i)}" y="${Hh - 6}" text-anchor="middle" font-size="11" fill="var(--text-3)">${p[0].slice(5).replace('-', '.')}</text>` : '').join('')}
-    ${points[peak][1] ? `<circle cx="${x(peak)}" cy="${y(points[peak][1])}" r="4" fill="var(--cyan)" stroke="var(--surface)" stroke-width="2"/><text x="${x(peak)}" y="${y(points[peak][1]) - 9}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">${points[peak][1]}</text>` : ''}
+function chart2(pts) {
+  const W = 720, Hh = 190, P = { l: 34, r: 12, t: 16, b: 26 }, n = pts.length;
+  const mx = Math.max(4, ...pts.map(p => p[1])), step = Math.pow(10, Math.floor(Math.log10(mx))), top = Math.ceil(mx / step) * step;
+  const x = (i) => P.l + i * (W - P.l - P.r) / Math.max(1, n - 1), y = (v) => P.t + (1 - v / top) * (Hh - P.t - P.b);
+  const path = (k) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join(' ');
+  const every = Math.max(1, Math.ceil(n / 8)), lab = (d) => `${+d.slice(8)}.${d.slice(5, 7)}`;
+  return `<svg class="spark st-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(S('chart'))}">
+    ${[0, top / 2, top].map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-3)">${fmtNum(v)}</text>`).join('')}
+    <path d="${path(1)} L${x(n - 1)} ${y(0)} L${x(0)} ${y(0)} Z" fill="var(--cyan)" opacity=".12"/>
+    <path d="${path(1)}" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="${path(2)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.map((p, i) => ((i % every === 0 && n - 1 - i >= every / 2) || i === n - 1) ? `<text x="${x(i)}" y="${Hh - 6}" text-anchor="middle" font-size="11" fill="var(--text-3)">${lab(p[0])}</text>` : '').join('')}
+    ${pts.map((p, i) => `<rect x="${x(i) - Math.max(3, (W - P.l - P.r) / n / 2)}" y="${P.t}" width="${Math.max(6, (W - P.l - P.r) / n)}" height="${Hh - P.t - P.b}" fill="transparent"><title>${lab(p[0])}: ${S('all_')} ${p[1]}, ${S('users_')} ${p[2]}</title></rect>`).join('')}
   </svg>`;
+}
+async function dash(box) {
+  if (!PER.from) [PER.from, PER.to] = preset(PER.k);
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${S('title')}</h1><div class="card card-pad muted">…</div>`;
+  const tok = ++dashTok;
+  let r; try { r = await state.api.admin.report(PER.from, PER.to); if (tok !== dashTok) return; } catch { if (tok !== dashTok) return; box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${S('title')}</h1><div class="note warn">${icon('alert')}<span>${S('err')}</span></div>`; return; }
+  const shares = { ...(r.shares || {}) };
+  const books = state.catalog.books.filter(b => r.books[b.id]);
+  const C = cur(), pcs = S('pcs');
+  const shareOf = (id, sum) => Math.round(sum * (Number(shares[id]) || 0) / 100);
+  const hasVideo = new Set(state.catalog.videos.map(v => v.book));
+  const onCell = (n) => n ? `<span class="st-on">${fmtNum(n)}</span>` : '<span class="muted">0</span>';
+  const sub = (v) => v ? `<div class="small muted">${v}</div>` : '';
+  const kv = (a, b) => `<div class="st-kv"><span>${a}</span><b>${b}</b></div>`;
+  const detail = (b) => {
+    const p = r.books[b.id], ss = r.sales.filter(o => o.bookId === b.id), tu = (r.units || []).filter(([k]) => k.startsWith(b.id + '/')).slice(0, 5);
+    return `<div class="st-dgrid">
+      <div><h4>${S('offers')}</h4>${Object.keys(p.offers).length ? Object.entries(p.offers).map(([k, x]) => kv(esc(t('offer.' + k)), `${fmtNum(x.n)} ${pcs} · ${fmtPrice(x.sum)} ${C}`)).join('') : `<p class="small muted">${S('noSales')}</p>`}
+        ${p.free ? kv(S('promo100'), `${fmtNum(p.free)} ${pcs}`) : ''}${p.grants ? kv(S('grants'), `${fmtNum(p.grants)} ${pcs}`) : ''}</div>
+      <div><h4>${S('topUnits')}</h4>${tu.length ? `<ol class="st-top">${tu.map(([k, n]) => { const u = H.unitOf(b, k.split('/')[1]); return `<li><span>${esc(u ? L(u.title) : k)}</span><b>${fmtNum(n)}</b></li>`; }).join('')}</ol>` : `<p class="small muted">${S('nodata')}</p>`}</div></div>
+      ${ss.length ? `<div class="st-sales-h"><h4>${S('salesList')}: ${fmtNum(ss.length)}</h4><button type="button" class="btn btn-sm btn-ghost" data-csv="${b.id}">${icon('download')} ${S('csv')}</button></div>
+      <div class="tbl-wrap"><table class="tbl st-sales"><thead><tr><th>${S('s_date')}</th><th>${S('s_id')}</th><th>${S('s_buyer')}</th><th>${S('s_offer')}</th><th>${S('s_promo')}</th><th class="num">${S('s_sum')}, ${C}</th></tr></thead><tbody>
+      ${ss.map(o => `<tr><td class="small">${tstamp(o.done)}</td><td class="mono small">${esc(o.id)}</td><td>${esc(o.who || '—')}</td><td class="small">${esc(t('offer.' + o.offer))}</td><td class="small">${esc(o.promo || '')}</td><td class="num">${fmtPrice(o.amount)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  };
+  const row = (b) => {
+    const p = r.books[b.id];
+    return `<tr class="st-row" data-b="${b.id}" tabindex="0" aria-expanded="${OPEN.has(b.id)}">
+      <td><div class="st-bk"><i style="background:${esc(b.accent || '#F59E1B')}"></i><div><b>${esc(L(b.title))}</b><span class="small muted">${esc((b.authors || []).join(', '))}</span></div></div></td>
+      <td class="num" data-onb="${b.id}">${onCell(r.online.books[b.id] || 0)}</td>
+      <td class="num">${fmtNum(p.readers)}${sub(p.readerUsers ? `${S('inUsers')}: ${fmtNum(p.readerUsers)}` : '')}</td>
+      <td class="num">${fmtNum(p.units)}${sub([p.completes ? `${S('done_')}: ${fmtNum(p.completes)}` : '', hasVideo.has(b.id) ? `${S('c_videos')}: ${fmtNum(p.videos)}` : ''].filter(Boolean).join('<br>'))}</td>
+      <td class="num"><b>${fmtNum(p.sales)}</b>${sub(p.free + p.grants ? `${S('free_')}: ${fmtNum(p.free + p.grants)}` : '')}</td>
+      <td class="num">${fmtPrice(p.revenue)}</td>
+      <td class="num st-share"><label><input type="number" inputmode="decimal" min="0" max="100" step="0.5" data-share="${b.id}" value="${shares[b.id] != null && shares[b.id] !== 0 ? shares[b.id] : ''}" placeholder="0" aria-label="${esc(S('c_share'))}, %, ${esc(L(b.title))}"> %</label>${sub(shares[b.id] ? `${fmtPrice(shareOf(b.id, p.revenue))} ${C}` : '')}</td>
+      <td class="num">${fmtNum(p.owners)}${sub(p.ownersFull && hasVideo.has(b.id) ? `${esc(t('offer.full'))}: ${fmtNum(p.ownersFull)}` : '')}</td></tr>
+      <tr class="st-det" data-det="${b.id}"${OPEN.has(b.id) ? '' : ' hidden'}><td colspan="8">${detail(b)}</td></tr>`;
+  };
+  const tot = books.reduce((a, b) => { const p = r.books[b.id]; a.units += p.units; a.videos += p.videos; a.sales += p.sales; a.free += p.free + p.grants; a.rev += p.revenue; a.share += shareOf(b.id, p.revenue); a.owners += p.owners; return a; }, { units: 0, videos: 0, sales: 0, free: 0, rev: 0, share: 0, owners: 0 });
+  const ms = Object.keys(r.months || {}).sort().reverse();
+  const mlab = (m) => `${(MN[state.lang] || MN.uz)[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+  const days = Object.entries(r.daily).map(([d, v]) => [d, v.visitors, v.users]);
+  box.innerHTML = `<div class="toolbar"><h1 style="font-size:28px">${S('title')}</h1>${r.totals.pending ? `<a class="badge badge-acc" href="#/admin/tolovlar">${A('waiting')}: ${fmtNum(r.totals.pending)}</a>` : ''}</div>
+    ${state.api.mode === 'demo' ? `<div class="note warn" style="margin-bottom:16px">${icon('info')}<span>${A('demoStats')}</span></div>` : ''}
+    <div class="st-per">
+      <div class="seg" role="group" aria-label="${esc(S('title'))}">${PRESETS.map(k => `<button type="button" data-pk="${k}" aria-pressed="${PER.k === k}">${S('p_' + k)}</button>`).join('')}</div>
+      <div class="st-range"><input type="date" data-from value="${PER.from}" max="${tday()}" aria-label="${esc(S('from'))}"><span aria-hidden="true">–</span><input type="date" data-to value="${PER.to}" max="${tday()}" aria-label="${esc(S('to'))}"></div>
+    </div>
+    <div class="kpis st-kpis">
+      <div class="card kpi">${icon('users')}<b data-on>${fmtNum(r.online.total)}</b><span><i class="dot-live" aria-hidden="true"></i>${S('live')}<small data-ons>${S('liveS')(r.online)}</small></span></div>
+      <div class="card kpi">${icon('eye')}<b>${fmtNum(r.totals.visits)}</b><span>${S('k_visits')}<small>${S('k_visitsS')}</small></span></div>
+      <div class="card kpi">${icon('user')}<b>${fmtNum(r.totals.active)}</b><span>${S('k_active')}<small>${S('k_activeS')(fmtNum(r.totals.newUsers), fmtNum(r.totals.users))}</small></span></div>
+      <div class="card kpi">${icon('card')}<b>${fmtPrice(r.totals.revenue)}</b><span>${S('k_rev')}, ${C}<small>${fmtNum(r.totals.sales)} ${S('salesN')}</small></span></div>
+    </div>
+    <div class="card card-pad" style="margin-top:16px"><div class="st-ch-h"><h3 style="font-size:16px">${S('chart')}</h3><div class="st-legend"><span><i style="background:var(--cyan)"></i>${S('all_')}</span><span><i style="background:var(--accent)"></i>${S('users_')}</span></div></div>
+      ${days.length > 1 ? chart2(days) : `<p class="muted" style="margin-top:8px">${S('oneDay')(fmtNum(days[0] ? days[0][1] : 0), fmtNum(days[0] ? days[0][2] : 0))}</p>`}</div>
+    <div class="card" style="margin-top:16px"><div class="card-pad"><h3 style="font-size:16px">${S('books')}</h3><p class="small muted" style="margin-top:4px">${S('booksS')}</p></div>
+      <div class="tbl-wrap"><table class="tbl st-tbl"><thead><tr><th>${S('c_book')}</th><th class="num">${S('c_now')}</th><th class="num">${S('c_readers')}</th><th class="num">${S('c_units')}</th><th class="num">${S('c_sold')}</th><th class="num">${S('c_rev')}, ${C}</th><th class="num">${S('c_share')}</th><th class="num">${S('c_owners')}</th></tr></thead>
+      <tbody>${books.map(row).join('')}</tbody>
+      <tfoot><tr><td>${S('total')}</td><td class="num" data-ontot>${onCell(r.online.total)}</td><td></td><td class="num">${fmtNum(tot.units)}${sub(tot.videos ? `${S('c_videos')}: ${fmtNum(tot.videos)}` : '')}</td><td class="num">${fmtNum(tot.sales)}${sub(tot.free ? `${S('free_')}: ${fmtNum(tot.free)}` : '')}</td><td class="num">${fmtPrice(tot.rev)}</td><td class="num">${tot.share ? `${fmtPrice(tot.share)} ${C}` : ''}</td><td class="num">${fmtNum(tot.owners)}</td></tr></tfoot></table></div></div>
+    <div class="card" style="margin-top:16px"><div class="card-pad st-sales-h"><div><h3 style="font-size:16px">${S('months')}</h3><p class="small muted" style="margin-top:4px">${S('monthsS')}</p></div>${ms.length ? `<button type="button" class="btn btn-sm btn-ghost" data-mcsv>${icon('download')} ${S('csv')}</button>` : ''}</div>
+      ${ms.length ? `<div class="tbl-wrap"><table class="tbl st-months"><thead><tr><th>${S('month')}</th>${books.map(b => `<th class="num st-mh"><i style="background:${esc(b.accent || '#F59E1B')}"></i>${esc(L(b.title))}</th>`).join('')}<th class="num">${S('total')}</th></tr></thead><tbody>
+      ${ms.map(m => { const mr = r.months[m]; let n = 0, s = 0; return `<tr><td>${mlab(m)}</td>${books.map(b => { const x = mr[b.id]; if (!x) return '<td class="num"><span class="muted">—</span></td>'; n += x.n; s += x.sum; return `<td class="num"><b>${fmtPrice(x.sum)}</b>${sub(`${fmtNum(x.n)} ${pcs}${shares[b.id] ? ` · ${S('shareShort')} ${fmtPrice(shareOf(b.id, x.sum))}` : ''}`)}</td>`; }).join('')}<td class="num"><b>${fmtPrice(s)}</b>${sub(`${fmtNum(n)} ${pcs}`)}</td></tr>`; }).join('')}
+      </tbody></table></div>` : `<p class="card-pad muted" style="padding-top:0">${S('noSalesAll')}</p>`}</div>
+    <div class="card card-pad st-how" style="margin-top:16px"><h3 style="font-size:16px">${S('how')}</h3><ul>${S('howL').map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+
+  const reload = () => dash(box);
+  $$('[data-pk]', box).forEach(x => x.onclick = () => { PER.k = x.dataset.pk; [PER.from, PER.to] = preset(PER.k); reload(); });
+  const rng = () => { const f = $('[data-from]', box).value, g = $('[data-to]', box).value; if (!f || !g) return; PER.k = ''; [PER.from, PER.to] = f <= g ? [f, g] : [g, f]; reload(); };
+  $('[data-from]', box).onchange = rng; $('[data-to]', box).onchange = rng;
+  const toggle = (tr) => { const det = $(`[data-det="${tr.dataset.b}"]`, box), open = det.hidden; det.hidden = !open; tr.setAttribute('aria-expanded', String(open)); open ? OPEN.add(tr.dataset.b) : OPEN.delete(tr.dataset.b); };
+  $$('.st-row', box).forEach(tr => {
+    tr.onclick = (e) => { if (e.target.closest('input,label,button,a')) return; toggle(tr); };
+    tr.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === tr) { e.preventDefault(); toggle(tr); } };
+  });
+  $$('[data-share]', box).forEach(inp => inp.onchange = async () => {
+    const v = inp.value === '' ? 0 : Math.min(100, Math.max(0, Number(inp.value) || 0)); shares[inp.dataset.share] = v;
+    if (Number(r.shares[inp.dataset.share] || 0) === v) return;
+    try { r.shares = await state.api.admin.saveShares(shares); toast(S('shareSaved')); } catch { toast(t('err.generic'), 'err'); return; }
+    dash(box);
+  });
+  $$('[data-csv]', box).forEach(btn => btn.onclick = () => {
+    const b = H.book(btn.dataset.csv), ss = r.sales.filter(o => o.bookId === b.id), sum = ss.reduce((s, o) => s + o.amount, 0);
+    const rows = [[S('s_date'), S('s_req'), S('s_id'), S('c_book'), S('s_offer'), S('s_buyer'), S('s_promo'), S('s_payer'), `${S('s_sum')}, ${C}`],
+      ...ss.map(o => [tstamp(o.done), tstamp(o.ts), o.id, L(b.title), t('offer.' + o.offer), o.who || '', o.promo || '', o.payer ? '*' + o.payer : '', o.amount]),
+      [], [S('total'), '', '', '', '', '', '', `${ss.filter(o => o.amount > 0).length} ${pcs}`, sum]];
+    if (shares[b.id]) rows.push([S('c_share'), '', '', '', '', '', '', `${shares[b.id]} %`, shareOf(b.id, sum)]);
+    csvDownload(`sotuvlar_${b.id}_${r.from}_${r.to}.csv`, rows);
+  });
+  const mc = $('[data-mcsv]', box); if (mc) mc.onclick = () => {
+    const rows = [[S('month'), S('c_book'), S('c_sold'), `${S('c_rev')}, ${C}`, `${S('c_share')}, %`, `${S('c_share')}, ${C}`]];
+    for (const m of ms) for (const b of books) { const x = r.months[m][b.id]; if (x) rows.push([m, L(b.title), x.n, x.sum, shares[b.id] || 0, shareOf(b.id, x.sum)]); }
+    csvDownload(`sotuvlar_oylar_${tday()}.csv`, rows);
+  };
+  clearInterval(liveT);
+  liveT = setInterval(async () => {
+    const on = $('[data-on]', box); if (!box.isConnected || !on) return clearInterval(liveT);
+    try {
+      const o = await state.api.admin.online(); on.textContent = fmtNum(o.total); $('[data-ons]', box).textContent = S('liveS')(o);
+      $$('[data-onb]', box).forEach(td => { td.innerHTML = onCell(o.books[td.dataset.onb] || 0); }); const tt = $('[data-ontot]', box); if (tt) tt.innerHTML = onCell(o.total);
+    } catch { }
+  }, 20000);
 }
 
 // ---------- kitoblar va mavzular
