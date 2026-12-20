@@ -353,7 +353,7 @@ async function topicPage(view, bid, n, tab) {
   if (tab === 'audio') return audioTab(box, b, u);
   if (tab === 'test') return testTab(box, b, u);
 }
-function readerPrefs() { return { fs: ls.get('r.fs', 18), rt: ls.get('r.rt', state.theme === 'light' ? 'light' : 'dark'), rf: ls.get('r.rf', 'serif') }; }
+function readerPrefs() { return { fs: ls.get('r.fs', 18), rt: ls.get('r.rt', state.theme === 'light' ? 'light' : 'sepia'), rf: ls.get('r.rf', 'serif') }; }
 async function textTab(box, b, u, vids) {
   const P = readerPrefs(); const acc = state.api.access(b.id);
   const prog = state.api.progress(b.id).units[u.n] || {};
@@ -396,7 +396,7 @@ async function textTab(box, b, u, vids) {
     prose.innerHTML = (b.kind === 'uslubiy' ? '' : ideaBlock) + sanitize(res.html);
     disposers.push(protectText(reader, prose));
     const hs = $$('h2[id]', prose);
-    if (!hs.length) $('.toc', box).hidden = true;
+    if (!hs.length) { $('.toc', box).hidden = true; $('.topic-layout', box).classList.add('no-toc'); }
     $('[data-toc]', box).innerHTML = hs.map(h2 => `<a href="#" data-to="${esc(h2.id)}">${esc(h2.textContent)}</a>`).join('');
     $$('[data-to]', box).forEach(a => a.onclick = (e) => { e.preventDefault(); const el = document.getElementById(a.dataset.to); el && el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' }); });
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$('[data-to]', box).forEach(a => a.classList.toggle('on', a.dataset.to === e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });

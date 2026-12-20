@@ -35,7 +35,7 @@ function tileUrl(label, ink) {
 export function watermark(host, { video = false } = {}) {
   const u = state.user; if (!host || !u) return () => { };
   const light = !video && ['light', 'sepia'].includes(host.dataset.rt);
-  const make = () => { const el = document.createElement('div'); el.className = 'wm-tile'; el.setAttribute('aria-hidden', 'true'); el.style.backgroundImage = tileUrl(wmLabel(u), light ? 'rgba(20,30,50,.085)' : video ? 'rgba(255,255,255,.13)' : 'rgba(234,242,251,.075)'); return el; };
+  const make = () => { const el = document.createElement('div'); el.className = 'wm-tile'; el.setAttribute('aria-hidden', 'true'); el.style.backgroundImage = tileUrl(wmLabel(u), light ? 'rgba(20,30,50,.055)' : video ? 'rgba(255,255,255,.13)' : 'rgba(234,242,251,.05)'); return el; };
   let el = make(); host.classList.add('wm-host'); host.append(el);
   const mo = new MutationObserver(() => { if (!el.isConnected || el.style.display || el.style.opacity || el.style.visibility) { el.remove(); el = make(); host.append(el); } });
   mo.observe(host, { childList: true, subtree: false, attributes: true, attributeFilter: ['style', 'class'] });
