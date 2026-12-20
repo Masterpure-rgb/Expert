@@ -183,12 +183,13 @@ function unitFile(bookId, n) {
 
 // ---------------------------------------------------------------- HTTP yordamçilari
 const bad = (status, code, extra) => Object.assign(new Error(code), { status, code, extra });
-const json = (res, obj, status = 200) => { const b = JSON.stringify(obj); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(b); };
+const json = (res, obj, status = 200) => { const b = JSON.stringify(obj); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); res.end(b); };
 function body(req, max = 3e6) {
   return new Promise((ok, no) => {
     let n = 0; const ch = [];
-    req.on('data', d => { n += d.length; if (n > max) { no(bad(413, 'large')); req.destroy(); } else ch.push(d); });
-    req.on('end', () => { try { ok(ch.length ? JSON.parse(Buffer.concat(ch).toString('utf8')) : {}); } catch { no(bad(400, 'json')); } });
+    let over = false;
+    req.on('data', d => { n += d.length; if (n > max) { if (!over) { over = true; no(bad(413, 'large')); } } else if (!over) ch.push(d); });
+    req.on('end', () => { if (over) return; try { ok(ch.length ? JSON.parse(Buffer.concat(ch).toString('utf8')) : {}); } catch { no(bad(400, 'json')); } });
     req.on('error', no);
   });
 }
@@ -414,6 +415,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'); const p = url.pathname;
   try {
     if (!p.startsWith('/api/')) { if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } return serveStatic(req, res, p); }
+    // umumiy çeklov: bitta IP daqiqasiga 240 ta API sörovi (ommaviy skanerlaş va brut-force’ga qarşi)
+    if (limited('api|' + ipOf(req), 240, 60)) throw bad(429, 'rate');
     const u = auth(req);
     const im = /^\/api\/cimg\/([^/]+)\/([^/]+)$/.exec(p);
     if (im && req.method === 'GET') return contentImage(req, res, u, im[1], im[2]);
