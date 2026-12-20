@@ -66,7 +66,7 @@ function renderShell() {
     </div></header>
     <main id="view" tabindex="-1"></main>
     <footer class="foot"><div class="wrap foot-in">
-      <div><a class="brand" href="#/">${BRAND_SVG}<span class="brand-name">${esc(CFG.name || 'Expert')}</span></a><p style="margin-top:12px;max-width:42ch">${t('foot.about')}</p>
+      <div><a class="brand foot-brand" href="#/">${BRAND_SVG}<span class="brand-name">${esc(CFG.name || 'Expert')}</span></a><p style="margin-top:12px;max-width:42ch">${t('foot.about')}</p>
         <div class="lang-sw" style="margin-top:16px" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
       <div><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
       <div><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
@@ -125,12 +125,11 @@ function coverHtml(b, extra = '') {
 function bookCard(b) {
   const acc = state.api.access(b.id), p = progressPct(b);
   const vids = state.catalog.videos.filter(v => v.book === b.id && v.lesson > 0).length;
-  return `<a class="card book-card" href="#/k/${esc(b.id)}">
-    ${coverHtml(b)}
-    <div><span class="badge badge-cyan">${esc(L(b.kindLabel))}</span><h3>${esc(L(b.title))}</h3><div class="auth">${esc((b.authors || []).join(', '))}</div>
-      <p class="about">${esc(L(b.about))}</p>
-      <div class="facts"><span class="fact"><b>${nUnits(b)}</b> ${t('book.units' + sfx(b))}</span>${b.pages ? `<span class="fact"><b>${b.pages}</b> ${t('book.pages')}</span>` : ''}${vids ? `<span class="fact"><b>${vids}</b> ${t('book.videos')}</span>` : ''}</div>
-      <div class="foot">${acc.text ? `<span class="badge badge-free">${icon('checkc')} ${t('book.owned')}</span>` : `<span class="badge badge-free">${t('book.freeUnits', { n: freeCount(b) })}</span>`}
+  return `<a class="card bk" href="#/k/${esc(b.id)}" style="--bk:${esc(b.accent || '#5CC8FF')}">
+    <div class="bk-stage">${coverHtml(b)}</div>
+    <div class="bk-body"><span class="bk-kind">${esc(L(b.kindLabel))}</span><h3>${esc(L(b.title))}</h3><div class="auth">${esc((b.authors || []).join(', '))}</div>
+      <div class="bk-meta">${nUnits(b)} ${t('book.units' + sfx(b))}${vids ? `, ${vids} ${t('book.videos')}` : ''}</div>
+      <div class="bk-foot">${acc.text ? `<span class="badge badge-free">${icon('checkc')} ${t('book.owned')}</span>` : `<span class="badge badge-free">${t('book.freeUnits', { n: freeCount(b) })}</span>`}
         ${p > 0 ? `<span class="small muted">${t('book.progress', { p })}</span>` : (acc.text ? '' : `<span class="price">${fmtPrice(minPrice(b))}<small>${cur()}</small></span>`)}</div>
     </div></a>`;
 }
@@ -197,8 +196,7 @@ function home(view) {
   const b0 = state.catalog.books[0];
   const allUnits = state.catalog.books.reduce((s, b) => s + (b.kind !== 'uslubiy' ? nUnits(b) : 0), 0);
   const lessons = state.catalog.videos.filter(v => v.lesson > 0);
-  const figs = (b0.stats && b0.stats.figures) || 0;
-  const labs = b0.units.filter(u => u.lab).length;
+  const labs = state.catalog.books.reduce((n, b) => n + b.units.filter(u => u.lab && u.n > 0).length, 0);
   const cont = continueItems();
   view.innerHTML = `<div class="page-enter">
     <section class="hero"><div class="wrap hero-in">
@@ -206,18 +204,9 @@ function home(view) {
         <h1>${t('hero.title')}</h1>
         <p class="hero-lead">${t('hero.lead')}</p>
         <div class="hero-cta"><a class="btn btn-primary btn-lg" href="#/k/${b0.id}/1">${icon('book')} ${t('hero.start')}</a><a class="btn btn-ghost btn-lg" href="#/kutubxona">${t('hero.library')}</a></div>
-        <div class="hero-facts">
-          <div class="hero-fact"><b>${allUnits}</b><span>${t('facts.units')}</span></div>
-          <div class="hero-fact"><b>${lessons.length}</b><span>${t('facts.videos')}</span></div>
-          <div class="hero-fact"><b>${figs}</b><span>${t('facts.figures')}</span></div>
-          <div class="hero-fact"><b>${labs}</b><span>${t('facts.labs')}</span></div>
-        </div>
+        <p class="hero-sum">${t('hero.sum', { b: state.catalog.books.length, u: allUnits, v: lessons.length, l: labs })}</p>
       </div>
-      <div class="hero-stage" aria-hidden="true">
-        <canvas></canvas>
-        ${b0.cover ? `<img class="hero-book" src="${esc(b0.cover)}" alt="">` : ''}
-        <div class="hero-tag">${icon('cube')}<div><b>${t('hero.tagT')}</b><span data-faces>${t('hero.tagS')}</span></div></div>
-      </div>
+      <div class="hero-shelf">${state.catalog.books.map((b, i) => `<a class="hs-book" href="#/k/${esc(b.id)}" style="--i:${i}" aria-label="${esc(L(b.title))}">${coverHtml(b)}<span class="hs-tip">${esc(L(b.title))}</span></a>`).join('')}</div>
     </div></section>
     ${cont.length ? `<section class="section" style="padding-bottom:0"><div class="wrap"><div class="section-h"><h2>${t('home.continue')}</h2></div><div class="continue">${cont.join('')}</div></div></section>` : ''}
     <section class="section"><div class="wrap">
@@ -232,12 +221,6 @@ function home(view) {
       <div class="section-h"><h2>${t('home.howT')}</h2></div>
       <div class="steps">${[1, 2, 3].map(i => `<div class="card step"><h3>${t('home.how' + i + 'T')}</h3><p>${t('home.how' + i)}</p></div>`).join('')}</div>
     </div></section></div>`;
-  import('./hero.js').then(({ mountHero }) => {
-    const cv = $('.hero-stage canvas', view); if (!cv) return;
-    const stop = mountHero(cv, { reduced: reducedMotion }); disposers.push(stop);
-    const lab = $('[data-faces]', view); const names = { uz: 'yoqlar soni', ru: 'число граней', en: 'faces' };
-    const iv = setInterval(() => { if (cv.dataset.faces) lab.textContent = `Catmull–Clark, ${names[state.lang]}: ${cv.dataset.faces}`; }, 300); disposers.push(() => clearInterval(iv));
-  });
 }
 function continueItems() {
   const out = [];
