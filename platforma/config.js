@@ -26,11 +26,11 @@ window.EXPERT_PLATFORM = {
     card: { number: "5614 6887 0732 8638", holder: "Ibodullayev Sardor" }
   },
   contact: {
-    telegram: ""          // masalan: "https://t.me/kafedra_bot" — «Muassasalar uçun» tugmasi şu yerga olib boradi
+    telegram: "https://t.me/uznumberone"          // masalan: "https://t.me/kafedra_bot" — «Muassasalar uçun» tugmasi şu yerga olib boradi
   },
   legal: {
-    operator: "",         // tölov qabul qiluvçi tashkilot nomi va STIR (Payme/Click şartnomasidagi kabi)
-    contact: "",          // murojaat uçun telefon yoki elektron poçta
-    updated: "05.12.2026"
+    operator: "Ibodullayev Sardor",         // tölov qabul qiluvçi tashkilot nomi va STIR (Payme/Click şartnomasidagi kabi)
+    contact: "+998 97 383 77 17, Telegram: @uznumberone",          // murojaat uçun telefon yoki elektron poçta
+    updated: "20.12.2026"
   }
 };
