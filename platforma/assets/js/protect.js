@@ -48,11 +48,12 @@ function secLog(type, extra) {
   const where = location.hash.split('?')[0].slice(0, 80);
   try { state.api.secLog && state.api.secLog(type, where, extra); } catch { }
 }
-let shieldTimer = 0;
+let shieldTimer = 0, shieldHold = 0;
+const shieldTimer0 = () => Date.now() < shieldHold; // skrinşot payqalganda himoya belgilangan vaqtgaça turadi
 function shield(on, ms = 0) {
   document.body.dataset.shield = t('sec.shield'); document.body.classList.toggle('shielded', on);
   if (on) $$('video').forEach(v => { try { v.pause(); } catch { } });
-  clearTimeout(shieldTimer); if (on && ms) shieldTimer = setTimeout(() => shield(false), ms);
+  clearTimeout(shieldTimer); shieldHold = on && ms ? Date.now() + ms : 0; if (on && ms) shieldTimer = setTimeout(() => shield(false), ms);
 }
 let warnEl, warnTimer = 0;
 function warn(msg) {
@@ -98,7 +99,8 @@ export function initProtect() {
   window.addEventListener('blur', () => { setTimeout(() => { if (!anyProtected()) return; const a = d.activeElement; if (a && a.tagName === 'IFRAME') return; shield(true); }, 0); });
   window.addEventListener('focus', () => shield(false));
   d.addEventListener('visibilitychange', () => { if (d.hidden && anyProtected()) shield(true); else if (!d.hidden && d.hasFocus()) shield(false); });
-  d.addEventListener('pointerdown', () => { if (d.body.classList.contains('shielded') && d.hasFocus()) shield(false); }, true);
+  // sahifaga qaytilganda himoya darhol olinadi (ulaşiş oynasi yoki yangi yorliqdan qaytgandan keyin «focus» kelmay qolişi mumkin)
+  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) d.addEventListener(ev, () => { if (d.body.classList.contains('shielded') && !d.hidden && !shieldTimer0()) shield(false); }, true);
   window.addEventListener('beforeprint', () => { if (anyProtected()) { secLog('print'); } });
   // video: «rasm içida rasm» va masofaviy ekranga uzatiş öçiriladi
   d.addEventListener('enterpictureinpicture', (e) => { try { d.exitPictureInPicture(); } catch { } secLog('pip'); }, true);

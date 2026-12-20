@@ -630,3 +630,5 @@ body.shielded::after { content: attr(data-shield); position: fixed; left: 50%; t
 .cover-gen .cg-kind { font-size: clamp(5px, 4.6cqw, 12px); padding: .5em .7em; }
 .cover-gen .cg-title { font-size: clamp(7px, 7.4cqw, 20px); border-left-width: clamp(2px, 2cqw, 5px); overflow-wrap: anywhere; }
 .cover-gen .cg-auth { font-size: clamp(5px, 4.2cqw, 11px); }
+/* ulaşiş, kiriş yoki tölov oynasi oçiq turganda «yaşirildi» yozuvi uning ustini yopmaydi */
+body.shielded:has(.scrim)::after { display: none; }
