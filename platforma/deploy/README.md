@@ -23,7 +23,7 @@ ADMIN_EMAILS=siz@gmail.com bash /root/expert-install.sh
 1. console.cloud.google.com → yangi loyiha → «APIs & Services» → «OAuth consent screen»: External, ilova nomi, poçta; «Publish app».
 2. «Credentials» → «Create credentials» → «OAuth client ID» → Web application.
 3. «Authorized JavaScript origins»: `https://expert.3davr.uz`. Redirect URI kerak emas.
-4. Çiqqan Client ID ni (`…apps.googleusercontent.com`) `/opt/expert/.env` dagi `GOOGLE_CLIENT_ID=` ga yozing va `docker restart expert-app`.
+4. Çiqqan Client ID ni (`…apps.googleusercontent.com`) `/opt/expert/.env` dagi `GOOGLE_CLIENT_ID=` ga yozing va `bash /opt/expert/restart.sh`.
 
 Client ID maxfiy emas. «Client secret» işlatilmaydi — uni hech qayerga yozmang.
 
@@ -35,5 +35,5 @@ Kompyuterdan: `scp Platforma_pullik_matnlar_yopiq.zip root@SERVER:/opt/expert/` 
 
 - Yangilaniş avtomatik: GitHub'ga yuklangan özgariş 2 daqiqa içida saytda. Holati: `systemctl status expert-update.timer`, `journalctl -u expert-update -n 20`.
 - Jurnal: `docker logs --tail 50 expert-app`.
-- Admin qöşiş: `.env` → `ADMIN_EMAILS=a@gmail.com,b@gmail.com` → `docker restart expert-app`.
+- Admin qöşiş: `.env` → `ADMIN_EMAILS=a@gmail.com,b@gmail.com` → `bash /opt/expert/restart.sh`.
 - Olib taşlaş: `docker rm -f expert-app; rm /opt/3davr/deploy/contabo/sites/expert.caddy; docker exec davr-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; systemctl disable --now expert-update.timer expert-backup.timer`.

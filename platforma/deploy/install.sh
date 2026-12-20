@@ -21,7 +21,7 @@ chown -R 1000:1000 "$ROOT/data"
 
 if [ ! -f "$ROOT/.env" ]; then
   cat > "$ROOT/.env" <<EOF
-# Expert platformasi sozlamalari. Özgartirgandan söng:  docker restart expert-app
+# Expert platformasi sozlamalari. Özgartirgandan söng:  bash /opt/expert/restart.sh
 SITE_URL=https://$DOMAIN
 # Boşqaruv paneliga kira oladiganlar (vergul bilan). Aynan şu Gmail bilan kirgan odam admin böladi.
 ADMIN_EMAILS=${ADMIN_EMAILS:-}
@@ -37,6 +37,12 @@ EOF
   chmod 600 "$ROOT/.env"
 fi
 printf 'CADDY_NETWORK=%s\n' "$NET" > "$ROOT/compose.env"
+# .env özgarganda konteyner qayta yaratilişi kerak (oddiy "docker restart" yangi sozlamani öqimaydi)
+cat > "$ROOT/restart.sh" <<EOF
+#!/usr/bin/env bash
+docker compose --env-file $ROOT/compose.env -p expert -f $ROOT/repo/platforma/deploy/docker-compose.yml up -d --force-recreate && sleep 3 && docker logs --tail 1 expert-app
+EOF
+chmod +x "$ROOT/restart.sh"
 
 # pullik boblar arxivi /opt/expert ga köçirilgan bölsa — oçiladi
 for z in "$ROOT"/*.zip; do [ -f "$z" ] || continue
@@ -98,4 +104,4 @@ systemctl daemon-reload; systemctl enable -q --now expert-update.timer expert-ba
 sleep 3
 echo; docker ps --filter name=expert-app --format '{{.Names}}: {{.Status}}'
 docker logs --tail 3 expert-app 2>&1 | tail -1
-echo "Tayyor: https://$DOMAIN   Sozlamalar: $ROOT/.env   (özgartirgaç: docker restart expert-app)"
+echo "Tayyor: https://$DOMAIN   Sozlamalar: $ROOT/.env   (özgartirgaç: bash /opt/expert/restart.sh)"
