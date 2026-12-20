@@ -70,7 +70,7 @@ function renderShell() {
         <div class="lang-sw" style="margin-top:16px" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
       <div><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
       <div><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
-      <div><h6>${t('foot.pay')}</h6><div class="pay">${(CFG.payments && CFG.payments.card && CFG.payments.card.number && !(CFG.payments.payme && CFG.payments.payme.merchantId) ? [t('buy.card'), 'Uzcard', 'Humo'] : ['Payme', 'Click', 'Uzcard', 'Humo', 'Visa', 'Mastercard']).map(p => `<span class="chip">${p}</span>`).join('')}</div><p class="small" style="margin-top:14px">© 2026 ${esc(L(state.catalog.books[0].org))}</p></div>
+      <div><h6>${t('foot.pay')}</h6><div class="pay">${(CFG.payments && CFG.payments.card && CFG.payments.card.number && !(CFG.payments.payme && CFG.payments.payme.merchantId) ? [t('buy.card'), 'Uzcard', 'Humo'] : ['Payme', 'Click', 'Uzcard', 'Humo', 'Visa', 'Mastercard']).map(p => `<span class="chip">${p}</span>`).join('')}</div></div>
     </div></footer>
     <nav class="tabbar" aria-label="${t('nav.home')}">
       <a href="#/" data-nav="">${icon('home')}<span>${t('nav.home')}</span></a>
