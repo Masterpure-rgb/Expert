@@ -454,7 +454,11 @@ function audioTab(box, b, u) {
   $('audio', box).addEventListener('play', () => trackOnce('view', 'audio', b.id + '/' + u.n), { once: true });
 }
 function testTab(box, b, u) {
-  box.innerHTML = `<div style="padding:24px 0;max-width:720px"><div class="card audio-card">${icon('test', 'ico-lg')}<h3>${t('test.title')}</h3><p class="muted">${t('test.desc')}</p><a class="btn btn-primary" style="justify-self:start" href="${esc(u.test)}" target="_blank" rel="noopener">${icon('ext', 'ico-sm')} ${t('test.open')}</a></div></div>`;
+  box.innerHTML = `<div style="padding:24px 0 8px">
+    <div class="toolbar"><div><h3 style="font-size:20px">${t('test.title')}</h3><p class="muted small">${t('test.desc')}</p></div>
+      <a class="btn btn-cyan btn-sm" href="${esc(u.test)}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div>
+    <div class="frame frame-test"><iframe src="${esc(u.test)}" title="${esc(t('test.title'))}" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>`;
+  trackOnce('view', 'test', b.id + '/' + u.n);
 }
 
 // ================= video pleyer
@@ -497,11 +501,15 @@ async function mountPlayer(el, v, b) {
 function videosPage(view) {
   setTitle(t('nav.videos'));
   const vids = state.catalog.videos; const lessons = [...new Set(vids.filter(v => v.lesson > 0).map(v => v.lesson))].sort((a, b) => a - b);
-  const b0 = book('uch-olchovli');
+  const b0 = book('uch-olchovli'); const about = vids.filter(v => !v.lesson);
+  const mins = (xs) => Math.round(xs.reduce((n, v) => n + (v.duration || 0), 0) / 60);
+  const block = (head, cards) => `<section class="vles"><div class="vles-h">${head}</div><div class="vles-g">${cards}</div></section>`;
   view.innerHTML = `<div class="wrap page-enter section">
     <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('home.videosT')}</h2><p>${t('home.videosSub')}</p></div></div>
-    ${vids.filter(v => !v.lesson).length ? `<h3 style="margin:8px 0 14px">${t('video.about')}</h3><div class="vgrid" style="margin-bottom:36px">${vids.filter(v => !v.lesson).map(v => videoCard(v)).join('')}</div>` : ''}
-    ${lessons.map(n => { const u = b0 && unitOf(b0, n); return `<h3 style="margin:8px 0 4px">${t('video.lesson', { n })}${u ? ': ' + esc(L(u.title)) : ''}</h3>${u ? `<a class="small" href="#/k/${b0.id}/${n}">${t('unit.n', { n })} ${icon('right', 'ico-sm')}</a>` : ''}<div class="vgrid" style="margin:14px 0 36px">${vids.filter(v => v.lesson === n).map(v => videoCard(v, { showLesson: false })).join('')}</div>`; }).join('')}
+    <div class="vtop">${b0 ? `<a class="vbook" href="#/k/${b0.id}" style="--bk:${esc(b0.accent || '#F59E1B')}">${coverHtml(b0)}<div><span class="bk-kind">${esc(L(b0.kindLabel))}</span><b>${esc(L(b0.title))}</b><span class="muted small">${esc((b0.authors || []).join(', '))}</span><span class="vbook-sum">${t('video.total', { n: lessons.length, p: vids.filter(v => v.lesson > 0).length, m: mins(vids.filter(v => v.lesson > 0)) })}</span></div></a>` : ''}
+      ${about.map(v => videoCard(v)).join('')}</div>
+    ${lessons.map(n => { const u = b0 && unitOf(b0, n); const xs = vids.filter(v => v.lesson === n); const free = xs.every(v => v.free);
+      return block(`<span class="vles-n">${n}</span><h3>${u ? esc(L(u.title)) : t('video.lesson', { n })}</h3><span class="muted small">${t('video.parts3', { p: xs.length, m: mins(xs) })}${free ? ` <span class="badge badge-free">${t('unit.free')}</span>` : ''}</span>${u ? `<a class="small vles-read" href="#/k/${b0.id}/${n}">${icon('book', 'ico-sm')} ${t('video.readTopic')}</a>` : ''}`, xs.map(v => videoCard(v, { showLesson: false })).join('')); }).join('')}
   </div>`;
 }
 function watchPage(view, id) {
@@ -522,28 +530,56 @@ function watchPage(view, id) {
 // ================= narxlar
 function pricing(view) {
   setTitle(t('price.title'));
-  const b = book('uch-olchovli'); const eb = offerOf(b.id, 'ebook'), full = offerOf(b.id, 'full');
-  const usl = book('uslubiy-3d'); const ue = usl && offerOf(usl.id, 'ebook');
-  const li = (k, ok = true) => `<li class="${ok ? '' : 'no'}">${icon(ok ? 'check' : 'minus')}<span>${t('price.f.' + k)}</span></li>`;
-  const rows = [['cmp1', 1924], ['cmp2', 601], ['cmp3', 500], ['cmp4', Math.round(full.price / 1000), true], ['cmp5', 156]];
-  const max = 2000;
+  const books = state.catalog.books.filter(x => offerOf(x.id, 'ebook'));
+  const q = parseHash().query.get('k');
+  let b = books.find(x => x.id === q) || books[0];
+  const li = (txt, ok = true) => `<li class="${ok ? '' : 'no'}">${icon(ok ? 'check' : 'minus')}<span>${txt}</span></li>`;
+  const facts = (x) => {
+    const units = nUnits(x), uw = t('book.units' + sfx(x));
+    const labs = x.units.filter(u => u.lab && u.n > 0).length, audio = x.units.some(u => u.audio || u.audioPage);
+    const vids = state.catalog.videos.filter(v => v.book === x.id && v.lesson > 0).length, figs = (x.stats && x.stats.figures) || 0;
+    return { units, uw, labs, audio, vids, figs };
+  };
+  const minP = (x) => Math.min(...(x.offers || ['ebook']).map(o => (offerOf(x.id, o) || {}).price || Infinity));
+  const paint = () => {
+    const F = facts(b), eb = offerOf(b.id, 'ebook'), full = (b.offers || []).includes('full') && offerOf(b.id, 'full');
+    const acc = state.api.access(b.id), firstFree = b.units.find(u => u.free) || b.units[0];
+    const ownE = acc.text, ownF = acc.video && acc.offer === 'full';
+    const txt = li(t('price.g.allText', { n: F.units, u: F.uw })), fig = F.figs ? li(t('price.g.figs', { n: F.figs })) : '';
+    const labs = F.labs ? li(t('price.g.labs', { n: F.labs })) : '', aud = F.audio ? li(t('price.f.audio')) : '';
+    const vid = F.vids ? li(t('price.g.videos', { n: F.vids })) : '';
+    const buy = (o, own, primary) => own ? `<span class="badge badge-free plan-own">${icon('checkc')} ${t('book.owned')}</span>` : `<button class="btn ${primary ? 'btn-primary' : 'btn-ghost'} btn-block" data-plan="${o}">${t('book.buy')}</button>`;
+    $('[data-plans]', view).className = 'plans plans-' + (full ? 4 : 3);
+    $('[data-plans]', view).innerHTML = `
+      <div class="card plan"><h3>${t('price.free')}</h3><span class="muted small">${t('price.freeS')}</span><div class="p">0 <small>${cur()}</small></div>
+        <ul>${li(t('book.freeUnits', { n: freeCount(b) }))}${labs}${aud}${F.vids ? li(t('price.f.lesson1')) : ''}${li(t('price.g.allText', { n: F.units, u: F.uw }), false)}</ul>
+        <a class="btn btn-ghost btn-block" href="#/k/${esc(b.id)}/${firstFree.n}">${t('hero.start')}</a></div>
+      <div class="card plan ${full ? '' : 'hot'}">${full ? '' : `<span class="badge ribbon">${icon('star')} ${t('price.best')}</span>`}<h3>${t('offer.ebook')}</h3><span class="muted small">${t('price.forever')}</span><div class="p">${fmtPrice(eb.price)} <small>${cur()}</small></div>
+        <ul>${txt}${fig}${labs}${aud}${li(t('price.f.progress'))}${li(t('price.f.devices'))}${F.vids ? li(t('price.g.videos', { n: F.vids }), false) : ''}</ul>${buy('ebook', ownE, !full)}</div>
+      ${full ? `<div class="card plan hot"><span class="badge ribbon">${icon('star')} ${t('price.best')}</span><h3>${t('offer.full')}</h3><span class="muted small">${t('price.forever')}</span><div class="p">${fmtPrice(ownE && !ownF ? full.price - eb.price : full.price)} <small>${cur()}</small></div>
+        ${ownE && !ownF ? `<p class="small" style="color:var(--free);margin-top:-6px">${t('price.upgrade')}</p>` : ''}
+        <ul>${txt}${vid}${fig}${labs}${aud}${li(t('price.f.progress'))}${li(t('price.f.devices'))}</ul>${buy('full', ownF, true)}</div>` : ''}
+      <div class="card plan"><h3>${t('price.inst')}</h3><span class="muted small">${t('price.instS')}</span><div class="p plan-deal">${t('price.deal')}</div>
+        <ul>${li(t('price.g.allBooks', { n: books.length }))}${li(t('price.f.group'))}${li(t('price.f.stats'))}${li(t('price.f.online'))}</ul>
+        <a class="btn btn-ghost btn-block" href="${esc(CFG.contact && CFG.contact.telegram ? CFG.contact.telegram : '#/narxlar')}" target="_blank" rel="noopener">${icon('send', 'ico-sm')} ${t('price.contact')}</a></div>`;
+    $$('[data-pick]', view).forEach(x => x.setAttribute('aria-pressed', x.dataset.pick === b.id));
+    $('[data-cur]', view).innerHTML = `<a href="#/k/${esc(b.id)}">${esc(L(b.title))}</a><span>${esc(L(b.kindLabel))}, ${F.units} ${F.uw}</span>`;
+    const us = $('[data-us]', view); if (us) { const v = Math.round((full ? full.price : eb.price) / 1000); us.querySelector('.l').textContent = full ? t('offer.full') : t('offer.ebook'); us.querySelector('.v').textContent = fmtNum(v); us.querySelector('.bar').style.width = Math.max(2, v / 2000 * 100) + '%'; }
+    $$('[data-plan]', view).forEach(x => x.onclick = () => checkoutFlow(b, x.dataset.plan));
+  };
+  const rows = [['cmp1', 1924], ['cmp2', 601], ['cmp3', 500], ['cmp4', 0, true], ['cmp5', 156]];
   view.innerHTML = `<div class="wrap page-enter section">
-    <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('price.title')}</h2><p>${t('price.sub')}</p></div></div>
-    <div class="plans">
-      <div class="card plan"><h3>${t('price.free')}</h3><span class="muted small">${t('price.freeS')}</span><div class="p">0 <small>${cur()}</small></div><ul>${li('freeUnits')}${li('lesson1')}${li('labs')}${li('audio')}${li('allText', false)}${li('allVideo', false)}</ul><a class="btn btn-ghost btn-block" href="#/k/${b.id}/1">${t('hero.start')}</a></div>
-      <div class="card plan"><h3>${t('offer.ebook')}</h3><span class="muted small">${esc(L(b.title))}</span><div class="p">${fmtPrice(eb.price)} <small>${cur()}</small></div><ul>${li('allText')}${li('labs')}${li('audio')}${li('progress')}${li('devices')}${li('allVideo', false)}</ul><button class="btn btn-ghost btn-block" data-plan="ebook">${t('book.buy')}</button></div>
-      <div class="card plan hot"><span class="badge badge-acc ribbon" style="background:var(--accent);color:var(--accent-ink)">${icon('star')} ${t('offer.full')}</span><h3>${t('offer.full')}</h3><span class="muted small">${esc(L(b.title))}</span><div class="p">${fmtPrice(full.price)} <small>${cur()}</small></div><ul>${li('allText')}${li('allVideo')}${li('labs')}${li('audio')}${li('progress')}${li('devices')}</ul><button class="btn btn-primary btn-block" data-plan="full">${t('book.buy')}</button></div>
-      <div class="card plan"><h3>${t('price.inst')}</h3><span class="muted small">${t('price.instS')}</span><div class="p" style="font-size:24px">${t('price.deal')}</div><ul>${li('allText')}${li('allVideo')}${li('group')}${li('stats')}${li('online')}</ul><a class="btn btn-ghost btn-block" href="${esc(CFG.contact && CFG.contact.telegram ? CFG.contact.telegram : '#/narxlar')}" target="_blank" rel="noopener">${icon('send', 'ico-sm')} ${t('price.contact')}</a></div>
-    </div>
-    <h3 class="lib-h" style="margin-top:36px">${t('price.others')}</h3>
-    <div class="price-list">${state.catalog.books.filter(x => x.id !== b.id && offerOf(x.id, 'ebook')).map(x => `<div class="card price-row"><a href="#/k/${x.id}" class="pr-t">${icon('book', 'ico-lg')}<div><b>${esc(L(x.title))}</b><div class="small muted">${esc(L(x.kindLabel))} · ${nUnits(x)} ${t('book.units' + sfx(x))}, ${t('book.freeUnits', { n: freeCount(x) })}</div></div></a><div class="pr-p">${state.api.access(x.id).text ? `<span class="badge badge-free">${icon('checkc')} ${t('book.owned')}</span>` : `<span class="price">${fmtPrice(offerOf(x.id, 'ebook').price)}<small>${cur()}</small></span><button class="btn btn-ghost btn-sm" data-buy-book="${esc(x.id)}">${t('book.buy')}</button>`}</div></div>`).join('')}</div>
+    <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('price.title')}</h2><p>${t('price.sub2')}</p></div></div>
+    <div class="pick-books" role="group" aria-label="${t('price.pick')}">${books.map(x => `<button class="pb" data-pick="${esc(x.id)}" aria-pressed="${x.id === b.id}" style="--bk:${esc(x.accent || '#5CC8FF')}">${coverHtml(x)}<span class="pb-t">${esc(L(x.title))}</span><span class="pb-p">${state.api.access(x.id).text ? `${icon('checkc', 'ico-sm')} ${t('book.owned')}` : t('price.from', { p: fmtPrice(minP(x)) })}</span></button>`).join('')}</div>
+    <div class="pick-cur" data-cur></div>
+    <div data-plans></div>
     <section class="section" style="padding-bottom:0"><div class="card card-pad"><h2 style="font-size:24px">${t('price.cmpT')}</h2><p class="muted small" style="margin:6px 0 20px">${t('price.cmpS')}</p>
-      <div class="cmp">${rows.map(([k, v, us]) => `<div class="cmp-row ${us ? 'us' : ''}"><span class="l">${t('price.' + k)}</span><span><span class="bar" style="display:block;width:${Math.max(2, v / max * 100)}%"></span></span><span class="v">${fmtNum(v)}</span></div>`).join('')}</div>
+      <div class="cmp">${rows.map(([k, v, us]) => `<div class="cmp-row ${us ? 'us' : ''}" ${us ? 'data-us' : ''}><span class="l">${t('price.' + k)}</span><span><span class="bar" style="display:block;width:${Math.max(2, v / 2000 * 100)}%"></span></span><span class="v">${fmtNum(v)}</span></div>`).join('')}</div>
       <p class="small muted" style="margin-top:16px">ThriftBooks, Packt, Udemy, prom.uz</p></div></section>
     <section class="section faq" style="max-width:820px"><h2 style="font-size:24px;margin-bottom:10px">${t('price.faqT')}</h2>${[1, 2, 3, 4].map(i => `<details><summary>${t('price.q' + i)}${icon('down', 'ico-sm')}</summary><p>${t('price.a' + i)}</p></details>`).join('')}</section>
   </div>`;
-  $$('[data-plan]', view).forEach(x => x.onclick = () => checkoutFlow(b, x.dataset.plan));
-  $$('[data-buy-book]', view).forEach(x => x.onclick = () => checkoutFlow(book(x.dataset.buyBook), 'ebook'));
+  $$('[data-pick]', view).forEach(x => x.onclick = () => { b = book(x.dataset.pick); history.replaceState(null, '', '#/narxlar?k=' + b.id); paint(); });
+  paint();
 }
 
 // ================= kiriş

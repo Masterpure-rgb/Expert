@@ -148,7 +148,7 @@ catalog = {
             'kindLabel': {'uz': 'Uslubiy körsatma', 'ru': 'Методическое пособие', 'en': 'Lab manual'},
             'authors': ['F.M. Nuraliyev', 'S.N. Ibodullayev', 'N.B. Madetbayeva'],
             'org': {'uz': 'Muhammad al-Xorazmiy nomidagi TATU', 'ru': 'ТУИТ имени Мухаммада аль-Хорезми', 'en': 'Muhammad al-Khwarizmi TUIT'},
-            'year': 2026, 'pages': 96, 'lang': 'uz', 'cover': None, 'accent': '#0C9488',
+            'year': 2026, 'pages': 96, 'lang': 'uz', 'cover': 'assets/img/cover-u3d.webp', 'accent': '#0C9488',
             'about': {
                 'uz': 'Ön beşta amaliy iş Autodesk 3ds Max asosida: interfeys va primitivlardan polygonal modellaştiriş, splayn va NURBS, avatar, UV yoyiş, PBR materiallar, Arnold render va Unreal Engine uçun eksportgaça. Har bir işda QR orqali 3D model, savollar va 3ds Max simulyatori.',
                 'ru': 'Пятнадцать практических работ в Autodesk 3ds Max: от интерфейса и примитивов до полигонального моделирования, сплайнов и NURBS, аватара, UV-развёртки, PBR-материалов, рендера Arnold и экспорта в Unreal Engine. К каждой работе — 3D-модель, вопросы и симулятор 3ds Max.',
@@ -210,7 +210,7 @@ catalog['books'] += [
     {'id': 'kg-uslubiy', 'kind': 'uslubiy', 'course': COURSE_KG,
      'title': {'uz': 'Kompyuter grafikasi: amaliy maşğulotlar uçun uslubiy körsatma', 'ru': 'Компьютерная графика: методические указания к практическим занятиям', 'en': 'Computer Graphics: practical lessons manual'},
      'kindLabel': {'uz': 'Uslubiy körsatma', 'ru': 'Методическое пособие', 'en': 'Lab manual'},
-     'authors': ['F.M. Nuraliyev', 'S.N. Ibodullayev'], 'org': catalog['books'][0]['org'], 'year': 2026, 'pages': 88, 'lang': 'uz', 'cover': 'assets/img/cover-kg.webp', 'accent': '#1F4FA3',
+     'authors': ['F.M. Nuraliyev', 'S.N. Ibodullayev'], 'org': catalog['books'][0]['org'], 'year': 2026, 'pages': 88, 'lang': 'uz', 'cover': 'assets/img/cover-kg2.webp', 'accent': '#1F4FA3',
      'about': {'uz': 'Ön beşta amaliy iş C++ va OpenGL asosida: poligonal törlar va almaştirişlar, splayn egri çiziqlar va sirtlar, Brezenxeym algoritmlari, körinmas sirtlarni olib taşlaş, böyaş usullari, OpenGLʼda çiziş, yoritiş va optimallaştiriş, fraktallar va L-tizimlar. Har bir işda brauzerdagi laboratoriya va audio izoh bor.',
                'ru': 'Пятнадцать практических работ на C++ и OpenGL: полигональные сетки и преобразования, сплайновые кривые и поверхности, алгоритмы Брезенхэма, удаление невидимых поверхностей, закраска, рисование, освещение и оптимизация в OpenGL, фракталы и L-системы. К каждой работе — лаборатория в браузере и аудиообъяснение.',
                'en': "Fifteen practical assignments in C++ and OpenGL: polygon meshes and transforms, spline curves and surfaces, Bresenham's algorithms, hidden-surface removal, shading, drawing, lighting and optimization in OpenGL, fractals and L-systems. Each comes with an in-browser lab and an audio explanation."},
