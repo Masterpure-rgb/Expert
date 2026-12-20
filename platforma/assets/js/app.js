@@ -349,8 +349,8 @@ async function topicPage(view, bid, n, tab) {
     <nav class="tabs" role="tablist">${tabs.map(([k, ic, lab, cnt]) => `<a role="tab" href="#/k/${b.id}/${u.n}?tab=${k}" aria-selected="${k === tab}">${icon(ic, 'ico-sm')} ${lab}${cnt ? ` <span class="n">${cnt}</span>` : ''}</a>`).join('')}</nav>
     <div data-tab></div>
     <nav class="pager" style="margin-bottom:40px">
-      ${prev ? `<a class="card" href="#/k/${b.id}/${prev.n}"><span>${t('topic.prev')}</span><b>${prev.n}. ${esc(L(prev.title))}</b></a>` : '<span></span>'}
-      ${next ? `<a class="card next" href="#/k/${b.id}/${next.n}"><span>${t('topic.next')}</span><b>${next.n}. ${esc(L(next.title))}</b></a>` : '<span></span>'}
+      ${prev ? `<a class="card prev" href="#/k/${b.id}/${prev.n}"><span>${icon('left', 'ico-sm')} ${t('topic.prev')}</span><b>${esc(unitLabel(b, prev.n))}. ${esc(L(prev.title))}</b></a>` : ''}
+      ${next ? `<a class="card next" href="#/k/${b.id}/${next.n}"><span>${t('topic.next')} ${icon('right', 'ico-sm')}</span><b>${esc(unitLabel(b, next.n))}. ${esc(L(next.title))}</b></a>` : ''}
     </nav></div>`;
   wireSocial(view); refreshCounts(view);
   const box = $('[data-tab]', view);
