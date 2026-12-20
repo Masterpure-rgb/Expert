@@ -5,15 +5,16 @@ services:
     container_name: expert-app
     restart: unless-stopped
     user: "1000:1000"
-    working_dir: /app
+    working_dir: /repo/platforma
     command: ["node", "--disable-warning=ExperimentalWarning", "backend/server.mjs"]
     env_file: /opt/expert/.env
     environment:
       PORT: "8080"
-      SITE_DIR: /app
+      SITE_DIR: /repo/platforma
+      WEB_DIR: /repo
       DATA_DIR: /data
     volumes:
-      - /opt/expert/repo/platforma:/app:ro
+      - /opt/expert/repo:/repo:ro
       - /opt/expert/data:/data
     networks: [caddy]
     healthcheck:

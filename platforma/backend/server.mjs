@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 const E = process.env;
 const PORT = Number(E.PORT || 8080);
 const SITE = path.resolve(E.SITE_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
+const WEB = E.WEB_DIR ? path.resolve(E.WEB_DIR) : path.resolve(SITE, '..'); // kitobning interaktiv ilovasi (laboratoriya, test, audio) — /web/ ostida
 const DATA = path.resolve(E.DATA_DIR || path.join(SITE, '..', '..', 'expert-data'));
 const SITE_URL = (E.SITE_URL || '').replace(/\/$/, '');
 const list = (v) => String(v || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
@@ -194,7 +195,7 @@ function body(req, max = 3e6) {
 const ipOf = (req) => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const need = (u) => { if (!u) throw bad(401, 'auth'); return u; };
 const needAdmin = (u) => { if (!isAdminUser(u)) throw bad(403, 'admin'); return u; };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gif': 'image/gif' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.pdf': 'application/pdf', '.wasm': 'application/wasm', '.vtt': 'text/vtt; charset=utf-8', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.gif': 'image/gif' };
 const HIDDEN = /^\/(backend|server|android|deploy)(\/|$)|\/\.|\.(md|py|mjs|sh|env|db)$/i;
 function sendFile(req, res, file, cache) {
   let st; try { st = fs.statSync(file); } catch { return false; }
@@ -219,10 +220,14 @@ function sendFile(req, res, file, cache) {
 }
 function serveStatic(req, res, pathname) {
   let p; try { p = decodeURIComponent(pathname); } catch { p = '/'; }
+  let root = SITE;
+  if (p === '/web') { res.writeHead(301, { Location: '/web/' }); return res.end(); }
+  if (p.startsWith('/web/')) { root = WEB; p = p.slice(4); if (/^\/(platforma|\.git)(\/|$)/.test(p)) { res.writeHead(404); return res.end('Not found'); } }
   if (p.includes('\0') || HIDDEN.test(p)) { res.writeHead(404); return res.end('Not found'); }
   if (p.endsWith('/')) p += 'index.html';
-  const file = path.join(SITE, p);
-  if (!file.startsWith(SITE + path.sep)) { res.writeHead(404); return res.end('Not found'); }
+  const file = path.join(root, p);
+  if (!file.startsWith(root + path.sep)) { res.writeHead(404); return res.end('Not found'); }
+  if (root === WEB && !path.extname(p) && fs.existsSync(path.join(file, 'index.html'))) { res.writeHead(301, { Location: '/web' + p + '/' }); return res.end(); }
   const longCache = /^\/assets\/(fonts|vendor|img)\//.test(p) || /^\/media\//.test(p) || /^\/content\/[^/]+\/img\//.test(p);
   if (sendFile(req, res, file, longCache ? 'public, max-age=604800' : 'no-cache')) return;
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found');

@@ -25,7 +25,8 @@ function mergeOverrides(cat, ov) {
   return { ...cat, books: [...books, ...newBooks].filter(b => !b._deleted), videos: [...vids, ...newVids].filter(v => !v._deleted), offers };
 }
 export async function reloadCatalog() {
-  const base = state.baseCatalog || (state.baseCatalog = await fetch('data/catalog.json', { cache: 'no-cache' }).then(r => r.json()));
+  // öz serverida kitobning interaktiv ilovasi /web/ ostida turadi (GitHub Pages'da — bir pogʻona yuqorida)
+  const base = state.baseCatalog || (state.baseCatalog = await fetch('data/catalog.json', { cache: 'no-cache' }).then(r => r.text()).then(s => JSON.parse(state.api.mode === 'server' ? s.replace(/"\.\.\//g, '"web/') : s)));
   const ov = state.api.admin && state.api.admin.overrides ? await state.api.admin.overrides() : null;
   state.catalog = mergeOverrides(base, ov);
 }
@@ -67,7 +68,7 @@ function renderShell() {
     <footer class="foot"><div class="wrap foot-in">
       <div><a class="brand" href="#/">${BRAND_SVG}<span class="brand-name">${esc(CFG.name || 'Expert')}</span></a><p style="margin-top:12px;max-width:42ch">${t('foot.about')}</p>
         <div class="lang-sw" style="margin-top:16px" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
-      <div><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="../">${t('foot.site')}</a></div>
+      <div><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
       <div><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
       <div><h6>${t('foot.pay')}</h6><div class="pay">${(CFG.payments && CFG.payments.card && CFG.payments.card.number && !(CFG.payments.payme && CFG.payments.payme.merchantId) ? [t('buy.card'), 'Uzcard', 'Humo'] : ['Payme', 'Click', 'Uzcard', 'Humo', 'Visa', 'Mastercard']).map(p => `<span class="chip">${p}</span>`).join('')}</div><p class="small" style="margin-top:14px">© 2026 ${esc(L(state.catalog.books[0].org))}</p></div>
     </div></footer>
