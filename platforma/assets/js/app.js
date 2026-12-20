@@ -66,7 +66,7 @@ function renderShell() {
     </div></header>
     <main id="view" tabindex="-1"></main>
     <footer class="foot"><div class="wrap foot-in">
-      <div><a class="brand foot-brand" href="#/">${BRAND_SVG}<span class="brand-name">${esc(CFG.name || 'Expert')}</span></a><p style="margin-top:12px;max-width:42ch">${t('foot.about')}</p>
+      <div><a class="brand foot-brand" href="#/">${BRAND_SVG}<span class="brand-name">${esc(CFG.name || 'Expert')}</span></a>
         <div class="lang-sw" style="margin-top:16px" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
       <div><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
       <div><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
