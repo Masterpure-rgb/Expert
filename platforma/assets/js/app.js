@@ -1,8 +1,10 @@
 // Expert platformasi — asosiy ilova: qobiq, router va sahifalar.
-import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, parseHash, go } from './core.js';
+import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, shareUrl, closeModals, parseHash, go } from './core.js';
 import { createDemoApi } from './api-demo.js';
 import { initProtect, protectText, protectVideo } from './protect.js';
 
+// toza havola bilan kirilgan (masalan /k/uch-olchovli/6): ilova manziliga aylantiriladi
+{ const m = /^\/((?:k\/[\w-]+(?:\/\d+)?)|(?:video\/[\w-]+))\/?$/.exec(location.pathname); if (m) history.replaceState(null, '', '/' + location.search + '#/' + m[1]); }
 const root = document.getElementById('app');
 let disposers = [];
 const dispose = () => { disposers.forEach(f => { try { f(); } catch { } }); disposers = []; };
@@ -34,6 +36,8 @@ const book = (id) => state.catalog.books.find(b => b.id === id);
 const unitOf = (b, n) => b && b.units.find(u => u.n === Number(n));
 const blockOf = (b, u) => (b.blocks || []).find(x => x.n === u.block);
 const videosOf = (b, u) => state.catalog.videos.filter(v => v.book === b.id && v.unit === u.n).sort((a, c) => a.part - c.part);
+const isSoon = (v) => !!(state.api.videoPending && state.api.videoPending(v));
+const lessonVideos = (bid) => state.catalog.videos.filter(v => v.lesson > 0 && !isSoon(v) && (!bid || v.book === bid));
 const videoById = (id) => state.catalog.videos.find(v => v.id === id);
 const offerOf = (bid, o) => state.catalog.offers[bid + ':' + o];
 const sfx = (b) => b.unitKind === 'bob' ? 'B' : b.unitKind === 'lab' ? 'L' : b.kind === 'uslubiy' ? 'U' : '';
@@ -61,7 +65,7 @@ function renderShell() {
       <button class="icon-btn" data-search aria-label="${t('search')}">${icon('search')}</button>
       <div class="lang-sw hide-m" role="group" aria-label="${t('language')}">${LANGS.map(l => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join('')}</div>
       <button class="icon-btn hide-m" data-theme-toggle aria-label="${t('theme')}">${icon(state.theme === 'dark' ? 'sun' : 'moon')}</button>
-      ${u ? `<a class="avatar" href="#/kabinet" aria-label="${t('nav.account')}" title="${esc(u.name || u.email || u.phone)}">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(initials(u.name || u.email || u.phone))}</a>`
+      ${u ? `<span class="avatar-w" data-wait><a class="avatar" href="#/kabinet" aria-label="${t('nav.account')}" title="${esc(u.name || u.email || u.phone)}">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(initials(u.name || u.email || u.phone))}</a></span>`
         : `<button class="btn btn-primary btn-sm" data-login>${icon('login', 'ico-sm')} ${t('login')}</button>`}
     </div></header>
     <main id="view" tabindex="-1"></main>
@@ -101,7 +105,7 @@ async function route(keepScroll = false) {
   const path = raw.split('?')[0];
   const view = $('#view'); if (!view) return;
   markNav(parts[0] === 'k' ? 'kutubxona' : parts[0]);
-  if (!keepScroll && path !== lastPath) window.scrollTo(0, 0);
+  if (!keepScroll && path !== lastPath) { window.scrollTo(0, 0); if (lastPath != null) closeModals(); }
   lastPath = path;
   try {
     const [a, b, c] = parts;
@@ -109,17 +113,25 @@ async function route(keepScroll = false) {
     if (a === 'kutubxona') return library(view);
     if (a === 'k' && b && !c) return bookPage(view, b);
     if (a === 'k' && b && c) return topicPage(view, b, c, query.get('tab') || 'matn');
-    if (a === 'video' && !b) return videosPage(view);
+    if ((a === 'video' || a === 'videolar') && !b) return videosPage(view);
     if (a === 'video' && b) return watchPage(view, b);
     if (a === 'narxlar') return pricing(view);
-    if (a === 'kabinet') return account(view, b || '');
-    if (a === 'admin') return adminPage(view, b || '');
+    if (a === 'kabinet') { await account(view, b || ''); navIntoView(view); return paintWait(); }
+    if (a === 'admin') { await adminPage(view, b || ''); navIntoView(view); return paintWait(); }
     if (a === 'maxfiylik' || a === 'shartlar') return legal(view, a);
     if (a === 'kirish') { home(view); return authFlow(); }
     if (a === 'qr' && b) return qrApprove(view, b);
     notFound(view);
-  } catch (e) { console.error(e); view.innerHTML = `<div class="wrap empty">${icon('alert')}<h3>${t('err.generic')}</h3></div>`; }
+  } catch (e) { console.error(e); view.innerHTML = `<div class="wrap empty">${icon('alert')}<h3>${t('err.generic')}</h3></div>`; } finally { paintWait(); }
 }
+// adminda: tasdiq kutayotgan tölovlar soni avatar yonida va menyuda körinadi
+function paintWait() {
+  const n = state.api.waiting ? state.api.waiting() : 0;
+  $$('[data-wait]').forEach(w => { let d = $('.dot', w); if (!n) { d && d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'dot'; w.append(d); } d.textContent = n > 99 ? '99+' : n; });
+  $$('[data-cnt]').forEach(c => { c.textContent = n; c.hidden = !n; });
+}
+// telefonda bölimlar qatori yon tomonga suriladi: joriy bölim körinib tursin
+const navIntoView = (view) => { const n = $('.acc-nav', view), a = n && $('[aria-current="page"]', n); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; };
 function setTitle(s) { document.title = (s ? s + ' — ' : '') + (CFG.name || 'Expert'); }
 
 // ================= komponentlar
@@ -131,7 +143,7 @@ function coverHtml(b, extra = '') {
 }
 function bookCard(b) {
   const acc = state.api.access(b.id), p = progressPct(b);
-  const vids = state.catalog.videos.filter(v => v.book === b.id && v.lesson > 0).length;
+  const vids = lessonVideos(b.id).length;
   return `<a class="card bk" href="#/k/${esc(b.id)}" style="--bk:${esc(b.accent || '#5CC8FF')}">
     <div class="bk-stage">${coverHtml(b)}</div>
     <div class="bk-body"><span class="bk-kind">${esc(L(b.kindLabel))}</span><h3>${esc(L(b.title))}</h3><div class="auth">${esc((b.authors || []).join(', '))}</div>
@@ -145,8 +157,8 @@ function videoCard(v, { showLesson = true } = {}) {
   const pos = state.api.videoPos(v.id); const pct = pos && pos.dur ? Math.min(100, Math.round(pos.sec / pos.dur * 100)) : 0;
   const title = v.lesson ? `${showLesson ? t('video.lesson', { n: v.lesson }) + ', ' : ''}${t('video.part', { n: v.part })}` : t('video.about');
   return `<a class="vcard" href="#/video/${esc(v.id)}">
-    <div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy">${open ? '' : '<span class="lockveil"></span>'}
-      <span class="st">${v.free ? `<span class="badge badge-free">${t('unit.free')}</span>` : open ? '' : `<span class="badge badge-lock">${icon('lock')} ${t('unit.locked')}</span>`}</span>
+    <div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy">${open && !isSoon(v) ? '' : '<span class="lockveil"></span>'}
+      <span class="st">${isSoon(v) ? `<span class="badge badge-soon">${t('video.soon')}</span>` : v.free ? `<span class="badge badge-free">${t('unit.free')}</span>` : open ? '' : `<span class="badge badge-lock">${icon('lock')} ${t('unit.locked')}</span>`}</span>
       <span class="dur">${fmtDur(v.duration)}</span>${pct ? `<span class="pbar"><i style="width:${pct}%"></i></span>` : ''}</div>
     <h4>${esc(v.title)}</h4><div class="meta">${esc(title)}</div></a>`;
 }
@@ -202,7 +214,7 @@ function home(view) {
   setTitle('');
   const b0 = state.catalog.books[0];
   const allUnits = state.catalog.books.reduce((s, b) => s + (b.kind !== 'uslubiy' ? nUnits(b) : 0), 0);
-  const lessons = state.catalog.videos.filter(v => v.lesson > 0);
+  const lessons = lessonVideos();
   const labs = state.catalog.books.reduce((n, b) => n + b.units.filter(u => u.lab && u.n > 0).length, 0);
   const cont = continueItems();
   view.innerHTML = `<div class="page-enter">
@@ -275,7 +287,7 @@ function bookPage(view, id) {
   const b = book(id); if (!b) return notFound(view);
   setTitle(L(b.title)); trackOnce('view', 'book', b.id);
   const acc = state.api.access(b.id); const p = state.api.progress(b.id); const pct = progressPct(b);
-  const vids = state.catalog.videos.filter(v => v.book === b.id && v.lesson > 0);
+  const vids = lessonVideos(b.id);
   const startN = p.last || (b.units[0] && b.units[0].n) || 1;
   const groups = (b.blocks && b.blocks.length) ? b.blocks.map(bl => ({ bl, units: b.units.filter(u => u.block === bl.n) })).filter(g => g.units.length) : [{ bl: null, units: b.units }];
   view.innerHTML = `<div class="wrap page-enter">
@@ -469,13 +481,16 @@ function testTab(box, b, u) {
 }
 
 // ================= video pleyer
-async function mountPlayer(el, v, b) {
+async function mountPlayer(el, v, b, next = null) {
+  if (isSoon(v)) {
+    el.innerHTML = `<div class="player"><div class="player-lock"><img src="${esc(v.poster)}" alt=""><div>${icon('clock', 'ico-lg')}<h3>${t('video.soonT')}</h3><p>${t('video.soonS')}</p>${b && v.unit ? `<a class="btn btn-primary" href="#/k/${esc(b.id)}/${v.unit}">${icon('book', 'ico-sm')} ${t('video.readTopic')}</a>` : ''}</div></div></div><h2 style="font-size:22px;margin-top:16px">${esc(v.title)}</h2>`; return;
+  }
   let src = state.api.videoSrc(v, b && b.id);
   if (src && typeof src.then === 'function') { el.innerHTML = '<div class="player skeleton"></div>'; src = await src; if (!el.isConnected) return; } const vtt = state.api.videoVtt ? state.api.videoVtt(v, b && b.id) : null;
   if (!src) {
     const loggedIn = !!state.user;
     if (b && state.api.access(b.id).video) { el.innerHTML = `<div class="player"><div class="player-lock"><img src="${esc(v.poster)}" alt=""><div>${icon('shield', 'ico-lg')}<h3>${t('book.owned')}</h3><p>${t('video.serverOnly')}</p></div></div></div><h2 style="font-size:22px;margin-top:16px">${esc(v.title)}</h2>`; return; }
-    el.innerHTML = `<div class="player"><div class="player-lock"><img src="${esc(v.poster)}" alt=""><div>${icon('lock', 'ico-lg')}<h3>${t('video.lockedT')}</h3><p>${t('video.lockedS')}</p>
+    el.innerHTML = `<div class="player"><div class="player-lock"><img src="${esc(v.poster)}" alt=""><div>${icon('lock', 'ico-lg')}<h3>${t('video.lockedT')}</h3><p>${t('video.lockedS', { n: lessonVideos(v.book).length })}</p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-primary" data-buyv>${t('offer.full')}: ${fmtPrice((offerOf(v.book, 'full') || {}).price || 0)} ${cur()}</button>${loggedIn ? '' : `<button class="btn btn-ghost" style="color:#fff" data-loginv>${t('login')}</button>`}</div></div></div></div>
       <h2 style="font-size:22px;margin-top:16px">${esc(v.title)}</h2>`;
     const bb = $('[data-buyv]', el); if (bb) bb.onclick = () => checkoutFlow(book(v.book), 'full');
@@ -488,7 +503,8 @@ async function mountPlayer(el, v, b) {
       <div><h2 style="font-size:22px">${esc(v.title)}</h2><div class="small muted" style="margin-top:4px">${v.lesson ? `${t('video.lesson', { n: v.lesson })}, ${t('video.part', { n: v.part })}, ` : ''}${t('video.minutes', { n: Math.round(v.duration / 60) })}</div></div>
       ${socialRow('video', v.id, v.title, '#/video/' + v.id)}
     </div>
-    <div class="speed"><span class="small muted">${t('video.speed')}:</span><div class="seg">${[0.75, 1, 1.25, 1.5, 2].map(s => `<button data-sp="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</div></div>
+    <div class="speed"><span class="small muted">${t('video.speed')}:</span><div class="seg">${[0.75, 1, 1.25, 1.5, 2].map(s => `<button data-sp="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</div><span class="small muted vkeys">${t('video.keys')}</span></div>
+    ${vtt ? `<details class="card vtext" data-vtext><summary>${icon('text', 'ico-sm')}<b>${t('video.text')}</b><span class="small muted">${t('video.textS')}</span></summary><div class="vtext-in"></div></details>` : ''}
     ${state.api.publicStats ? `<div class="counts" data-counts="video|${esc(v.id)}"></div>` : ''}`;
   wireSocial(el); refreshCounts(el);
   const video = $('video', el);
@@ -499,12 +515,58 @@ async function mountPlayer(el, v, b) {
     if (!counted && video.currentTime > 5) { counted = true; trackOnce('view', 'video', v.id); }
     if (Date.now() - lastSave > 4000) { lastSave = Date.now(); state.api.setVideoPos(v.id, video.currentTime, video.duration); }
   });
-  video.addEventListener('ended', () => { state.api.setVideoPos(v.id, video.duration, video.duration); if (v.lesson) state.api.track('complete', 'video', v.id); });
-  $$('[data-sp]', el).forEach(x => x.onclick = () => { video.playbackRate = Number(x.dataset.sp); $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', y === x)); });
+  video.addEventListener('ended', () => { state.api.setVideoPos(v.id, video.duration, video.duration); if (v.lesson) state.api.track('complete', 'video', v.id); if (next) disposers.push(upNext($('.player', el), next)); });
+  const savedRate = Number(ls.get('v.rate', 1)); if ([0.75, 1.25, 1.5, 2].includes(savedRate)) { video.playbackRate = savedRate; $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', Number(y.dataset.sp) === savedRate)); }
+  if (vtt) disposers.push(lessonText($('[data-vtext]', el), video, vtt));
+  disposers.push(videoKeys(video, $('.player', el)));
+  $$('[data-sp]', el).forEach(x => x.onclick = () => { video.playbackRate = Number(x.dataset.sp); ls.set('v.rate', video.playbackRate); $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', y === x)); });
   disposers.push(protectVideo($('.player', el)));
   const wmEl = $('.wm', el); if (wmEl) { const iv = setInterval(() => { wmEl.style.top = (4 + Math.random() * 80) + '%'; wmEl.style.right = (3 + Math.random() * 60) + '%'; }, 20000); disposers.push(() => clearInterval(iv)); }
   disposers.push(() => { try { if (video.currentTime) state.api.setVideoPos(v.id, video.currentTime, video.duration); video.pause(); } catch { } });
 }
+// klaviatura: boşliq, strelkalar, F, C, M — kiritiş maydonida bölmasa
+function videoKeys(video, player) {
+  const on = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.isContentEditable || document.querySelector('.scrim')) return;
+    const k = e.key.toLowerCase(); const seek = (d) => { video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + d)); };
+    if (e.target === video && (k === ' ' || k.startsWith('arrow'))) return; // brauzerning öz boşqaruvi işlaydi
+    if (k === ' ' || k === 'k') video.paused ? video.play().catch(() => { }) : video.pause(); else if (k === 'arrowleft') seek(-5); else if (k === 'arrowright') seek(5); else if (k === 'j') seek(-10); else if (k === 'l') seek(10);
+    else if (k === 'm') video.muted = !video.muted; else if (k === 'f') { const b = $('.fs-btn', player); b && b.click(); } else if (k === 'c') { const tr = video.textTracks[0]; if (tr) tr.mode = tr.mode === 'showing' ? 'disabled' : 'showing'; } else return;
+    e.preventDefault();
+  };
+  document.addEventListener('keydown', on); return () => document.removeEventListener('keydown', on);
+}
+// dars matni: subtitr gaplari röyxati — bosilsa video öşa joyga ötadi, video yurganda joriy gap ajratiladi
+function lessonText(box, video, url) {
+  if (!box) return () => { };
+  const inner = $('.vtext-in', box); let cues = null, cur = -1, dead = false;
+  const sec = (s) => s.trim().replace(',', '.').split(':').reduce((a, x) => a * 60 + Number(x), 0);
+  const parse = (txt) => { const out = []; for (const bl of txt.replace(/\r/g, '').split(/\n\n+/)) { const ls_ = bl.split('\n'); const i = ls_.findIndex(x => x.includes('-->')); if (i < 0) continue; const [a, b] = ls_[i].split('-->'); const tx = ls_.slice(i + 1).join(' ').replace(/<[^>]+>/g, '').trim(); if (tx) out.push({ a: sec(a), b: sec(b.trim().split(/\s/)[0]), t: tx }); } return out; };
+  // qisqa bölaklar tugallangan gapga birlaştiriladi
+  const join = (cs) => { const out = []; for (const c of cs) { const p = out[out.length - 1]; if (p && !/[.!?…:»]$/.test(p.t) && c.a - p.b < 1.2) { p.t += ' ' + c.t; p.b = c.b; } else out.push({ ...c }); } return out; };
+  const fmt = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  const paint = () => { if (!cues || !box.open) return; let i = -1; const n = video.currentTime + .15; for (let q = 0; q < cues.length && cues[q].a <= n; q++) i = q; if (i === cur) return; cur = i; $$('[aria-current]', inner).forEach(x => x.removeAttribute('aria-current')); const el = i >= 0 && $(`[data-c="${i}"]`, inner); if (el) { el.setAttribute('aria-current', 'true'); const f = $('[data-follow]', inner), L_ = $('.vlines', inner); if (f && f.checked && !video.paused) L_.scrollTo({ top: el.offsetTop - L_.offsetTop - L_.clientHeight / 2 + el.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } };
+  const load = async () => {
+    if (cues || dead) return; cues = [];
+    try { const r = await fetch(url, { credentials: 'same-origin' }); if (!r.ok) throw 0; cues = join(parse(await r.text())); } catch { cues = null; box.remove(); return; }
+    inner.innerHTML = `<div class="vtext-bar"><input class="input" type="search" placeholder="${t('video.find')}" aria-label="${t('video.find')}"><label class="check"><input type="checkbox" data-follow checked><span>${t('video.follow')}</span></label></div><div class="vlines">${cues.map((c, i) => `<button type="button" data-c="${i}"><span>${fmt(c.a)}</span>${esc(c.t)}</button>`).join('')}<p class="muted small vnone" hidden>${t('video.noFind')}</p></div>`;
+    const norm = (x) => x.toLowerCase().replace(/[ʼ’'`ʻ‘]/g, '').replace(/sh/g, 'ş').replace(/ch/g, 'ç').replace(/ö|oʻ/g, 'o').replace(/ğ/g, 'g');
+    $('input[type=search]', inner).oninput = (e) => { const q = norm(e.target.value.trim()); let n = 0; $$('[data-c]', inner).forEach(b => { const ok = !q || norm(cues[b.dataset.c].t).includes(q); b.hidden = !ok; if (ok) n++; }); $('.vnone', inner).hidden = n > 0; };
+    inner.onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; video.currentTime = cues[b.dataset.c].a; video.play().catch(() => { }); };
+    paint();
+  };
+  box.addEventListener('toggle', () => { if (box.open) { load(); cur = -2; paint(); } });
+  video.addEventListener('timeupdate', paint); return () => { dead = true; };
+}
+// qism tugagaç: keyingi qismga ötiş taklifi (10 soniya)
+function upNext(player, v) {
+  let s = 10; const el = document.createElement('div'); el.className = 'upnext';
+  el.innerHTML = `<div><span class="small">${t('video.next')}</span><h3>${esc(v.title)}</h3><p data-s>${t('video.nextIn', { s })}</p><div class="un-row"><button class="btn btn-primary btn-sm" data-go>${icon('play', 'ico-sm')} ${t('video.play')}</button><button class="btn btn-ghost btn-sm" data-no>${t('video.stay')}</button></div></div><img src="${esc(v.poster)}" alt="">`;
+  player.append(el); const stop = () => { clearInterval(iv); el.remove(); }; const go_ = () => { stop(); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); autoplayNext = v.id; location.hash = '#/video/' + v.id; };
+  const iv = setInterval(() => { if (!el.isConnected) return stop(); if (document.hidden) return; s--; if (s <= 0) return go_(); $('[data-s]', el).textContent = t('video.nextIn', { s }); }, 1000);
+  $('[data-go]', el).onclick = go_; $('[data-no]', el).onclick = stop; const vd = $('video', player); vd && vd.addEventListener('play', stop, { once: true }); return stop;
+}
+let autoplayNext = null;
 function videosPage(view) {
   setTitle(t('nav.videos'));
   const vids = state.catalog.videos; const lessons = [...new Set(vids.filter(v => v.lesson > 0).map(v => v.lesson))].sort((a, b) => a - b);
@@ -513,7 +575,7 @@ function videosPage(view) {
   const block = (head, cards) => `<section class="vles"><div class="vles-h">${head}</div><div class="vles-g">${cards}</div></section>`;
   view.innerHTML = `<div class="wrap page-enter section">
     <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('home.videosT')}</h2><p>${t('home.videosSub')}</p></div></div>
-    <div class="vtop">${b0 ? `<a class="vbook" href="#/k/${b0.id}" style="--bk:${esc(b0.accent || '#F59E1B')}">${coverHtml(b0)}<div><span class="bk-kind">${esc(L(b0.kindLabel))}</span><b>${esc(L(b0.title))}</b><span class="muted small">${esc((b0.authors || []).join(', '))}</span><span class="vbook-sum">${t('video.total', { n: lessons.length, p: vids.filter(v => v.lesson > 0).length, m: mins(vids.filter(v => v.lesson > 0)) })}</span></div></a>` : ''}
+    <div class="vtop">${b0 ? `<a class="vbook" href="#/k/${b0.id}" style="--bk:${esc(b0.accent || '#F59E1B')}">${coverHtml(b0)}<div><span class="bk-kind">${esc(L(b0.kindLabel))}</span><b>${esc(L(b0.title))}</b><span class="muted small">${esc((b0.authors || []).join(', '))}</span><span class="vbook-sum">${t('video.total', { n: new Set(lessonVideos().map(v => v.lesson)).size, p: lessonVideos().length, m: mins(lessonVideos()) })}</span></div></a>` : ''}
       ${about.map(v => videoCard(v)).join('')}</div>
     ${lessons.map(n => { const u = b0 && unitOf(b0, n); const xs = vids.filter(v => v.lesson === n); const free = xs.every(v => v.free);
       return block(`<span class="vles-n">${n}</span><h3>${u ? esc(L(u.title)) : t('video.lesson', { n })}</h3><span class="muted small">${t('video.parts3', { p: xs.length, m: mins(xs) })}${free ? ` <span class="badge badge-free">${t('unit.free')}</span>` : ''}</span>${u ? `<a class="small vles-read" href="#/k/${b0.id}/${n}">${icon('book', 'ico-sm')} ${t('video.readTopic')}</a>` : ''}`, xs.map(v => videoCard(v, { showLesson: false })).join('')); }).join('')}
@@ -531,7 +593,9 @@ function watchPage(view, id) {
         ${list.map(x => `<a class="pitem" href="#/video/${x.id}" aria-current="${x.id === v.id}"><div class="vthumb"><img src="${esc(x.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(x.duration)}</span></div><div><b>${esc(x.title)}</b><span>${x.lesson ? t('video.part', { n: x.part }) : ''}${x.free ? (x.lesson ? ', ' : '') + t('unit.free') : ''}</span></div></a>`).join('')}
         ${u ? `<a class="card" style="display:flex;gap:12px;align-items:center;padding:14px;margin-top:10px;color:var(--text);text-decoration:none" href="#/k/${b.id}/${u.n}">${icon('book', 'ico-lg')}<div><b style="display:block;font-size:14px">${esc(L(u.title))}</b><span class="small muted">${unitLabel(b, u.n)}, ${t('unit.read')}</span></div></a>` : ''}
       </div></div></div>`;
-  mountPlayer($('[data-player]', view), v, b);
+  const seq = state.catalog.videos.filter(x => x.book === v.book && x.lesson > 0).sort((p, q) => p.lesson - q.lesson || p.part - q.part), at = seq.findIndex(x => x.id === v.id);
+  const nx = at >= 0 ? seq.slice(at + 1).find(x => !isSoon(x)) : null; const nextOk = nx && (nx.free || (b && state.api.access(b.id).video)) ? nx : null;
+  mountPlayer($('[data-player]', view), v, b, nextOk).then(() => { if (autoplayNext === v.id) { autoplayNext = null; const vd = $('[data-player] video', view); vd && vd.play().catch(() => { }); } });
 }
 
 // ================= narxlar
@@ -544,7 +608,7 @@ function pricing(view) {
   const facts = (x) => {
     const units = nUnits(x), uw = t('book.units' + sfx(x));
     const labs = x.units.filter(u => u.lab && u.n > 0).length, audio = x.units.some(u => u.audio || u.audioPage);
-    const vids = state.catalog.videos.filter(v => v.book === x.id && v.lesson > 0).length, figs = (x.stats && x.stats.figures) || 0;
+    const vids = lessonVideos(x.id).length, figs = (x.stats && x.stats.figures) || 0;
     return { units, uw, labs, audio, vids, figs };
   };
   const minP = (x) => Math.min(...(x.offers || ['ebook']).map(o => (offerOf(x.id, o) || {}).price || Infinity));
@@ -906,11 +970,11 @@ function notFound(view) { setTitle(t('notFound')); view.innerHTML = `<div class=
     console.error(e); root.innerHTML = `<div class="wrap section"><div class="empty">${icon('alert')}<h3>${t('err.network')}</h3><button class="btn btn-primary" onclick="location.reload()">↻</button></div></div>`; return;
   }
   let first = true;
-  state.api.onAuth((u) => { const changed = (state.user && state.user.uid) !== (u && u.uid) || (u && state.user && u.name !== state.user.name); state.user = u; if (!first && changed) { renderShell(); route(true); } });
-  renderShell(); first = false;
+  state.api.onAuth((u) => { const changed = (state.user && state.user.uid) !== (u && u.uid) || (u && state.user && u.name !== state.user.name); state.user = u; if (!first && changed) { renderShell(); paintWait(); route(true); } });
+  renderShell(); paintWait(); first = false;
   addEventListener('hashchange', () => route());
   on('access', async () => { await reloadCatalog(); if (state.api.mode !== 'demo') route(true); });
   // admin tölovni tasdiqlagan bölsa, sahifaga qaytilganda kitob özi oçiladi
-  if (state.api.refresh) { let last = 0; const chk = async () => { if (document.hidden || !state.user || Date.now() - last < 20000) return; last = Date.now(); if (await state.api.refresh()) { toast(t('buy.opened')); emit('access'); } }; document.addEventListener('visibilitychange', chk); addEventListener('focus', chk); setInterval(chk, 60000); }
+  if (state.api.refresh) { let last = 0; const chk = async () => { if (document.hidden || !state.user || Date.now() - last < 20000) return; last = Date.now(); const opened = await state.api.refresh(); paintWait(); if (opened) { toast(t('buy.opened')); emit('access'); } }; document.addEventListener('visibilitychange', chk); addEventListener('focus', chk); setInterval(chk, 60000); }
   route();
 })();

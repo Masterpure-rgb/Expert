@@ -13,7 +13,7 @@ const GET = (u) => req('GET', u), POST = (u, d) => req('POST', u, d);
 const qs = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
 export function createServerApi(boot) {
-  let me = boot.me, overrides = boot.overrides || { books: {}, videos: {}, offers: {} };
+  let me = boot.me, overrides = boot.overrides || { books: {}, videos: {}, offers: {} }, pending = new Set(boot.pending || []);
   const cbs = []; const fire = () => cbs.forEach(cb => cb(api.currentUser()));
   const setMe = (m) => { me = m || null; fire(); return api.currentUser(); };
   // kirmagan foydalanuvçining progressi şu qurilmada saqlanadi
@@ -63,8 +63,10 @@ export function createServerApi(boot) {
       catch (e) { if (e.status === 404) return { locked: 'server' }; throw e; }
     },
     // pullik videolar serverdan, kiriş huquqi tekşirilib beriladi
-    videoSrc(v, bookId) { if (v.free && v.src) return v.src; return v.file && api.access(bookId || v.book).video ? 'api/video/' + v.file : null; },
-    videoVtt(v, bookId) { if (v.free && v.vtt) return v.vtt; return v.vttFile && api.access(bookId || v.book).video ? 'api/video/' + v.vttFile : null; },
+    waiting: () => (me && me.admin && me.wait) || 0,
+    videoPending(v) { return pending.has(v.id); },
+    videoSrc(v, bookId) { if (pending.has(v.id)) return null; if (v.free && v.src) return v.src; return v.file && (v.free || api.access(bookId || v.book).video) ? 'api/video/' + v.file : null; },
+    videoVtt(v, bookId) { if (v.free && v.vtt) return v.vtt; return v.vttFile && (v.free || api.access(bookId || v.book).video) ? 'api/video/' + v.vttFile : null; },
 
     // ---------- statistika
     track(type, kind, id) { if (['view', 'share', 'complete'].includes(type)) POST('api/track', { type, kind, id: String(id) }).catch(() => { }); },
@@ -97,7 +99,7 @@ export function createServerApi(boot) {
     },
     orders: () => (me ? me.orders : []),
     // kabinet oçilganda holatni yangilaydi (admin tasdiqlagan bölsa, kitob şu zahoti körinadi)
-    async refresh() { try { const b = await GET('api/boot'); overrides = b.overrides || overrides; const was = JSON.stringify(me && me.ent); me = b.me; return was !== JSON.stringify(me && me.ent); } catch { return false; } },
+    async refresh() { try { const b = await GET('api/boot'); overrides = b.overrides || overrides; pending = new Set(b.pending || []); const was = JSON.stringify(me && me.ent); me = b.me; return was !== JSON.stringify(me && me.ent); } catch { return false; } },
 
     // ---------- boşqaruv
     admin: {
@@ -108,9 +110,9 @@ export function createServerApi(boot) {
       async users() { return (await GET('api/admin/users')).users; },
       async grant(uid, bookId, offer) { await POST('api/admin/grant', { uid, bookId, offer }); },
       async revoke(uid, bookId) { await POST('api/admin/revoke', { uid, bookId }); },
-      async orders() { return (await GET('api/admin/orders')).orders; },
-      async confirmOrder(id) { await POST('api/admin/order/confirm', { id }); },
-      async rejectOrder(id) { await POST('api/admin/order/reject', { id }); },
+      async orders() { const os = (await GET('api/admin/orders')).orders; if (me) me.wait = os.filter(o => o.status === 'pending').length; return os; },
+      async confirmOrder(id) { await POST('api/admin/order/confirm', { id }); if (me && me.wait) me.wait--; },
+      async rejectOrder(id) { await POST('api/admin/order/reject', { id }); if (me && me.wait) me.wait--; },
       async secEvents() { return (await GET('api/admin/sec')).events; },
       async traceLeak(codes) { return (await POST('api/admin/trace', { codes })).users; },
       async promos() { return (await GET('api/admin/promos')).promos; },
@@ -119,6 +121,29 @@ export function createServerApi(boot) {
       async stats(days = 30) { return GET('api/admin/stats?days=' + days); },
       async report(from, to) { return GET('api/admin/report?' + qs({ from, to })); },
       async online() { return GET('api/admin/online'); },
+      async videoFiles() { const r = await GET('api/admin/video/list'); pending = new Set(r.pending || []); return r; },
+      // faylni qismlarga bölib yuklaydi; aloqa uzilsa, öşa qismni qayta yuboradi yoki serverda qolgan joyidan davom etadi
+      async uploadVideo(rel, file, { chunk = 6e6, onProgress = () => { }, signal, from = 0 } = {}) {
+        let off = from > 0 && from < file.size ? from : 0, fails = 0;
+        for (;;) {
+          const part = file.slice(off, Math.min(file.size, off + chunk));
+          try {
+            const r = await new Promise((ok, no) => {
+              const x = new XMLHttpRequest(); x.open('POST', 'api/admin/video/upload?' + qs({ file: rel, offset: off, total: file.size })); x.setRequestHeader('Content-Type', 'application/octet-stream'); x.setRequestHeader('X-XP', '1'); x.responseType = 'json'; x.timeout = 180000;
+              x.upload.onprogress = (e) => onProgress(off + e.loaded, file.size);
+              x.onload = () => { const j = x.response || {}; if (x.status >= 200 && x.status < 300) return ok(j); no(Object.assign(new Error(j.error || 'net'), { code: j.error, status: x.status, have: j.have })); };
+              x.onerror = x.ontimeout = () => no(Object.assign(new Error('net'), { code: 'net', status: 0 })); x.onabort = () => no(Object.assign(new Error('abort'), { code: 'abort' }));
+              if (signal) { if (signal.aborted) return x.abort(), no(Object.assign(new Error('abort'), { code: 'abort' })); signal.addEventListener('abort', () => x.abort(), { once: true }); }
+              x.send(part);
+            });
+            fails = 0; if (r.done) { onProgress(file.size, file.size); return r; } off = r.have;
+          } catch (e) {
+            if (e.code === 'offset') { off = e.have || 0; continue; }
+            if (e.code === 'abort' || (e.status >= 400 && e.status < 500 && e.status !== 429 && e.code !== 'cut' && e.code !== 'busy') || ['disk', 'readonly'].includes(e.code) || ++fails > 8) throw e;
+            await new Promise(r => setTimeout(r, Math.min(15000, 800 * 2 ** fails)));
+          }
+        }
+      },
       async saveShares(shares) { return (await POST('api/admin/shares', { shares })).shares; },
     },
   };

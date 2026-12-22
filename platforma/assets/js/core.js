@@ -81,6 +81,7 @@ export function modal(inner, { wide = false, label = '', onClose } = {}) {
   setTimeout(() => { const f = $('input:not([type=checkbox]), .btn-primary, button:not(.x)', box); f && f.focus(); }, 30);
   return api;
 }
+export const closeModals = () => [...modalStack].forEach(m => m.close());
 export function confirmBox(text, okLabel = t('delete'), danger = true) {
   return new Promise((res) => {
     const m = modal(`<h2>${esc(text)}</h2><div class="stack" style="margin-top:18px;grid-template-columns:1fr 1fr"><button class="btn btn-ghost" data-close>${t('cancel')}</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-ok>${esc(okLabel)}</button></div>`, { onClose: () => res(false) });
@@ -90,9 +91,14 @@ export function confirmBox(text, okLabel = t('delete'), danger = true) {
 
 // ---------- havola va ulaşiş
 export function absUrl(hash) { const base = location.href.split('#')[0].split('?')[0]; return base + '?lang=' + state.lang + (hash ? '#' + hash.replace(/^#/, '') : ''); }
+// öz serverida — /k/<kitob>/<mavzu> körinişidagi toza havola: Telegram va boşqa tarmoqlarda muqova hamda sarlavha bilan çiqadi
+export function shareUrl(hash) {
+  const m = /^#?\/((?:k\/[\w-]+(?:\/\d+)?)|(?:video\/[\w-]+))(?:$|\?)/.exec(hash || '');
+  return m && state.api && state.api.mode === 'server' ? location.origin + '/' + m[1] + (state.lang === 'uz' ? '' : '?lang=' + state.lang) : absUrl(hash);
+}
 export function qr(text, size = 200) { return qrSvg(text, { size }); }
 export function shareSheet({ title, hash, kind, id }) {
-  const url = absUrl(hash);
+  const url = shareUrl(hash);
   const tg = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(title);
   const m = modal(`
     <h2>${t('share.title')}</h2><p class="lead">${esc(title)}</p>

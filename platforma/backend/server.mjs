@@ -148,7 +148,7 @@ function mePayload(u) {
   const likes = {}; all('SELECT k, ts FROM likes WHERE uid=?', u.uid).forEach(l => { likes[l.k] = l.ts; });
   const blobs = JSON.parse(u.blobs || '{}');
   return {
-    user: pubUser(u), admin: isAdminUser(u), ent, likes, progress: blobs.progress || {}, saves: blobs.saves || {}, vpos: blobs.vpos || {},
+    user: pubUser(u), admin: isAdminUser(u), ...(isAdminUser(u) ? { wait: get('SELECT COUNT(*) n FROM orders WHERE status=\'pending\'').n } : {}), ent, likes, progress: blobs.progress || {}, saves: blobs.saves || {}, vpos: blobs.vpos || {},
     orders: all('SELECT * FROM orders WHERE uid=? ORDER BY ts DESC LIMIT 100', u.uid).map(orderOut),
     sessions: all('SELECT * FROM sessions WHERE uid=? ORDER BY last DESC', u.uid).map(s => ({ sid: s.pub, device: s.device, createdAt: s.created, lastSeen: s.last, current: s.sid === u._sid })),
   };
@@ -236,7 +236,7 @@ function serveStatic(req, res, pathname) {
 
 // ---------------------------------------------------------------- API
 const R = {};
-R['GET /api/boot'] = (req, res, u) => json(res, { ok: true, methods: methods(), googleClientId: E.GOOGLE_CLIENT_ID || '', overrides: overrides(), me: mePayload(u) });
+R['GET /api/boot'] = (req, res, u) => json(res, { ok: true, methods: methods(), googleClientId: E.GOOGLE_CLIENT_ID || '', overrides: overrides(), pending: pendingVideos(), me: mePayload(u) });
 
 R['POST /api/auth/google'] = async (req, res, u, b) => {
   if (!E.GOOGLE_CLIENT_ID) throw bad(400, 'off');
@@ -478,8 +478,8 @@ function contentImage(req, res, u, bookId, file) {
 
 // pullik video darslar: faqat «töliq paket» egalari va adminlarga; fayllar DATA/video içida (ommaviy omborda emas)
 function videoFile(req, res, u, rel) {
-  if (!/^[\w-]{1,40}\/[\w.-]{1,120}\.(mp4|vtt)$/.test(rel)) { res.writeHead(404); return res.end(); }
-  const v = [...catalog().videos, ...Object.values(overrides().videos || {})].find(x => x && (x.file === rel || x.vttFile === rel));
+  if (!VID_RE.test(rel)) { res.writeHead(404); return res.end(); }
+  const v = allVideos().find(x => x && (x.file === rel || x.vttFile === rel));
   if (!v) { res.writeHead(404); return res.end(); }
   if (!v.free) {
     const e = u && get('SELECT offer FROM ent WHERE uid=? AND book=?', u.uid, v.book);
@@ -488,16 +488,99 @@ function videoFile(req, res, u, rel) {
   if (!sendFile(req, res, path.join(DATA, 'video', rel), 'private, no-store')) { res.writeHead(404); res.end(); }
 }
 
+// ---- video yuklaş (faqat admin): fayl qismlarga bölib keladi, uzilsa — qolgan joyidan davom etadi
+const VID_RE = /^[\w-]{1,40}\/[\w.-]{1,120}\.(mp4|vtt)$/, VID_MAX = 3e9, CHUNK_MAX = 9e6;
+const vdir = (rel = '') => path.join(DATA, 'video', rel);
+const partOf = (rel) => vdir(path.join('.yuklanmoqda', sha(rel).slice(0, 24) + '.part'));
+const allVideos = () => { const ov = overrides().videos || {}; const base = catalog().videos.map(v => ({ ...v, ...(ov[v.id] || {}) })); return [...base, ...Object.values(ov).filter(v => v && v._new && !base.some(x => x.id === v.id))]; };
+const sizeOf = (f) => { try { const st = fs.statSync(f); return st.isFile() ? { size: st.size, mtime: Math.round(st.mtimeMs) } : null; } catch { return null; } };
+let pendCache = null;
+// serverga hali yuklanmagan video qismlar: saytda «tez orada» deb körsatiladi
+function pendingVideos() {
+  if (!pendCache || pendCache.t < now() - 20e3) pendCache = { t: now(), ids: allVideos().filter(v => v && v.file && !(v.free && v.src) && !sizeOf(vdir(v.file))).map(v => v.id) };
+  return pendCache.ids;
+}
+try { const d = vdir('.yuklanmoqda'); for (const f of fs.readdirSync(d)) if ((sizeOf(path.join(d, f)) || { mtime: 0 }).mtime < now() - 2 * 86400e3) fs.unlinkSync(path.join(d, f)); } catch { }
+R['GET /api/admin/video/list'] = (req, res, u) => {
+  needAdmin(u); let writable = true, free = 0;
+  try { fs.mkdirSync(vdir('.yuklanmoqda'), { recursive: true }); fs.accessSync(vdir(), fs.constants.W_OK); } catch { writable = false; }
+  try { const st = fs.statfsSync(DATA); free = Number(st.bavail) * Number(st.bsize); } catch { }
+  pendCache = null; json(res, { writable, free, chunk: 6e6, pending: pendingVideos(), files: allVideos().filter(v => v.file).map(v => ({ id: v.id, file: v.file, vttFile: v.vttFile || null, mp4: sizeOf(vdir(v.file)), vtt: v.vttFile ? sizeOf(vdir(v.vttFile)) : null, part: (sizeOf(partOf(v.file)) || { size: 0 }).size })) });
+};
+const uploading = new Set();
+async function videoUpload(req, res, u, sp) {
+  needAdmin(u);
+  const rel = String(sp.get('file') || ''), offset = Number(sp.get('offset')), total = Number(sp.get('total')), len = Number(req.headers['content-length']);
+  if (!VID_RE.test(rel) || !allVideos().some(v => v.file === rel || v.vttFile === rel)) throw bad(400, 'file');
+  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(total) || offset < 0 || total < 16 || total > VID_MAX) throw bad(400, 'size');
+  if (!(len > 0) || len > CHUNK_MAX || offset + len > total) throw bad(413, 'large');
+  if (uploading.has(rel)) throw bad(409, 'busy');
+  uploading.add(rel);
+  try {
+    const part = partOf(rel);
+    try { fs.mkdirSync(path.dirname(part), { recursive: true }); fs.mkdirSync(path.dirname(vdir(rel)), { recursive: true }); } catch { throw bad(500, 'readonly'); }
+    const have = (sizeOf(part) || { size: 0 }).size;
+    if (offset === 0) { try { const st = fs.statfsSync(DATA); if (Number(st.bavail) * Number(st.bsize) < total + 300e6) throw bad(507, 'disk'); } catch (e) { if (e.status) throw e; } } else if (have !== offset) throw bad(409, 'offset', { have });
+    const buf = await new Promise((ok, no) => { const ch = []; let n = 0; req.on('data', d => { n += d.length; if (n > len) { req.destroy(); no(bad(413, 'large')); } else ch.push(d); }); req.on('end', () => (n === len ? ok(Buffer.concat(ch)) : no(bad(400, 'cut')))); req.on('error', () => no(bad(400, 'cut'))); req.on('aborted', () => no(bad(400, 'cut'))); });
+    if (offset === 0) {
+      const okSig = rel.endsWith('.vtt') ? /^\uFEFF?WEBVTT/.test(buf.subarray(0, 12).toString('utf8')) : buf.subarray(4, 8).toString('latin1') === 'ftyp';
+      if (!okSig) throw bad(415, 'type');
+    }
+    try { await fs.promises.writeFile(part, buf, { flag: offset === 0 ? 'w' : 'a' }); } catch (e) { throw bad(e.code === 'ENOSPC' ? 507 : 500, e.code === 'ENOSPC' ? 'disk' : 'readonly'); }
+    const size = offset + len; if (size < total) return json(res, { have: size });
+    fs.renameSync(part, vdir(rel)); pendCache = null; json(res, { done: true, size });
+  } finally { uploading.delete(rel); }
+}
+
+// ---------------------------------------------------------------- ulaşiladigan toza havolalar: /k/<kitob>, /k/<kitob>/<mavzu>, /video/<id>
+// Şu manzillar ijtimoiy tarmoqda muqova, sarlavha va tavsif bilan körinadi; brauzerda esa odatdagi ilova oçiladi.
+const escH = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const plain = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const uz = (x) => (x && typeof x === 'object' ? x.uz || Object.values(x)[0] || '' : x || '');
+const siteUrl = (req) => SITE_URL || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers['x-forwarded-host'] || req.headers.host || 'localhost'}`;
+function pageMeta(p) {
+  const c = catalog(); let m = /^\/k\/([a-z0-9-]{2,40})(?:\/(\d{1,3}))?\/?$/.exec(p);
+  if (m) {
+    const ob = (overrides().books || {})[m[1]] || {}, b = c.books.find(x => x.id === m[1]) || (ob._new ? ob : null); if (!b) return null; const bt = uz(ob.title || b.title), img = ob.cover || b.cover;
+    if (!m[2]) return { title: bt, desc: plain(uz(ob.about || b.about)), img, path: `/k/${b.id}` };
+    const n = Number(m[2]), un = (b.units || []).find(x => x.n === n); if (!un) return null;
+    return { title: `${uz(un.title)} — ${bt}`, desc: plain(un.idea || un.preview || uz(b.about)), img, path: `/k/${b.id}/${n}` };
+  }
+  m = /^\/video\/([\w-]{1,40})\/?$/.exec(p);
+  if (m) { const v = allVideos().find(x => x.id === m[1]); if (!v) return null; const b = c.books.find(x => x.id === v.book); return { title: `${v.title} — video dars`, desc: `${v.lesson ? `${v.lesson}-dars, ${v.part}-qism. ` : ''}${b ? uz(b.title) : ''}`, img: v.poster, path: `/video/${v.id}`, video: true }; }
+  return null;
+}
+function sharePage(req, res, meta) {
+  const base = siteUrl(req), img = /^https?:/.test(meta.img || '') ? meta.img : `${base}/${meta.img || 'assets/img/og.jpg'}`; const d = escH(meta.desc.length > 200 ? meta.desc.slice(0, 197).replace(/\s+\S*$/, '') + '…' : meta.desc), t = escH(meta.title);
+  let h = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
+  h = h.replace(/<title>[^<]*<\/title>/, `<title>${t} | Expert</title>`).replace(/<meta (?:name="description"|property="og:[^"]+"|name="twitter:[^"]+")[^>]*>\s*/g, '').replace(/<link rel="canonical"[^>]*>\s*/, '')
+    .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<base href="/">\n<meta name="description" content="${d}">\n<link rel="canonical" href="${base}${meta.path}">\n<meta property="og:type" content="${meta.video ? 'video.other' : 'book'}">\n<meta property="og:site_name" content="Expert">\n<meta property="og:url" content="${base}${meta.path}">\n<meta property="og:title" content="${t}">\n<meta property="og:description" content="${d}">\n<meta property="og:image" content="${escH(img)}">\n<meta name="twitter:card" content="${meta.video ? 'summary_large_image' : 'summary'}">`)
+    .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript><h1>${t}</h1><p>${escH(meta.desc)}</p></noscript>`);
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Strict-Transport-Security': 'max-age=31536000' }); res.end(req.method === 'HEAD' ? '' : h);
+}
+function siteText(req, res, p) {
+  const base = siteUrl(req); const send = (type, b) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' }); res.end(req.method === 'HEAD' ? '' : b); };
+  if (p === '/robots.txt') return send('text/plain; charset=utf-8', `User-agent: *\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`);
+  const c = catalog(), ov = overrides().books || {}, urls = ['/']; for (const b of c.books) { if ((ov[b.id] || {}).hidden) continue; urls.push(`/k/${b.id}`); for (const x of b.units || []) urls.push(`/k/${b.id}/${x.n}`); } for (const v of allVideos()) urls.push(`/video/${v.id}`);
+  send('application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(x => `<url><loc>${escH(base + x)}</loc></url>`).join('\n')}\n</urlset>\n`);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'); const p = url.pathname;
   try {
-    if (!p.startsWith('/api/')) { if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } return serveStatic(req, res, p); }
+    if (!p.startsWith('/api/')) { if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } if (p === '/robots.txt' || p === '/sitemap.xml') return siteText(req, res, p); const pm = /^\/(k|video)\//.test(p) && pageMeta(p); if (pm) return sharePage(req, res, pm); return serveStatic(req, res, p); }
     // umumiy çeklov: bitta IP daqiqasiga 240 ta API sörovi (ommaviy skanerlaş va brut-force’ga qarşi)
     if (limited('api|' + ipOf(req), 240, 60)) throw bad(429, 'rate');
     const u = auth(req);
     const im = /^\/api\/cimg\/([^/]+)\/([^/]+)$/.exec(p);
     if (im && req.method === 'GET') return contentImage(req, res, u, im[1], im[2]);
     if (p.startsWith('/api/video/') && (req.method === 'GET' || req.method === 'HEAD')) return videoFile(req, res, u, decodeURIComponent(p.slice(11)));
+    if (p === '/api/admin/video/upload' && req.method === 'POST') {
+      const origin = req.headers.origin, host = req.headers['x-forwarded-host'] || req.headers.host;
+      if (req.headers['x-xp'] !== '1' || req.headers['content-type'] !== 'application/octet-stream' || (origin && new URL(origin).host !== host)) { req.resume(); throw bad(403, 'csrf'); }
+      // rad etilganda ham kelayotgan bölak oxirigaça öqib yuboriladi: aks holda brauzer javob örniga «aloqa uzildi» deb köradi
+      try { return await videoUpload(req, res, u, url.searchParams); } catch (e) { if (!req.complete && Number(req.headers['content-length'] || 0) <= 2 * CHUNK_MAX) await new Promise(r => { req.on('end', r); req.on('close', r); req.resume(); }); throw e; }
+    }
     const h = R[`${req.method} ${p}`]; if (!h) throw bad(404, 'route');
     let b = {};
     if (req.method === 'POST') {

@@ -60,6 +60,7 @@ PARTS = {
     3: [('Bitta obyekt — köp til', '6:34'), ('Egri çiziqlardan algoritmgaça', '6:08'), ('Hajm, haykal va real dunyo', '7:34')],
     4: [('Kamera közi bilan', '9:20'), ('Yuzlab suratdan bitta modelgaça', '10:15'), ('Suratga olişdan Blenderʼgaça', '10:03')],
     5: [('Çöqqi, qirra, yoq', '10:17'), ('Xotiradagi tör', '8:28'), ('Kubdan taburetgaça', '9:43')],
+    6: [('Tör oqimi va pollar', '6:38'), ('Silliq sirt siri', '7:50'), ('Toza tör: halqalar, böğimlar va xatolar', '6:45')],
 }
 FILES = {
     1: ['1-qism_Ekran_ortidagi_dunyo.mp4', '2-qism_Harakat_tili.mp4', '3-qism_Loyiha_yoli.mp4'],
@@ -67,6 +68,7 @@ FILES = {
     3: ['1-qism_Bitta_obyekt_kop_til.mp4', '2-qism_Egri_chiziqlardan_algoritmgacha.mp4', '3-qism_Hajm_haykal_va_real_dunyo.mp4'],
     4: ['1-qism_Kamera_kozi_bilan.mp4', '2-qism_Yuzlab_suratdan_bitta_modelgacha.mp4', '3-qism_Suratga_olishdan_Blenderga.mp4'],
     5: ['1-qism_Choqqi_qirra_yoq.mp4', '2-qism_Xotiradagi_tor.mp4', '3-qism_Kubdan_taburetgacha.mp4'],
+    6: ['1-qism_Tor_oqimi_va_pollar.mp4', '2-qism_Silliq_sirt_siri.mp4', '3-qism_Toza_tor_halqalar_bogimlar_va_xatolar.mp4'],
 }
 FREE_LESSONS = {1}
 
