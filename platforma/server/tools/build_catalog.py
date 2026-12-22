@@ -84,7 +84,7 @@ for k, parts in PARTS.items():
             'id': vid, 'book': 'uch-olchovli', 'unit': k, 'lesson': k, 'part': p, 'title': title, 'duration': secs(dur),
             'poster': f'media/v/{vid}.webp', 'free': free,
             # bepul qismlar platformaning özida; pullik qismlar — himoyalangan manbadan (config.video.paidBase yoki Firebase funksiyasi)
-            'src': f'media/v/{vid}.mp4' if free else None, 'vtt': f'media/v/{vid}.vtt' if free else None,
+            'src': f'media/v/{vid}-v2.mp4' if free else None, 'vtt': f'media/v/{vid}.vtt' if free else None,
             'file': f'{k}-dars/{FILES[k][p - 1]}', 'vttFile': f'{k}-dars/{p}-qism.vtt',
         })
 promo = {'id': 'promo', 'book': 'uch-olchovli', 'unit': 0, 'lesson': 0, 'part': 0, 'title': 'Kitob özini taniştiradi (3D reklama)', 'duration': 106,
