@@ -3,7 +3,7 @@
 // pullik matnni kiriş huquqi tekşirilgandan keyin beriş (şaxsiy iz bilan), statistika, xavfsizlik jurnali.
 //
 // Muhit özgaruvçilari (.env): PORT, DATA_DIR, SITE_DIR, SITE_URL, ADMIN_EMAILS, ADMIN_PHONES, GOOGLE_CLIENT_ID,
-// TELEGRAM_GATEWAY_TOKEN, ESKIZ_EMAIL, ESKIZ_PASSWORD, ESKIZ_FROM, PEPPER, MAX_DEVICES
+// TELEGRAM_GATEWAY_TOKEN, ESKIZ_EMAIL, ESKIZ_PASSWORD, ESKIZ_FROM, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, PEPPER, MAX_DEVICES
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -168,6 +168,16 @@ async function sendEskiz(phone, code) {
   const send = () => fetch('https://notify.eskiz.uz/api/message/sms/send', { method: 'POST', headers: { Authorization: `Bearer ${eskizToken}` }, body: new URLSearchParams({ mobile_phone: phone.replace('+', ''), message: `Expert platformasi: tasdiqlaş kodi ${code}`, from: E.ESKIZ_FROM || '4546' }) });
   let r = await send(); if (r.status === 401) { await login(); r = await send(); }
   if (!r.ok) throw bad(503, 'channel');
+}
+
+// ---- adminga xabar (ixtiyoriy): .env da TELEGRAM_BOT_TOKEN va TELEGRAM_CHAT_ID bölsa, yangi tölov sörovi Telegramga yoziladi.
+// Xabarda şaxsiy maʼlumot yöq: faqat buyurtma raqami, kitob, summa va karta oxirgi 4 raqami.
+const TG = E.TELEGRAM_BOT_TOKEN && E.TELEGRAM_CHAT_ID ? { url: `https://api.telegram.org/bot${E.TELEGRAM_BOT_TOKEN}/sendMessage`, chat: E.TELEGRAM_CHAT_ID } : null;
+let tgLast = null;
+async function tgNotify(text) {
+  if (!TG) return false;
+  try { const r = await fetch(TG.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: TG.chat, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }); tgLast = r.ok ? 'ok' : 'http ' + r.status; } catch { tgLast = 'aloqa'; }
+  if (tgLast !== 'ok') console.error(new Date().toISOString(), 'telegram xabarnomasi:', tgLast); return tgLast === 'ok';
 }
 
 // ---------------------------------------------------------------- pullik matn: körinmas iz
@@ -344,6 +354,7 @@ R['POST /api/checkout'] = (req, res, u, b) => {
   if (pend.length >= 5) throw bad(429, 'orders');
   const id = 'K' + crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8);
   run('INSERT INTO orders(id,uid,who,book,offer,method,amount,promo,payer,status,ts) VALUES(?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, (u.name || u.phone || u.email || '').slice(0, 80) + (u.name && (u.phone || u.email) ? ` (${u.phone || u.email})` : ''), b.bookId, b.offer, 'card', price, promo, String(b.payer || '').replace(/\D/g, '').slice(0, 4), 'pending', now());
+  const bk = catalog().books.find(x => x.id === b.bookId); tgNotify(`Yangi tölov sörovi ${id}\n${bk ? uz(bk.title) : b.bookId}${b.offer === 'full' ? ' (töliq paket)' : ''}\n${String(price).replace(/\B(?=(\d{3})+$)/g, ' ')} söm${b.payer ? `, karta *${String(b.payer).replace(/\D/g, '').slice(0, 4)}` : ''}\n${SITE_URL}/#/admin/tolovlar`);
   json(res, { manual: true, order: id, me: mePayload(u) });
 };
 
@@ -507,6 +518,13 @@ R['GET /api/admin/video/list'] = (req, res, u) => {
   try { const st = fs.statfsSync(DATA); free = Number(st.bavail) * Number(st.bsize); } catch { }
   pendCache = null; json(res, { writable, free, chunk: 6e6, pending: pendingVideos(), files: allVideos().filter(v => v.file).map(v => ({ id: v.id, file: v.file, vttFile: v.vttFile || null, mp4: sizeOf(vdir(v.file)), vtt: v.vttFile ? sizeOf(vdir(v.vttFile)) : null, part: (sizeOf(partOf(v.file)) || { size: 0 }).size })) });
 };
+R['GET /api/admin/health'] = (req, res, u) => {
+  needAdmin(u); let free = 0, backup = null; try { const st = fs.statfsSync(DATA); free = Number(st.bavail) * Number(st.bsize); } catch { }
+  try { const bs = fs.readdirSync(path.join(DATA, 'backup')).filter(f => /^expert-\d{4}-\d\d-\d\d\.db$/.test(f)).sort(); if (bs.length) backup = bs.at(-1).slice(7, 17); } catch { }
+  const vids = allVideos().filter(v => v.file && !(v.free && v.src));
+  json(res, { google: !!E.GOOGLE_CLIENT_ID, phone: !!(E.TELEGRAM_GATEWAY_TOKEN || E.ESKIZ_EMAIL), telegram: !!TG, tgLast, free, db: (sizeOf(path.join(DATA, 'expert.db')) || { size: 0 }).size, backup, videos: vids.length, videosMissing: pendingVideos().length, admins: ADMIN_EMAILS.length + ADMIN_PHONES.length, node: process.version, up: Math.round(process.uptime()) });
+};
+R['POST /api/admin/notify-test'] = async (req, res, u) => { needAdmin(u); if (limited('tg-test', 5, 600)) throw bad(429, 'rate'); json(res, { ok: await tgNotify('Expert: xabarnoma işlayapti.'), telegram: !!TG, why: tgLast }); };
 const uploading = new Set();
 async function videoUpload(req, res, u, sp) {
   needAdmin(u);

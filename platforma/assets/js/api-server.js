@@ -121,6 +121,8 @@ export function createServerApi(boot) {
       async stats(days = 30) { return GET('api/admin/stats?days=' + days); },
       async report(from, to) { return GET('api/admin/report?' + qs({ from, to })); },
       async online() { return GET('api/admin/online'); },
+      async health() { return GET('api/admin/health'); },
+      async notifyTest() { return POST('api/admin/notify-test', {}); },
       async videoFiles() { const r = await GET('api/admin/video/list'); pending = new Set(r.pending || []); return r; },
       // faylni qismlarga bölib yuklaydi; aloqa uzilsa, öşa qismni qayta yuboradi yoki serverda qolgan joyidan davom etadi
       async uploadVideo(rel, file, { chunk = 6e6, onProgress = () => { }, signal, from = 0 } = {}) {

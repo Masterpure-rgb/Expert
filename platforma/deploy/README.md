@@ -31,6 +31,19 @@ Client ID maxfiy emas. «Client secret» işlatilmaydi — uni hech qayerga yozm
 
 Kompyuterdan: `scp Platforma_pullik_matnlar_yopiq.zip root@SERVER:/opt/expert/` — söng serverda `bash /root/expert-install.sh` ni qayta işga tuşiring.
 
+## Video darslarni yuklaş
+
+Saytda: Boşqaruv paneli → Videolar → «Fayllarni tanlaş». Fayl nomida dars va qism raqami bölsa (`6-dars_1-qism_….mp4`, `6-dars_1-qism.vtt`), öz joyini özi topadi. Uzilib qolsa, «Qayta uriniş» qolgan joyidan davom etadi.
+Fayllar `/opt/expert/data/video/` da turadi. «Papkaga yozib bölmadi» desa: `chown -R 1000:1000 /opt/expert/data/video`.
+
+## Tölov sörovi haqida Telegram xabari (ixtiyoriy)
+
+1. Telegramda @BotFather → `/newbot` → bot tokenini oling; yangi botga öz hisobingizdan bitta xabar yozing.
+2. Chat ID ni biliş: serverda `curl -s https://api.telegram.org/bot<TOKEN>/getUpdates` → `"chat":{"id":…}`.
+3. `/opt/expert/.env` ga qöşing: `TELEGRAM_BOT_TOKEN=…` va `TELEGRAM_CHAT_ID=…`, söng `bash /opt/expert/restart.sh`. Tekşiriş: Boşqaruv paneli → Sozlamalar → «Sinab köriş».
+
+Tokenni hech kimga yubormang va GitHubʼga yozmang.
+
 ## Kundalik
 
 - Yangilaniş avtomatik: GitHub'ga yuklangan özgariş 2 daqiqa içida saytda. Holati: `systemctl status expert-update.timer`, `journalctl -u expert-update -n 20`.

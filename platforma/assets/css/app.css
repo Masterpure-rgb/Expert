@@ -863,7 +863,7 @@ body.shielded:has(.scrim)::after { display: none; }
 
 /* tasdiq kutayotgan tölovlar belgisi (faqat admin) */
 .avatar-w { position: relative; display: inline-grid; }
-.avatar-w .dot { position: absolute; left: 24px; top: -7px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--danger); color: #fff; font: 700 10.5px/16px var(--font); text-align: center; border: 2px solid var(--bg); box-sizing: content-box; pointer-events: none; }
+.avatar-w .dot { position: absolute; left: 21px; top: -6px; min-width: 16px; height: 16px; padding: 0 2px; border-radius: 99px; background: var(--danger); color: #fff; font: 700 10.5px/16px var(--font); text-align: center; border: 2px solid var(--bg); box-sizing: content-box; pointer-events: none; }
 .acc-nav .cnt { margin-left: auto; min-width: 22px; padding: 2px 7px; border-radius: 99px; background: var(--danger); color: #fff; font: 700 12px/18px var(--font); text-align: center; }
 .tbl .num, .tbl .price, .tbl .mono { white-space: nowrap; }
 @media (max-width: 900px) { .acc-nav { scrollbar-width: none; scroll-padding-inline: 40px; } .acc-nav::-webkit-scrollbar { display: none; } }
@@ -876,3 +876,7 @@ body.shielded:has(.scrim)::after { display: none; }
   .tbl-cards .w { flex: 1 1 100%; } .tbl-cards .g { flex: 1 1 0; min-width: 0; } .tbl-cards .act { flex: 1 1 100%; display: flex; gap: 10px; margin-top: 4px; text-align: left; } .tbl-cards .act .btn { flex: 1 1 0; margin: 0; }
   .tbl-cards td.num { font: 700 18px/1.2 var(--display); color: var(--accent); }
 }
+
+.health { margin: 8px 0 0; } .health > div { display: grid; grid-template-columns: minmax(180px, 34%) 1fr; gap: 6px 18px; padding: 11px 0; border-top: 1px solid var(--line); } .health > div:first-child { border-top: 0; }
+.health dt { color: var(--text-3); font-size: 14px; } .health dd { margin: 0; font-weight: 500; } .health dd p { margin: 8px 0 0; font-weight: 400; max-width: 68ch; }
+@media (max-width: 640px) { .health > div { grid-template-columns: 1fr; } }
