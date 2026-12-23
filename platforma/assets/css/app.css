@@ -898,3 +898,13 @@ body.shielded:has(.scrim)::after { display: none; }
   .tbl-vid td:first-child { min-width: 72px; width: 72px !important; padding-left: 12px; padding-right: 0; } .tbl-vid td:first-child img { width: 60px !important; }
   .tbl-vid .tbl-act .btn { padding-left: 9px; padding-right: 9px; } .tbl-vid .tbl-act .btn + .btn { margin-left: 4px; }
 }
+/* oynalar: içidagi narsa oyna enidan keng bölmasin, yonma-yon tuğmalar joy yetmasa ostma-ost tursin */
+.modal { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.modal .stack { grid-template-columns: minmax(0, 1fr); }
+.modal .stack > *, .modal .form-grid > *, .modal .offer > * { min-width: 0; }
+.modal .btn { max-width: 100%; }
+.modal .btn2 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); }
+.modal .btn2 .btn { padding: 7px 10px; white-space: normal; line-height: 1.2; text-align: left; } .modal .btn2 .btn svg { flex: none; }
+.modal h2, .modal .lead, .modal b, .modal p, .modal li { overflow-wrap: anywhere; }
+.paycard .pc-num { font-size: clamp(15px, 5.2vw, 25px); white-space: nowrap; }
+.paycard .pc-row { flex-wrap: wrap; } .paycard .pc-row b { white-space: nowrap; }

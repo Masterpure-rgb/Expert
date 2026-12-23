@@ -789,7 +789,7 @@ export async function checkoutFlow(b, offerId) {
       <div class="stack">
         ${offers.map(o => `<label class="offer"><input type="radio" name="co-offer" value="${o.id}" ${o.id === sel.id ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${t('offer.' + o.id + 'S')}</span></div><span class="price" style="font-size:16px">${fmtPrice(priceOf(o))}</span></label>`).join('')}
         <div class="lbl">${t('buy.method')}</div>
-        <div class="stack" style="grid-template-columns:repeat(${Math.min(methods.length, 2)},1fr)">${methods.map(k => `<label class="offer" style="grid-template-columns:auto 1fr;margin:0"><input type="radio" name="co-m" value="${k}" ${k === method ? 'checked' : ''}><div><b>${methodName(k)}</b><span>${t(k === 'card' ? 'buy.cardS' : 'buy.uzcard')}</span></div></label>`).join('')}</div>
+        <div class="stack" style="grid-template-columns:repeat(${Math.min(methods.length, 2)},minmax(0,1fr))">${methods.map(k => `<label class="offer" style="grid-template-columns:auto 1fr;margin:0"><input type="radio" name="co-m" value="${k}" ${k === method ? 'checked' : ''}><div><b>${methodName(k)}</b><span>${t(k === 'card' ? 'buy.cardS' : 'buy.uzcard')}</span></div></label>`).join('')}</div>
         <div class="input-group"><input data-promo placeholder="${t('buy.promo')}" value="${promo ? esc(promo.code) : ''}" autocapitalize="characters"><button class="btn btn-sm btn-ghost" style="margin:5px;border:0" data-ap>${t('buy.apply')}</button></div>
         ${promo ? `<div class="small" style="color:var(--free)">${t('buy.discount')}: −${promo.pct}%</div>` : ''}
         <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px"><span class="muted">${t('buy.total')}</span><span class="price" style="font-size:26px">${fmtPrice(total())} <small>${cur()}</small></span></div>
@@ -817,7 +817,7 @@ export async function checkoutFlow(b, offerId) {
       <h2 style="margin-top:12px">${t('buy.cardT')}</h2><p class="lead">${t('buy.cardLead', { p: fmtPrice(total()), c: cur() })}</p>
       <div class="stack">
         <div class="paycard allow-copy"><div class="pc-num">${esc(card.number)}</div><div class="pc-row"><span>${esc(card.holder || '')}</span><b>${fmtPrice(total())} ${cur()}</b></div></div>
-        <div class="stack" style="grid-template-columns:1fr 1fr"><button class="btn btn-cyan" data-cp="${digits}">${icon('copy', 'ico-sm')} ${t('buy.copyNum')}</button><button class="btn btn-ghost" data-cp="${total()}">${icon('copy', 'ico-sm')} ${t('buy.copySum')}</button></div>
+        <div class="btn2"><button class="btn btn-cyan" data-cp="${digits}">${icon('copy', 'ico-sm')} ${t('buy.copyNum')}</button><button class="btn btn-ghost" data-cp="${total()}">${icon('copy', 'ico-sm')} ${t('buy.copySum')}</button></div>
         <div class="qr-box" style="margin:0 auto">${qr(digits, 168)}</div>
         <p class="small muted" style="text-align:center">${t('buy.qrHint')}</p>
         <ol class="small muted" style="margin:0;padding-left:18px;line-height:1.6"><li>${t('buy.s1')}</li><li>${t('buy.s2')}</li><li>${t('buy.s3')}</li></ol>

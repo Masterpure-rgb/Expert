@@ -84,7 +84,7 @@ export function modal(inner, { wide = false, label = '', onClose } = {}) {
 export const closeModals = () => [...modalStack].forEach(m => m.close());
 export function confirmBox(text, okLabel = t('delete'), danger = true) {
   return new Promise((res) => {
-    const m = modal(`<h2>${esc(text)}</h2><div class="stack" style="margin-top:18px;grid-template-columns:1fr 1fr"><button class="btn btn-ghost" data-close>${t('cancel')}</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-ok>${esc(okLabel)}</button></div>`, { onClose: () => res(false) });
+    const m = modal(`<h2>${esc(text)}</h2><div class="btn2" style="margin-top:18px"><button class="btn btn-ghost" data-close>${t('cancel')}</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-ok>${esc(okLabel)}</button></div>`, { onClose: () => res(false) });
     $('[data-ok]', m.el).onclick = () => { res(true); m.close(); };
   });
 }
@@ -106,7 +106,7 @@ export function shareSheet({ title, hash, kind, id }) {
       <div class="qr-box">${qr(url, 196)}</div>
       <p class="muted small" style="text-align:center">${t('share.scan')}</p>
       <div class="input-group"><input readonly value="${esc(url)}" aria-label="${t('share.link')}"><button class="btn btn-sm btn-ghost" style="margin:5px;border:0" data-copy>${icon('copy', 'ico-sm')} ${t('copy')}</button></div>
-      <div class="stack" style="grid-template-columns:1fr 1fr">
+      <div class="btn2">
         <a class="btn btn-cyan" href="${esc(tg)}" target="_blank" rel="noopener" data-ch="telegram">${icon('send', 'ico-sm')} ${t('share.telegram')}</a>
         <button class="btn btn-ghost" data-dl>${icon('download', 'ico-sm')} ${t('share.download')}</button>
       </div>
