@@ -1,6 +1,7 @@
 // Interaktiv video: dars davomida savollar va laboratoriya topşiriqlari.
 // Maʼlumot subtitr faylining özida turadi — `NOTE interaktiv` blokida bitta qator JSON:
 //   [{ t: soniya, k: 'q', q: savol, o: [töğri, notöğri…], e: izoh, b: qaytiş soniyasi }, { t, k: 'lab', q: topşiriq }]
+//   g — savol videoning özida ham aytilgan bölsa, javobdan keyin şu soniyadan davom etadi (öylaş uçun qoldirilgan pauza ötkaziladi)
 // Şu tufayli u subtitr bilan birga, kiriş huquqi tekşirilib beriladi.
 import { ls, t, esc, icon, $, $$, modal } from './core.js';
 
@@ -61,7 +62,7 @@ export function interactive({ el, player, video, url, id, lab }) {
         wire(); const f = $(good ? '[data-go]' : '[data-back]', row) || $('[data-go]', row); f.focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest' });
       });
     }
-    const wire = () => { const g = $('[data-go]', box), k = $('[data-back]', box); if (g) g.onclick = () => resume(); if (k) k.onclick = () => resume(x.b); }; wire();
+    const wire = () => { const g = $('[data-go]', box), k = $('[data-back]', box); if (g) g.onclick = () => resume(box.dataset.done && x.g > x.t ? x.g : null); if (k) k.onclick = () => resume(x.b); }; wire();
     box.addEventListener('keydown', (e) => {
       const n = Number(e.key); if (n >= 1 && n <= 9) { const b = $$('[data-o]', box)[n - 1]; if (b && !b.disabled) { b.click(); e.preventDefault(); } }
       if (e.key === 'Escape' && !document.fullscreenElement) { e.stopPropagation(); resume(); }
