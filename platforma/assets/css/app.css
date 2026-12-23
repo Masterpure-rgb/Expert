@@ -931,3 +931,13 @@ body.shielded:has(.scrim)::after { display: none; }
 .modal.modal-lab { width: min(100%, 1120px); } .frame.iq-lab { height: min(68vh, 720px); } .frame.iq-lab iframe { height: 100%; }
 @media (prefers-reduced-motion: reduce) { .iq { animation: none; } }
 
+
+/* boşqaruv: kitobni oçiş va yopiş surgiçi */
+.bk-row { grid-template-columns: 56px 1fr auto auto !important; }
+.bk-row-c { width: 56px; transition: opacity .2s, filter .2s; }
+.bk-row.shut .bk-row-c { opacity: .4; filter: grayscale(1); }
+.bk-row.shut .t b { color: var(--text-2); }
+.bk-sw { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--free); min-width: 104px; justify-content: flex-end; }
+.bk-row.shut .bk-sw { color: var(--text-3); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) { .bk-row { grid-template-columns: 48px 1fr auto !important; } .bk-row-c { width: 48px; } .bk-row > .btn { grid-column: 2 / -1; justify-self: start; } }

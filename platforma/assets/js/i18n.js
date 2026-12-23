@@ -2,6 +2,7 @@
 export const DICT = {
   uz: {
     brandSub: 'raqamli öquv platforma',
+    'closed.t': 'Bu kitob hozirça yopiq', 'closed.s': 'U tayyor bölgaç, kutubxonada yana paydo böladi.', 'closed.admin': 'Bu kitob yopiq: uni hozir faqat siz körasiz.', 'closed.open': 'Boşqaruv panelida oçiş',
     'nav.home': 'Boş sahifa', 'nav.library': 'Kutubxona', 'nav.videos': 'Video darslar', 'nav.pricing': 'Narxlar', 'nav.account': 'Kabinet',
     login: 'Kiriş', logout: 'Çiqiş', theme: 'Mavzu rangi', language: 'Til', close: 'Yopiş', back: 'Orqaga', save: 'Saqlaş', cancel: 'Bekor qiliş', edit: 'Tahrirlaş', delete: 'Öçiriş', add: 'Qöşiş', open: 'Oçiş', copy: 'Nusxalaş', copied: 'Nusxalandi', loading: 'Yuklanmoqda…', search: 'Qidiruv', all: 'Hammasi',
     demoBand: '<b>Sinov rejimi.</b> Röyxatdan ötiş, tölov va statistika hozirça faqat şu qurilmada işlaydi. Server ulangaç haqiqiy hisoblar işga tuşadi.',
@@ -78,6 +79,7 @@ export const DICT = {
   },
   ru: {
     brandSub: 'цифровая учебная платформа',
+    'closed.t': 'Эта книга пока закрыта', 'closed.s': 'Когда она будет готова, она снова появится в библиотеке.', 'closed.admin': 'Книга закрыта: сейчас её видите только вы.', 'closed.open': 'Открыть в панели управления',
     'nav.home': 'Главная', 'nav.library': 'Библиотека', 'nav.videos': 'Видеоуроки', 'nav.pricing': 'Цены', 'nav.account': 'Кабинет',
     login: 'Войти', logout: 'Выйти', theme: 'Тема', language: 'Язык', close: 'Закрыть', back: 'Назад', save: 'Сохранить', cancel: 'Отмена', edit: 'Изменить', delete: 'Удалить', add: 'Добавить', open: 'Открыть', copy: 'Копировать', copied: 'Скопировано', loading: 'Загрузка…', search: 'Поиск', all: 'Все',
     demoBand: '<b>Тестовый режим.</b> Регистрация, оплата и статистика пока работают только на этом устройстве. После подключения сервера заработают настоящие аккаунты.',
@@ -154,6 +156,7 @@ export const DICT = {
   },
   en: {
     brandSub: 'digital learning platform',
+    'closed.t': 'This book is closed for now', 'closed.s': 'It will return to the library when it is ready.', 'closed.admin': 'This book is closed: only you can see it now.', 'closed.open': 'Open it in the admin panel',
     'nav.home': 'Home', 'nav.library': 'Library', 'nav.videos': 'Video lessons', 'nav.pricing': 'Pricing', 'nav.account': 'Account',
     login: 'Sign in', logout: 'Sign out', theme: 'Theme', language: 'Language', close: 'Close', back: 'Back', save: 'Save', cancel: 'Cancel', edit: 'Edit', delete: 'Delete', add: 'Add', open: 'Open', copy: 'Copy', copied: 'Copied', loading: 'Loading…', search: 'Search', all: 'All',
     demoBand: '<b>Test mode.</b> Sign-up, payments and statistics currently work on this device only. Real accounts switch on once the server is connected.',

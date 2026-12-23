@@ -75,6 +75,9 @@ function catalog() {
   return catCache;
 }
 const overrides = () => kvGet('overrides', { books: {}, videos: {}, offers: {} });
+// admin yopgan kitob: faqat admin va uni avval sotib olgan öquvçi köradi
+const isShut = (bookId) => !!((overrides().books || {})[bookId] || {}).hidden;
+const shutFor = (u, bookId) => isShut(bookId) && !isAdminUser(u) && !(u && get('SELECT 1 x FROM ent WHERE uid=? AND book=?', u.uid, bookId));
 const offers = () => ({ ...catalog().offers, ...(overrides().offers || {}) });
 function unitMeta(bookId, n) {
   const ov = overrides(); const b = catalog().books.find(x => x.id === bookId) || (ov.books || {})[bookId];
@@ -88,7 +91,7 @@ function promoOf(code, bookId) {
   return p;
 }
 function priceFor(uid, bookId, offer, promoCode) {
-  const o = offers()[`${bookId}:${offer}`]; if (!o || !o.price) throw bad(400, 'offer');
+  const o = offers()[`${bookId}:${offer}`]; if (!o || !o.price || isShut(bookId)) throw bad(400, 'offer');
   let price = o.price; const have = get('SELECT offer FROM ent WHERE uid=? AND book=?', uid, bookId);
   if (have && (have.offer === 'full' || have.offer === offer)) throw bad(409, 'owned');
   const eb = offers()[`${bookId}:ebook`];
@@ -234,6 +237,7 @@ function serveStatic(req, res, pathname) {
   let root = SITE;
   if (p === '/web') { res.writeHead(301, { Location: '/web/' }); return res.end(); }
   if (p.startsWith('/web/')) { root = WEB; p = p.slice(4); if (/^\/(platforma|\.git)(\/|$)/.test(p)) { res.writeHead(404); return res.end('Not found'); } }
+  { const cm = root === SITE && /^\/content\/([\w-]+)\//.exec(p); if (cm && isShut(cm[1])) { res.writeHead(404); return res.end('Not found'); } }
   if (p.includes('\0') || HIDDEN.test(p)) { res.writeHead(404); return res.end('Not found'); }
   if (p.endsWith('/')) p += 'index.html';
   const file = path.join(root, p);
@@ -332,7 +336,7 @@ R['POST /api/sec'] = (req, res, u, b) => {
 R['GET /api/unit'] = (req, res, u, b, sp) => {
   const bookId = sp.get('book') || '', n = Number(sp.get('n'));
   if (!ID_RE.test(bookId) || !Number.isInteger(n) || n < 0 || n > 300) throw bad(400, 'unit');
-  const meta = unitMeta(bookId, n); if (!meta) throw bad(404, 'unit');
+  const meta = unitMeta(bookId, n); if (!meta) throw bad(404, 'unit'); if (shutFor(u, bookId)) return json(res, { locked: 'closed' });
   const admin = isAdminUser(u);
   if (!meta.free && !admin) {
     if (!u) return json(res, { locked: 'paid' });
@@ -480,7 +484,7 @@ R['GET /api/admin/report'] = (req, res, u, b, sp) => {
 
 // pullik boblarning rasmlari: ommaviy papkada bölsa — hammaga, yopiq papkadagisi — faqat kitobi borlarga
 function contentImage(req, res, u, bookId, file) {
-  if (!ID_RE.test(bookId) || !/^[\w.-]{1,80}\.(webp|png|jpg|jpeg|gif|svg)$/i.test(file)) { res.writeHead(404); return res.end(); }
+  if (!ID_RE.test(bookId) || !/^[\w.-]{1,80}\.(webp|png|jpg|jpeg|gif|svg)$/i.test(file) || shutFor(u, bookId)) { res.writeHead(404); return res.end(); }
   if (sendFile(req, res, path.join(SITE, 'content', bookId, 'img', file), 'public, max-age=604800')) return;
   if (!u || !(isAdminUser(u) || get('SELECT 1 x FROM ent WHERE uid=? AND book=?', u.uid, bookId))) { res.writeHead(403); return res.end(); }
   if (sendFile(req, res, path.join(DATA, 'content', bookId, 'img', file), 'private, max-age=86400')) return;
@@ -491,7 +495,7 @@ function contentImage(req, res, u, bookId, file) {
 function videoFile(req, res, u, rel) {
   if (!VID_RE.test(rel)) { res.writeHead(404); return res.end(); }
   const v = allVideos().find(x => x && (x.file === rel || x.vttFile === rel));
-  if (!v) { res.writeHead(404); return res.end(); }
+  if (!v || shutFor(u, v.book)) { res.writeHead(404); return res.end(); }
   if (!v.free) {
     const e = u && get('SELECT offer FROM ent WHERE uid=? AND book=?', u.uid, v.book);
     if (!u || !(isAdminUser(u) || (e && (e.offer === 'full' || e.offer === 'inst')))) { res.writeHead(403); return res.end(); }
@@ -559,7 +563,7 @@ const siteUrl = (req) => SITE_URL || `${req.headers['x-forwarded-proto'] || 'htt
 function pageMeta(p) {
   const c = catalog(); let m = /^\/k\/([a-z0-9-]{2,40})(?:\/(\d{1,3}))?\/?$/.exec(p);
   if (m) {
-    const ob = (overrides().books || {})[m[1]] || {}, b = c.books.find(x => x.id === m[1]) || (ob._new ? ob : null); if (!b) return null; const bt = uz(ob.title || b.title), img = ob.cover || b.cover;
+    const ob = (overrides().books || {})[m[1]] || {}; if (ob.hidden) return null; const b = c.books.find(x => x.id === m[1]) || (ob._new ? ob : null); if (!b) return null; const bt = uz(ob.title || b.title), img = ob.cover || b.cover;
     if (!m[2]) return { title: bt, desc: plain(uz(ob.about || b.about)), img, path: `/k/${b.id}` };
     const n = Number(m[2]), un = (b.units || []).find(x => x.n === n); if (!un) return null;
     return { title: `${uz(un.title)} — ${bt}`, desc: plain(un.idea || un.preview || uz(b.about)), img, path: `/k/${b.id}/${n}` };
@@ -579,17 +583,19 @@ function sharePage(req, res, meta) {
 function siteText(req, res, p) {
   const base = siteUrl(req); const send = (type, b) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' }); res.end(req.method === 'HEAD' ? '' : b); };
   if (p === '/robots.txt') return send('text/plain; charset=utf-8', `User-agent: *\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`);
-  const c = catalog(), ov = overrides().books || {}, urls = ['/']; for (const b of c.books) { if ((ov[b.id] || {}).hidden) continue; urls.push(`/k/${b.id}`); for (const x of b.units || []) urls.push(`/k/${b.id}/${x.n}`); } for (const v of allVideos()) urls.push(`/video/${v.id}`);
+  const c = catalog(), ov = overrides().books || {}, urls = ['/']; for (const b of c.books) { if ((ov[b.id] || {}).hidden) continue; urls.push(`/k/${b.id}`); for (const x of b.units || []) urls.push(`/k/${b.id}/${x.n}`); } for (const v of allVideos()) if (!isShut(v.book)) urls.push(`/video/${v.id}`);
   send('application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(x => `<url><loc>${escH(base + x)}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'); const p = url.pathname;
   try {
-    if (!p.startsWith('/api/')) { if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } if (p === '/robots.txt' || p === '/sitemap.xml') return siteText(req, res, p); const pm = /^\/(k|video)\//.test(p) && pageMeta(p); if (pm) return sharePage(req, res, pm); return serveStatic(req, res, p); }
-    // umumiy çeklov: bitta IP daqiqasiga 240 ta API sörovi (ommaviy skanerlaş va brut-force’ga qarşi)
-    if (limited('api|' + ipOf(req), 240, 60)) throw bad(429, 'rate');
+    if (!p.startsWith('/api/')) { if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } if (p === '/robots.txt' || p === '/sitemap.xml') return siteText(req, res, p); const pm = /^\/(k|video)\//.test(p) && pageMeta(p); if (pm) return sharePage(req, res, pm); const sm = /^\/k\/([a-z0-9-]{2,40})(?:\/\d{1,3})?\/?$/.exec(p); if (sm && isShut(sm[1])) { res.writeHead(302, { Location: '/#/k/' + sm[1], 'Cache-Control': 'no-store' }); return res.end(); } return serveStatic(req, res, p); }
+    // umumiy çeklov (ommaviy skanerlaş va brut-forceʼga qarşi). Bir auditoriya bitta IP orqali kirişi mumkin,
+    // şuning uçun kirgan foydalanuvçi özining, mehmonlar esa IP ning hisobida sanaladi
+    if (limited('api|' + ipOf(req), 4000, 60)) throw bad(429, 'rate');
     const u = auth(req);
+    if (u ? limited('api-u|' + u.uid, 400, 60) : limited('api-g|' + ipOf(req), 900, 60)) throw bad(429, 'rate');
     const im = /^\/api\/cimg\/([^/]+)\/([^/]+)$/.exec(p);
     if (im && req.method === 'GET') return contentImage(req, res, u, im[1], im[2]);
     if (p.startsWith('/api/video/') && (req.method === 'GET' || req.method === 'HEAD')) return videoFile(req, res, u, decodeURIComponent(p.slice(11)));

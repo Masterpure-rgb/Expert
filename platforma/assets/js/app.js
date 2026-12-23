@@ -31,9 +31,16 @@ export async function reloadCatalog() {
   // öz serverida kitobning interaktiv ilovasi /web/ ostida turadi (GitHub Pages'da — bir pogʻona yuqorida)
   const base = state.baseCatalog || (state.baseCatalog = await fetch('data/catalog.json', { cache: 'no-cache' }).then(r => r.text()).then(s => JSON.parse(state.api.mode === 'server' ? s.replace(/"\.\.\//g, '"web/') : s)));
   const ov = state.api.admin && state.api.admin.overrides ? await state.api.admin.overrides() : null;
-  state.catalog = mergeOverrides(base, ov);
+  state.catalog = mergeOverrides(base, ov); state.allBooks = state.catalog.books; state.allVideos = state.catalog.videos; applyVisibility();
 }
-const book = (id) => state.catalog.books.find(b => b.id === id);
+// admin yopgan kitob saytda körinmaydi; uni avval sotib olgan öquvçida esa oçiq qoladi
+function applyVisibility() {
+  if (!state.catalog || !state.allBooks) return; const mine = state.api.entitlements ? state.api.entitlements() : {}; const shut = new Set(state.allBooks.filter(b => b.hidden && !mine[b.id]).map(b => b.id));
+  state.catalog.books = state.allBooks.filter(b => !shut.has(b.id)); state.catalog.videos = state.allVideos.filter(v => !shut.has(v.book));
+}
+const isAdm = () => !!(state.api && state.api.isAdmin && state.api.isAdmin());
+const book = (id) => state.catalog.books.find(b => b.id === id) || (isAdm() ? (state.allBooks || []).find(b => b.id === id) : undefined);
+const closedNote = (b) => b && b.hidden && isAdm() ? `<div class="note warn" style="margin:14px 0 0">${icon('lock')}<span>${t('closed.admin')} <a href="#/admin/kitoblar">${t('closed.open')}</a></span></div>` : '';
 const unitOf = (b, n) => b && b.units.find(u => u.n === Number(n));
 const blockOf = (b, u) => (b.blocks || []).find(x => x.n === u.block);
 const videosOf = (b, u) => state.catalog.videos.filter(v => v.book === b.id && v.unit === u.n).sort((a, c) => a.part - c.part);
@@ -49,6 +56,7 @@ const minPrice = (b) => Math.min(...(b.offers || []).map(o => (offerOf(b.id, o) 
 
 // ================= qobiq
 const BRAND_SVG = `<svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="var(--surface-2)" stroke="var(--line-2)"/><path d="M11 13l6-3.5 6 3.5v7l-6 3.5-6-3.5z" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 13l6 3.5 6-3.5M17 16.5V24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="17" cy="16.5" r="1.6" fill="#fff"/><path d="M6 28h5" stroke="var(--x)" stroke-width="2" stroke-linecap="round"/><path d="M6 28v-5" stroke="var(--y)" stroke-width="2" stroke-linecap="round"/><circle cx="6" cy="28" r="1.4" fill="var(--z)"/></svg>`;
+const footBooks = () => (state.catalog ? state.catalog.books : []).map(b => `<a href="#/k/${esc(b.id)}" title="${esc(L(b.title))}"><i style="background:${esc(b.accent || '#5CC8FF')}"></i><span>${esc(L(b.title))}</span></a>`).join('');
 function renderShell() {
   document.documentElement.lang = state.lang;
   document.documentElement.dataset.theme = state.theme;
@@ -73,7 +81,7 @@ function renderShell() {
     <footer class="foot"><div class="wrap">
       <div class="foot-in">
         <div class="foot-col"><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
-        <div class="foot-col foot-books"><h6>${t('foot.books')}</h6>${(state.catalog ? state.catalog.books : []).map(b => `<a href="#/k/${esc(b.id)}" title="${esc(L(b.title))}"><i style="background:${esc(b.accent || '#5CC8FF')}"></i><span>${esc(L(b.title))}</span></a>`).join('')}</div>
+        <div class="foot-col foot-books"><h6>${t('foot.books')}</h6>${footBooks()}</div>
         <div class="foot-col"><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
         <div class="foot-col foot-help"><h6>${t('foot.help')}</h6><p>${t('foot.helpS')}</p>
           ${CFG.contact && CFG.contact.telegram ? `<a class="btn btn-ghost btn-sm foot-tg" href="${esc(CFG.contact.telegram)}" target="_blank" rel="noopener">${icon('send', 'ico-sm')} ${esc(CFG.contact.telegram.replace(/^https?:\/\/t\.me\//, '@'))}</a>` : ''}</div>
@@ -234,8 +242,8 @@ function home(view) {
       <div class="steps">${[1, 2, 3].map(i => `<div class="card step"><h3>${t('home.how' + i + 'T')}</h3><p>${t('home.how' + i)}</p></div>`).join('')}</div>
     </div></section></div>`;
   // bugungi kitob: har kuni navbatdagi kitob (Toşkent vaqti), pastdagi muqovalar bilan boşqasini tanlasa böladi
-  const books = state.catalog.books; let cur = Math.floor((Date.now() + 5 * 3600e3) / 86400e3) % books.length, stopSim = null;
-  const heroEl = $('[data-hero]', view);
+  const books = state.catalog.books; const heroEl = $('[data-hero]', view); if (!books.length) { heroEl.remove(); return; }
+  let cur = Math.floor((Date.now() + 5 * 3600e3) / 86400e3) % books.length, stopSim = null;
   const paintHero = () => {
     const b = books[cur]; const first = b.units.find(u => u.free) || b.units[0]; const labU = b.units.find(u => u.lab && u.n > 0);
     if (stopSim) stopSim();
@@ -285,13 +293,13 @@ function library(view) {
 
 // ================= kitob sahifasi
 function bookPage(view, id) {
-  const b = book(id); if (!b) return notFound(view);
+  const b = book(id); if (!b) return notFound(view, id);
   setTitle(L(b.title)); trackOnce('view', 'book', b.id);
   const acc = state.api.access(b.id); const p = state.api.progress(b.id); const pct = progressPct(b);
   const vids = lessonVideos(b.id);
   const startN = p.last || (b.units[0] && b.units[0].n) || 1;
   const groups = (b.blocks && b.blocks.length) ? b.blocks.map(bl => ({ bl, units: b.units.filter(u => u.block === bl.n) })).filter(g => g.units.length) : [{ bl: null, units: b.units }];
-  view.innerHTML = `<div class="wrap page-enter">
+  view.innerHTML = `<div class="wrap page-enter">${closedNote(b)}
     <nav class="crumbs"><a href="#/kutubxona">${t('nav.library')}</a>${icon('right')}<span>${esc(L(b.title))}</span></nav>
     <div class="bk-head">
       ${coverHtml(b)}
@@ -345,7 +353,7 @@ function wireBuy(scope, b) {
 
 // ================= mavzu sahifasi
 async function topicPage(view, bid, n, tab) {
-  const b = book(bid); const u = unitOf(b, n); if (!b || !u) return notFound(view);
+  const b = book(bid); const u = unitOf(b, n); if (!b || !u) return notFound(view, bid);
   setTitle(`${unitLabel(b, u.n)}: ${L(u.title)}`);
   const blk = blockOf(b, u); const vids = videosOf(b, u); const acc = state.api.access(b.id);
   const idx = b.units.indexOf(u), prev = b.units[idx - 1], next = b.units[idx + 1];
@@ -358,7 +366,7 @@ async function topicPage(view, bid, n, tab) {
   trackOnce('view', 'unit', b.id + '/' + u.n);
   state.api.setProgress(b.id, u.n, {});
   const style = blk ? `--bc:${blk.color};--bc-hi:${blk.hi}` : '';
-  view.innerHTML = `<div class="wrap page-enter" style="${style}">
+  view.innerHTML = `<div class="wrap page-enter" style="${style}">${closedNote(b)}
     <nav class="crumbs"><a href="#/kutubxona">${t('nav.library')}</a>${icon('right')}<a href="#/k/${b.id}">${esc(L(b.title))}</a>${icon('right')}<span>${unitLabel(b, u.n)}</span></nav>
     <header class="topic-head">
       <div class="kicker">${blk ? `<span class="chip"><span class="dot" style="width:9px;height:9px;border-radius:3px;background:${blk.color}"></span>${esc(L(blk.name))}</span>` : ''}<span class="chip">${unitLabel(b, u.n)}</span>${u.free ? `<span class="badge badge-free">${t('unit.free')}</span>` : acc.text ? '' : `<span class="badge badge-lock">${icon('lock')} ${t('unit.locked')}</span>`}</div>
@@ -605,6 +613,7 @@ function pricing(view) {
   setTitle(t('price.title'));
   const books = state.catalog.books.filter(x => offerOf(x.id, 'ebook'));
   const q = parseHash().query.get('k');
+  if (!books.length) return notFound(view);
   let b = books.find(x => x.id === q) || books[0];
   const li = (txt, ok = true) => `<li class="${ok ? '' : 'no'}">${icon(ok ? 'check' : 'minus')}<span>${txt}</span></li>`;
   const facts = (x) => {
@@ -937,7 +946,7 @@ async function adminPage(view, sub) {
   const u = state.user || await authFlow(); if (!u) { go('/'); return; }
   if (!state.api.isAdmin()) return notFound(view);
   const { renderAdmin } = await import('./admin.js');
-  renderAdmin(view, sub, { book, unitOf, reloadCatalog, route, coverHtml, disposers });
+  renderAdmin(view, sub, { book, unitOf, reloadCatalog, route, coverHtml, disposers, renderFoot: () => { const f = $('.foot-books'); if (f) f.innerHTML = `<h6>${t('foot.books')}</h6>` + footBooks(); } });
 }
 
 // ================= hujjatlar
@@ -947,7 +956,9 @@ async function legal(view, which) {
   const doc = LEGAL[which][state.lang] || LEGAL[which].uz;
   view.innerHTML = `<div class="wrap page-enter"><article class="legal">${doc}</article></div>`;
 }
-function notFound(view) { setTitle(t('notFound')); view.innerHTML = `<div class="wrap section"><div class="empty">${icon('search')}<h3>${t('notFound')}</h3><p>${t('notFoundS')}</p><a class="btn btn-primary" style="margin-top:16px" href="#/">${t('toHome')}</a></div></div>`; }
+function notFound(view, bid) {
+  if (bid && (state.allBooks || []).some(b => b.id === bid && b.hidden)) { setTitle(t('closed.t')); view.innerHTML = `<div class="wrap section"><div class="empty">${icon('lock')}<h3>${t('closed.t')}</h3><p>${t('closed.s')}</p><a class="btn btn-primary" style="margin-top:16px" href="#/kutubxona">${t('nav.library')}</a></div></div>`; return; }
+  setTitle(t('notFound')); view.innerHTML = `<div class="wrap section"><div class="empty">${icon('search')}<h3>${t('notFound')}</h3><p>${t('notFoundS')}</p><a class="btn btn-primary" style="margin-top:16px" href="#/">${t('toHome')}</a></div></div>`; }
 
 // ================= işga tuşiriş
 (async function boot() {
@@ -972,7 +983,7 @@ function notFound(view) { setTitle(t('notFound')); view.innerHTML = `<div class=
     console.error(e); root.innerHTML = `<div class="wrap section"><div class="empty">${icon('alert')}<h3>${t('err.network')}</h3><button class="btn btn-primary" onclick="location.reload()">↻</button></div></div>`; return;
   }
   let first = true;
-  state.api.onAuth((u) => { const changed = (state.user && state.user.uid) !== (u && u.uid) || (u && state.user && u.name !== state.user.name); state.user = u; if (!first && changed) { renderShell(); paintWait(); route(true); } });
+  state.api.onAuth((u) => { const changed = (state.user && state.user.uid) !== (u && u.uid) || (u && state.user && u.name !== state.user.name); state.user = u; applyVisibility(); if (!first && changed) { renderShell(); paintWait(); route(true); } });
   renderShell(); paintWait(); first = false;
   addEventListener('hashchange', () => route());
   on('access', async () => { await reloadCatalog(); if (state.api.mode !== 'demo') route(true); });
