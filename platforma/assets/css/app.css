@@ -880,3 +880,15 @@ body.shielded:has(.scrim)::after { display: none; }
 .health { margin: 8px 0 0; } .health > div { display: grid; grid-template-columns: minmax(180px, 34%) 1fr; gap: 6px 18px; padding: 11px 0; border-top: 1px solid var(--line); } .health > div:first-child { border-top: 0; }
 .health dt { color: var(--text-3); font-size: 14px; } .health dd { margin: 0; font-weight: 500; } .health dd p { margin: 8px 0 0; font-weight: 400; max-width: 68ch; }
 @media (max-width: 640px) { .health > div { grid-template-columns: 1fr; } }
+/* oçiq fonli öqişda (oq, sepiya) kiçik sarlavhalar töq rangda bölsin */
+.reader[data-rt="light"] .idea .lbl, .reader[data-rt="sepia"] .idea .lbl { color: var(--rink2); }
+/* boşqaruv: video muqovalari siqilib ketmasin */
+.tbl-vid td:first-child { min-width: 94px; padding-right: 0; } .tbl-vid td:first-child img { width: 80px; max-width: none; aspect-ratio: 16 / 9; object-fit: cover; }
+/* boş sahifadagi simulyatsiya yozuvi tor oynada çizma ustini yopmasin */
+.hero-sim { container-type: inline-size; }
+@container (max-width: 600px) {
+  .hs-cap { flex-direction: column; align-items: flex-start; gap: 3px; padding-top: 26px; }
+  .hs-cap b { font-size: 13px; }
+  .hs-info { font-size: 12px !important; }
+}
+@container (max-width: 480px) { .hs-cap span[data-sh] { display: none; } }
