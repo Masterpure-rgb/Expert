@@ -2,6 +2,7 @@
 import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, shareUrl, closeModals, parseHash, go } from './core.js';
 import { createDemoApi } from './api-demo.js';
 import { initProtect, protectText, protectVideo } from './protect.js';
+import { interactive } from './interactive.js';
 
 // toza havola bilan kirilgan (masalan /k/uch-olchovli/6): ilova manziliga aylantiriladi
 { const m = /^\/((?:k\/[\w-]+(?:\/\d+)?)|(?:video\/[\w-]+))\/?$/.exec(location.pathname); if (m) history.replaceState(null, '', '/' + location.search + '#/' + m[1]); }
@@ -503,6 +504,7 @@ async function mountPlayer(el, v, b, next = null) {
       <div><h2 style="font-size:22px">${esc(v.title)}</h2><div class="small muted" style="margin-top:4px">${v.lesson ? `${t('video.lesson', { n: v.lesson })}, ${t('video.part', { n: v.part })}, ` : ''}${t('video.minutes', { n: Math.round(v.duration / 60) })}</div></div>
       ${socialRow('video', v.id, v.title, '#/video/' + v.id)}
     </div>
+    ${vtt ? '<section class="card iq-strip" data-iq hidden></section>' : ''}
     <div class="speed"><span class="small muted">${t('video.speed')}:</span><div class="seg">${[0.75, 1, 1.25, 1.5, 2].map(s => `<button data-sp="${s}" aria-pressed="${s === 1}">${s}×</button>`).join('')}</div><span class="small muted vkeys">${t('video.keys')}</span></div>
     ${vtt ? `<details class="card vtext" data-vtext><summary>${icon('text', 'ico-sm')}<b>${t('video.text')}</b><span class="small muted">${t('video.textS')}</span></summary><div class="vtext-in"></div></details>` : ''}
     ${state.api.publicStats ? `<div class="counts" data-counts="video|${esc(v.id)}"></div>` : ''}`;
@@ -517,7 +519,7 @@ async function mountPlayer(el, v, b, next = null) {
   });
   video.addEventListener('ended', () => { state.api.setVideoPos(v.id, video.duration, video.duration); if (v.lesson) state.api.track('complete', 'video', v.id); if (next) disposers.push(upNext($('.player', el), next)); });
   const savedRate = Number(ls.get('v.rate', 1)); if ([0.75, 1.25, 1.5, 2].includes(savedRate)) { video.playbackRate = savedRate; $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', Number(y.dataset.sp) === savedRate)); }
-  if (vtt) disposers.push(lessonText($('[data-vtext]', el), video, vtt));
+  if (vtt) { const u = b && v.unit ? unitOf(b, v.unit) : null; disposers.push(lessonText($('[data-vtext]', el), video, vtt), interactive({ el, player: $('.player', el), video, url: vtt, id: v.id, lab: u && u.lab ? u.lab : null })); }
   disposers.push(videoKeys(video, $('.player', el)));
   $$('[data-sp]', el).forEach(x => x.onclick = () => { video.playbackRate = Number(x.dataset.sp); ls.set('v.rate', video.playbackRate); $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', y === x)); });
   disposers.push(protectVideo($('.player', el)));
@@ -527,7 +529,7 @@ async function mountPlayer(el, v, b, next = null) {
 // klaviatura: boşliq, strelkalar, F, C, M — kiritiş maydonida bölmasa
 function videoKeys(video, player) {
   const on = (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.isContentEditable || document.querySelector('.scrim')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName) || e.target.isContentEditable || document.querySelector('.scrim') || player.classList.contains('iq-open')) return;
     const k = e.key.toLowerCase(); const seek = (d) => { video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + d)); };
     if (e.target === video && (k === ' ' || k.startsWith('arrow'))) return; // brauzerning öz boşqaruvi işlaydi
     if (k === ' ' || k === 'k') video.paused ? video.play().catch(() => { }) : video.pause(); else if (k === 'arrowleft') seek(-5); else if (k === 'arrowright') seek(5); else if (k === 'j') seek(-10); else if (k === 'l') seek(10);

@@ -1,5 +1,8 @@
 WEBVTT
 
+NOTE interaktiv
+[{"t":75.62,"k":"q","q":"Modellarga tekstura beriş va animatsiya qaysi bosqiçda bajariladi?","o":["Işlab çiqariş","Tayyorgarlik","Yakuniy bosqiç"],"e":"Tayyorgarlik — ğoya va referenslar, işlab çiqariş — modeldan yoritişgaça, yakuniy bosqiç — render va kompozit.","b":41.2},{"t":118.9,"k":"q","q":"Sahna soniyasiga 100 kadr çizişi kerak bölsa, bitta kadrga qança vaqt qoladi?","o":["10 millisekund","100 millisekund","40 millisekund"],"e":"Bir soniya — 1000 millisekund: 1000 / 100 = 10. 25 kadrda esa 40 millisekund.","b":94.9},{"t":286.63,"k":"q","q":"Tekstura tomoni 4096 dan 2048 ga tuşsa, xotira sarfi qanday özgaradi?","o":["4 baravar kamayadi","2 baravar kamayadi","Özgarmaydi"],"e":"Piksellar soni eni va böyiga boğliq: ikkalasi 2 baravar kiçraysa, jami 4 baravar kam.","b":262.63}]
+
 1
 00:00:02.200 --> 00:00:05.300
 Keçki yangiliklar efirga

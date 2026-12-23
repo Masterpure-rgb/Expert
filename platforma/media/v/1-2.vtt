@@ -1,5 +1,8 @@
 WEBVTT
 
+NOTE interaktiv
+[{"t":145.39,"k":"q","q":"Qaysi amal maʼnosiz?","o":["Ikki nuqtani qöşiş","Nuqtaga vektor qöşiş","Ikki nuqtani ayiriş"],"e":"Nuqta — örin, vektor — köçiş. Nuqtalar ayirmasi vektor beradi, nuqta va vektor yiğindisi — yangi nuqta. Ikki örinni qöşib bölmaydi.","b":125.17},{"t":223.89,"k":"q","q":"Normal va yoruğlik yönalişi orasidagi skalyar köpaytma 0 bölsa, sirt qanday yoritiladi?","o":["Yoritilmaydi, nur sirt böylab ötadi","Töliq yoritiladi","Yarim yoritiladi"],"e":"Skalyar köpaytma 0 — vektorlar perpendikulyar. Lambert qonuniga köra yoritilganlik ham 0.","b":159.43},{"t":297.75,"k":"q","q":"Vektorning törtinçi koordinatasi neça va nega?","o":["0 — suriş unga taʼsir qilmaydi","1 — nuqta kabi suriladi","2 — uzunligi saqlanadi"],"e":"Nuqta oxiri 1 bilan, vektor oxiri 0 bilan yoziladi. Yönalişni surib bölmaydi.","b":271.43},{"t":349.62,"k":"lab","q":"«Transformatsiyalar» oynasida suriş, buriş va masştab tartibini almaştiring va natija qanday özgarişini kuzating."}]
+
 1
 00:00:02.200 --> 00:00:05.300
 Ötgan qismda virtual studiyani kördik.
