@@ -51,7 +51,7 @@ export function createServerApi(boot) {
     async signOutOthers() { const r = await POST('api/auth/logout-others'); me.sessions = r.me.sessions; },
     async updateProfile(patch) { const r = await POST('api/profile', patch); return setMe(r.me); },
     async deleteAccount() { await POST('api/account/delete'); setMe(null); },
-    exportData() { return me ? { exportedAt: new Date().toISOString(), profile: me.user, sessions: me.sessions, entitlements: me.ent, progress: me.progress, likes: me.likes, saves: me.saves, videoPositions: me.vpos, orders: me.orders } : null; },
+    async exportData() { let kurs; try { const r = await GET('api/course'); kurs = r.me; } catch { } return me ? { course: kurs || undefined, exportedAt: new Date().toISOString(), profile: me.user, sessions: me.sessions, entitlements: me.ent, progress: me.progress, likes: me.likes, saves: me.saves, videoPositions: me.vpos, orders: me.orders } : null; },
 
     // ---------- kiriş huquqi
     access(bookId) { const e = me && me.ent[bookId]; if (me && me.admin) return { text: true, video: true, offer: 'full' }; return e ? { text: true, video: e.offer === 'full' || e.offer === 'inst', offer: e.offer } : { text: false, video: false }; },
@@ -63,7 +63,11 @@ export function createServerApi(boot) {
       catch (e) { if (e.status === 404) return { locked: 'server' }; throw e; }
     },
     // pullik videolar serverdan, kiriş huquqi tekşirilib beriladi
-    waiting: () => (me && me.admin && me.wait) || 0,
+    waiting: () => (me && me.admin && me.wait + (me.kwait || 0)) || 0,
+    waitCourse: () => (me && me.admin && me.kwait) || 0,
+    // sertifikat dasturi: 0 — yöq, 1 — faqat admin köradi, 2 — hammaga oçiq
+    course: () => (boot.course === 2 ? 2 : boot.course && me && me.admin ? 1 : 0),
+    setCourse(v) { boot.course = v; },
     videoPending(v) { return pending.has(v.id); },
     videoSrc(v, bookId) { if (pending.has(v.id)) return null; if (v.free && v.src) return v.src; return v.file && (v.free || api.access(bookId || v.book).video) ? 'api/video/' + v.file : null; },
     videoVtt(v, bookId) { if (v.free && v.vtt) return v.vtt; return v.vttFile && (v.free || api.access(bookId || v.book).video) ? 'api/video/' + v.vttFile : null; },

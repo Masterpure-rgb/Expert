@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import courseInit from './course.mjs';
 
 const E = process.env;
 const PORT = Number(E.PORT || 8080);
@@ -151,7 +152,7 @@ function mePayload(u) {
   const likes = {}; all('SELECT k, ts FROM likes WHERE uid=?', u.uid).forEach(l => { likes[l.k] = l.ts; });
   const blobs = JSON.parse(u.blobs || '{}');
   return {
-    user: pubUser(u), admin: isAdminUser(u), ...(isAdminUser(u) ? { wait: get('SELECT COUNT(*) n FROM orders WHERE status=\'pending\'').n } : {}), ent, likes, progress: blobs.progress || {}, saves: blobs.saves || {}, vpos: blobs.vpos || {},
+    user: pubUser(u), admin: isAdminUser(u), ...(isAdminUser(u) ? { wait: get('SELECT COUNT(*) n FROM orders WHERE status=\'pending\'').n, kwait: KURS.waiting() } : {}), ent, likes, progress: blobs.progress || {}, saves: blobs.saves || {}, vpos: blobs.vpos || {},
     orders: all('SELECT * FROM orders WHERE uid=? ORDER BY ts DESC LIMIT 100', u.uid).map(orderOut),
     sessions: all('SELECT * FROM sessions WHERE uid=? ORDER BY last DESC', u.uid).map(s => ({ sid: s.pub, device: s.device, createdAt: s.created, lastSeen: s.last, current: s.sid === u._sid })),
   };
@@ -250,7 +251,7 @@ function serveStatic(req, res, pathname) {
 
 // ---------------------------------------------------------------- API
 const R = {};
-R['GET /api/boot'] = (req, res, u) => json(res, { ok: true, methods: methods(), googleClientId: E.GOOGLE_CLIENT_ID || '', overrides: overrides(), pending: pendingVideos(), me: mePayload(u) });
+R['GET /api/boot'] = (req, res, u) => json(res, { ok: true, methods: methods(), googleClientId: E.GOOGLE_CLIENT_ID || '', overrides: overrides(), pending: pendingVideos(), course: KURS.level(), me: mePayload(u) });
 
 R['POST /api/auth/google'] = async (req, res, u, b) => {
   if (!E.GOOGLE_CLIENT_ID) throw bad(400, 'off');
@@ -300,7 +301,7 @@ R['POST /api/auth/logout'] = (req, res, u) => { if (u) run('DELETE FROM sessions
 R['POST /api/auth/logout-others'] = (req, res, u) => { need(u); run('DELETE FROM sessions WHERE uid=? AND sid<>?', u.uid, u._sid); json(res, { me: mePayload(u) }); };
 R['POST /api/profile'] = (req, res, u, b) => { need(u); if (typeof b.name === 'string') run('UPDATE users SET name=? WHERE uid=?', b.name.trim().slice(0, 80), u.uid); const nu = get('SELECT * FROM users WHERE uid=?', u.uid); nu._sid = u._sid; json(res, { me: mePayload(nu) }); };
 R['POST /api/account/delete'] = (req, res, u) => {
-  need(u); tx(() => { for (const tname of ['sessions', 'ent', 'likes']) run(`DELETE FROM ${tname} WHERE uid=?`, u.uid); run('UPDATE orders SET who=\'\', payer=\'\' WHERE uid=?', u.uid); run('UPDATE events SET uid=\'deleted\' WHERE uid=?', u.uid); run('DELETE FROM users WHERE uid=?', u.uid); });
+  need(u); KURS.forget(u.uid); tx(() => { for (const tname of ['sessions', 'ent', 'likes']) run(`DELETE FROM ${tname} WHERE uid=?`, u.uid); run('UPDATE orders SET who=\'\', payer=\'\' WHERE uid=?', u.uid); run('UPDATE events SET uid=\'deleted\' WHERE uid=?', u.uid); run('DELETE FROM users WHERE uid=?', u.uid); });
   res.setHeader('Set-Cookie', 'xs=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'); json(res, { ok: true });
 };
 // progress, saqlanganlar, video joyi — foydalanuvçining öz maʼlumoti (kiçik JSON)
@@ -561,6 +562,7 @@ const plain = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' 
 const uz = (x) => (x && typeof x === 'object' ? x.uz || Object.values(x)[0] || '' : x || '');
 const siteUrl = (req) => SITE_URL || `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers['x-forwarded-host'] || req.headers.host || 'localhost'}`;
 function pageMeta(p) {
+  { const x = /^\/sertifikat\/(EX-[0-9A-Z]{4}-[0-9A-Z]{4})\/?$/i.exec(p); if (x) return KURS.certMeta(x[1]); }
   const c = catalog(); let m = /^\/k\/([a-z0-9-]{2,40})(?:\/(\d{1,3}))?\/?$/.exec(p);
   if (m) {
     const ob = (overrides().books || {})[m[1]] || {}; if (ob.hidden) return null; const b = c.books.find(x => x.id === m[1]) || (ob._new ? ob : null); if (!b) return null; const bt = uz(ob.title || b.title), img = ob.cover || b.cover;
@@ -578,7 +580,7 @@ function sharePage(req, res, meta) {
   h = h.replace(/<title>[^<]*<\/title>/, `<title>${t} | Expert</title>`).replace(/<meta (?:name="description"|property="og:[^"]+"|name="twitter:[^"]+")[^>]*>\s*/g, '').replace(/<link rel="canonical"[^>]*>\s*/, '')
     .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<base href="/">\n<meta name="description" content="${d}">\n<link rel="canonical" href="${base}${meta.path}">\n<meta property="og:type" content="${meta.video ? 'video.other' : 'book'}">\n<meta property="og:site_name" content="Expert">\n<meta property="og:url" content="${base}${meta.path}">\n<meta property="og:title" content="${t}">\n<meta property="og:description" content="${d}">\n<meta property="og:image" content="${escH(img)}">\n<meta name="twitter:card" content="${meta.video ? 'summary_large_image' : 'summary'}">`)
     .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript><h1>${t}</h1><p>${escH(meta.desc)}</p></noscript>`);
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Strict-Transport-Security': 'max-age=31536000' }); res.end(req.method === 'HEAD' ? '' : h);
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...(meta.noindex ? { 'X-Robots-Tag': 'noindex' } : {}), 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Strict-Transport-Security': 'max-age=31536000' }); res.end(req.method === 'HEAD' ? '' : h);
 }
 function siteText(req, res, p) {
   const base = siteUrl(req); const send = (type, b) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' }); res.end(req.method === 'HEAD' ? '' : b); };
@@ -587,10 +589,12 @@ function siteText(req, res, p) {
   send('application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(x => `<url><loc>${escH(base + x)}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 
+const KURS = courseInit({ R, db, get, all, run, tx, kvGet, kvSet, bad, json, need, needAdmin, isAdminUser, limited, now, DATA, SITE, unitMeta, tgNotify, ipOf, SITE_URL, sendFile, catalog, isShut });
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'); const p = url.pathname;
   try {
-    if (!p.startsWith('/api/')) { if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } if (p === '/robots.txt' || p === '/sitemap.xml') return siteText(req, res, p); const pm = /^\/(k|video)\//.test(p) && pageMeta(p); if (pm) return sharePage(req, res, pm); const sm = /^\/k\/([a-z0-9-]{2,40})(?:\/\d{1,3})?\/?$/.exec(p); if (sm && isShut(sm[1])) { res.writeHead(302, { Location: '/#/k/' + sm[1], 'Cache-Control': 'no-store' }); return res.end(); } return serveStatic(req, res, p); }
+    if (!p.startsWith('/api/')) { if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); } if (p === '/robots.txt' || p === '/sitemap.xml') return siteText(req, res, p); const pm = /^\/(k|video|sertifikat)\//.test(p) && pageMeta(p); if (pm) return sharePage(req, res, pm); const sm = /^\/k\/([a-z0-9-]{2,40})(?:\/\d{1,3})?\/?$/.exec(p); if (sm && isShut(sm[1])) { res.writeHead(302, { Location: '/#/k/' + sm[1], 'Cache-Control': 'no-store' }); return res.end(); } return serveStatic(req, res, p); }
     // umumiy çeklov (ommaviy skanerlaş va brut-forceʼga qarşi). Bir auditoriya bitta IP orqali kirişi mumkin,
     // şuning uçun kirgan foydalanuvçi özining, mehmonlar esa IP ning hisobida sanaladi
     if (limited('api|' + ipOf(req), 4000, 60)) throw bad(429, 'rate');
@@ -599,6 +603,8 @@ const server = http.createServer(async (req, res) => {
     const im = /^\/api\/cimg\/([^/]+)\/([^/]+)$/.exec(p);
     if (im && req.method === 'GET') return contentImage(req, res, u, im[1], im[2]);
     if (p.startsWith('/api/video/') && (req.method === 'GET' || req.method === 'HEAD')) return videoFile(req, res, u, decodeURIComponent(p.slice(11)));
+    if (p === '/api/course/upload' && req.method === 'POST') return await KURS.upload(req, res, u, url.searchParams);
+    { const kf = /^\/api\/course\/file\/([0-9a-f]{16})\/(glb|0|1|2)$/.exec(p); if (kf && req.method === 'GET') return KURS.file(req, res, u, kf[1], kf[2]); }
     if (p === '/api/admin/video/upload' && req.method === 'POST') {
       const origin = req.headers.origin, host = req.headers['x-forwarded-host'] || req.headers.host;
       if (req.headers['x-xp'] !== '1' || req.headers['content-type'] !== 'application/octet-stream' || (origin && new URL(origin).host !== host)) { req.resume(); throw bad(403, 'csrf'); }

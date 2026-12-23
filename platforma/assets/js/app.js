@@ -5,9 +5,15 @@ import { initProtect, protectText, protectVideo } from './protect.js';
 import { interactive } from './interactive.js';
 
 // toza havola bilan kirilgan (masalan /k/uch-olchovli/6): ilova manziliga aylantiriladi
-{ const m = /^\/((?:k\/[\w-]+(?:\/\d+)?)|(?:video\/[\w-]+))\/?$/.exec(location.pathname); if (m) history.replaceState(null, '', '/' + location.search + '#/' + m[1]); }
+{ const m = /^\/((?:k\/[\w-]+(?:\/\d+)?)|(?:video\/[\w-]+)|(?:sertifikat\/[\w-]+))\/?$/i.exec(location.pathname); if (m) history.replaceState(null, '', '/' + location.search + '#/' + m[1]); }
 const root = document.getElementById('app');
 let disposers = [];
+// sertifikat dasturi: server rejimida va savollar banki yuklangan bölsa körinadi; moduli kerak bölganda yuklanadi
+const hasCourse = () => (state.api && state.api.course ? state.api.course() : 0);
+const courseCtx = () => ({ book, unitOf, unitLabel, videosOf, authFlow, route, setTitle, notFound, renderNav: () => $$('[data-ck]').forEach(a => { a.hidden = !hasCourse(); }), disposers: () => disposers });
+const courseMod = async () => { const m = await import('./course.js'); m.setup(courseCtx()); return m; };
+const COURSE_BOOK = 'uch-olchovli';
+const offerSub = (b, o) => t('offer.' + o + 'S') + (o === 'full' && b.id === COURSE_BOOK && hasCourse() ? ' + ' + t('offer.certS') : '');
 const dispose = () => { disposers.forEach(f => { try { f(); } catch { } }); disposers = []; };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -68,6 +74,7 @@ function renderShell() {
       <nav class="nav" aria-label="${t('nav.home')}">
         <a href="#/kutubxona" data-nav="kutubxona">${t('nav.library')}</a>
         <a href="#/video" data-nav="video">${t('nav.videos')}</a>
+        <a href="#/kurs" data-nav="kurs" data-ck ${hasCourse() ? '' : 'hidden'}>${t('nav.course')}</a>
         <a href="#/narxlar" data-nav="narxlar">${t('nav.pricing')}</a>
       </nav>
       <span class="top-sp"></span>
@@ -80,7 +87,7 @@ function renderShell() {
     <main id="view" tabindex="-1"></main>
     <footer class="foot"><div class="wrap">
       <div class="foot-in">
-        <div class="foot-col"><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
+        <div class="foot-col"><h6>${t('foot.platform')}</h6><a href="#/kutubxona">${t('nav.library')}</a><a href="#/video">${t('nav.videos')}</a><a href="#/kurs" data-ck ${hasCourse() ? '' : 'hidden'}>${t('nav.course')}</a><a href="#/narxlar">${t('nav.pricing')}</a><a href="${state.api.mode === 'server' ? 'web/' : '../'}">${t('foot.site')}</a></div>
         <div class="foot-col foot-books"><h6>${t('foot.books')}</h6>${footBooks()}</div>
         <div class="foot-col"><h6>${t('foot.legal')}</h6><a href="#/maxfiylik">${t('legal.privacy')}</a><a href="#/shartlar">${t('legal.terms')}</a></div>
         <div class="foot-col foot-help"><h6>${t('foot.help')}</h6><p>${t('foot.helpS')}</p>
@@ -96,6 +103,7 @@ function renderShell() {
       <a href="#/" data-nav="">${icon('home')}<span>${t('nav.home')}</span></a>
       <a href="#/kutubxona" data-nav="kutubxona">${icon('library')}<span>${t('nav.library')}</span></a>
       <a href="#/video" data-nav="video">${icon('screen')}<span>${t('nav.videos')}</span></a>
+      <a href="#/kurs" data-nav="kurs" data-ck ${hasCourse() ? '' : 'hidden'}>${icon('award')}<span>${t('nav.course')}</span></a>
       <a href="#/kabinet" data-nav="kabinet">${icon('user')}<span>${t('nav.account')}</span></a>
     </nav>`;
   $$('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
@@ -113,7 +121,7 @@ async function route(keepScroll = false) {
   const { parts, query, raw } = parseHash();
   const path = raw.split('?')[0];
   const view = $('#view'); if (!view) return;
-  markNav(parts[0] === 'k' ? 'kutubxona' : parts[0]);
+  markNav(parts[0] === 'k' ? 'kutubxona' : parts[0] === 'sertifikat' ? 'kurs' : parts[0]);
   if (!keepScroll && path !== lastPath) { window.scrollTo(0, 0); if (lastPath != null) closeModals(); }
   lastPath = path;
   try {
@@ -125,6 +133,8 @@ async function route(keepScroll = false) {
     if ((a === 'video' || a === 'videolar') && !b) return videosPage(view);
     if (a === 'video' && b) return watchPage(view, b);
     if (a === 'narxlar') return pricing(view);
+    if (a === 'kurs') return hasCourse() || b === 'model' ? await (await courseMod()).page(view, b, c) : notFound(view);
+    if (a === 'sertifikat' && b) return state.api.mode === 'server' ? await (await courseMod()).certPage(view, b) : notFound(view);
     if (a === 'kabinet') { await account(view, b || ''); navIntoView(view); return paintWait(); }
     if (a === 'admin') { await adminPage(view, b || ''); navIntoView(view); return paintWait(); }
     if (a === 'maxfiylik' || a === 'shartlar') return legal(view, a);
@@ -137,7 +147,7 @@ async function route(keepScroll = false) {
 function paintWait() {
   const n = state.api.waiting ? state.api.waiting() : 0;
   $$('[data-wait]').forEach(w => { let d = $('.dot', w); if (!n) { d && d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'dot'; w.append(d); } d.textContent = n > 99 ? '99+' : n; });
-  $$('[data-cnt]').forEach(c => { c.textContent = n; c.hidden = !n; });
+  const kc = state.api.waitCourse ? state.api.waitCourse() : 0; $$('[data-cnt]').forEach(c => { c.textContent = n - kc; c.hidden = !(n - kc); }); $$('[data-cntk]').forEach(c => { c.textContent = kc; c.hidden = !kc; });
 }
 // telefonda bölimlar qatori yon tomonga suriladi: joriy bölim körinib tursin
 const navIntoView = (view) => { const n = $('.acc-nav', view), a = n && $('[aria-current="page"]', n); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; };
@@ -237,10 +247,12 @@ function home(view) {
       <div class="section-h"><div><h2>${t('home.videosT')}</h2><p>${t('home.videosSub')}</p></div><a class="btn btn-ghost btn-sm" href="#/video">${t('home.allVideos')}</a></div>
       <div class="vrow">${state.catalog.videos.filter(v => v.lesson <= 2).map(v => videoCard(v)).join('')}</div>
     </div></section>
+    ${hasCourse() && book(COURSE_BOOK) ? `<section class="section" style="padding-top:0"><div class="wrap"><a class="card kband" href="#/kurs"><div><h2>${t('home.certT')}</h2><p>${t('home.certS')}</p><span class="btn btn-primary">${t('home.certB')}</span></div><canvas data-form aria-hidden="true"></canvas></a></div></section>` : ''}
     <section class="section" style="padding-top:0"><div class="wrap">
       <div class="section-h"><h2>${t('home.howT')}</h2></div>
       <div class="steps">${[1, 2, 3].map(i => `<div class="card step"><h3>${t('home.how' + i + 'T')}</h3><p>${t('home.how' + i)}</p></div>`).join('')}</div>
     </div></section></div>`;
+  const fm = $('[data-form]', view); if (fm) import('./cert.js').then(({ drawForm }) => { const s = fm.clientWidth * 2; if (!s) return; fm.width = s; fm.height = s * .62; drawForm(fm.getContext('2d'), s / 2, s * .31, s * .47, 'EX-NAMUNA', ['#19C3B1', '#C890F9', '#F883AC', '#FF8F57'], { bg: state.theme === 'light' ? '#FFFFFF' : '#10233F' }); }).catch(() => { });
   // bugungi kitob: har kuni navbatdagi kitob (Toşkent vaqti), pastdagi muqovalar bilan boşqasini tanlasa böladi
   const books = state.catalog.books; const heroEl = $('[data-hero]', view); if (!books.length) { heroEl.remove(); return; }
   let cur = Math.floor((Date.now() + 5 * 3600e3) / 86400e3) % books.length, stopSim = null;
@@ -341,7 +353,7 @@ function buyCard(b) {
   const ebook = offers.find(o => o.id === 'ebook');
   return `<h3>${t('book.chooseOffer')}</h3>
     ${acc.text ? `<div class="owned" style="margin-bottom:10px">${icon('checkc')} ${t('offer.ebook')}</div>` : ''}
-    ${avail.map((o, i) => { const price = acc.text && ebook ? o.price - ebook.price : o.price; return `<label class="offer"><input type="radio" name="offer" value="${o.id}" ${i === avail.length - 1 ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${t('offer.' + o.id + 'S')}</span></div><span class="price" style="font-size:17px">${fmtPrice(price)}</span></label>`; }).join('')}
+    ${avail.map((o, i) => { const price = acc.text && ebook ? o.price - ebook.price : o.price; return `<label class="offer"><input type="radio" name="offer" value="${o.id}" ${i === avail.length - 1 ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${offerSub(b, o.id)}</span></div><span class="price" style="font-size:17px">${fmtPrice(price)}</span></label>`; }).join('')}
     <button class="btn btn-primary btn-block" data-buy-go style="margin-top:4px">${icon('card', 'ico-sm')} ${t('book.buy')}</button>
     <p class="small muted" style="text-align:center;margin-top:8px">${cur()}, ${t('book.forever')}. ${CFG.payments && CFG.payments.card && CFG.payments.card.number ? t('buy.card') : 'Payme, Click'}</p>
     ${social}${qrBox}`;
@@ -361,7 +373,8 @@ async function topicPage(view, bid, n, tab) {
   if (vids.length) tabs.push(['video', 'video', t('unit.watch'), vids.length]);
   if (u.lab) tabs.push(['lab', 'lab', t('unit.lab')]);
   if (u.audio || u.audioPage) tabs.push(['audio', 'audio', t('unit.audio')]);
-  if (u.test) tabs.push(['test', 'test', t('unit.test')]);
+  const work = b.id === COURSE_BOOK && u.n > 0 && hasCourse() > 0;
+  if (u.test || work) tabs.push(['test', work ? 'award' : 'test', t(work ? 'unit.work' : 'unit.test')]);
   if (!tabs.some(x => x[0] === tab)) tab = 'matn';
   trackOnce('view', 'unit', b.id + '/' + u.n);
   state.api.setProgress(b.id, u.n, {});
@@ -381,12 +394,13 @@ async function topicPage(view, bid, n, tab) {
       ${next ? `<a class="card next" href="#/k/${b.id}/${next.n}"><span>${t('topic.next')} ${icon('right', 'ico-sm')}</span><b>${esc(unitLabel(b, next.n))}. ${esc(L(next.title))}</b></a>` : ''}
     </nav></div>`;
   wireSocial(view); refreshCounts(view);
+  { const tb = $('.tabs', view), on = $('[aria-selected="true"]', tb); if (on && tb.scrollWidth > tb.clientWidth) tb.scrollLeft = on.offsetLeft - tb.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }
   const box = $('[data-tab]', view);
   if (tab === 'matn') return textTab(box, b, u, vids);
   if (tab === 'video') return videoTab(box, b, u, vids, $('.tabs', view));
   if (tab === 'lab') return labTab(box, b, u);
   if (tab === 'audio') return audioTab(box, b, u);
-  if (tab === 'test') return testTab(box, b, u);
+  if (tab === 'test') { if (work && await (await courseMod()).workTab(box, b, u) !== false) return; return testTab(box, b, u); }
 }
 function readerPrefs() { return { fs: ls.get('r.fs', 18), rt: ls.get('r.rt', state.theme === 'light' ? 'light' : 'sepia'), rf: ls.get('r.rf', 'serif') }; }
 async function textTab(box, b, u, vids) {
@@ -518,7 +532,7 @@ async function mountPlayer(el, v, b, next = null) {
     ${state.api.publicStats ? `<div class="counts" data-counts="video|${esc(v.id)}"></div>` : ''}`;
   wireSocial(el); refreshCounts(el);
   const video = $('video', el);
-  const pos = state.api.videoPos(v.id);
+  const at = Number(parseHash().query.get('t')), pos = at > 0 ? { sec: at } : state.api.videoPos(v.id);
   video.addEventListener('loadedmetadata', () => { if (pos && pos.sec > 5 && pos.sec < video.duration - 10) video.currentTime = pos.sec; }, { once: true });
   let lastSave = 0, counted = false;
   video.addEventListener('timeupdate', () => {
@@ -602,9 +616,11 @@ function watchPage(view, id) {
       <div class="plist"><h3 style="font-size:16px;margin-bottom:6px">${v.lesson ? t('video.parts') : t('video.about')}</h3>
         ${list.map(x => `<a class="pitem" href="#/video/${x.id}" aria-current="${x.id === v.id}"><div class="vthumb"><img src="${esc(x.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(x.duration)}</span></div><div><b>${esc(x.title)}</b><span>${x.lesson ? t('video.part', { n: x.part }) : ''}${x.free ? (x.lesson ? ', ' : '') + t('unit.free') : ''}</span></div></a>`).join('')}
         ${u ? `<a class="card" style="display:flex;gap:12px;align-items:center;padding:14px;margin-top:10px;color:var(--text);text-decoration:none" href="#/k/${b.id}/${u.n}">${icon('book', 'ico-lg')}<div><b style="display:block;font-size:14px">${esc(L(u.title))}</b><span class="small muted">${unitLabel(b, u.n)}, ${t('unit.read')}</span></div></a>` : ''}
+        <div data-after></div>
       </div></div></div>`;
   const seq = state.catalog.videos.filter(x => x.book === v.book && x.lesson > 0).sort((p, q) => p.lesson - q.lesson || p.part - q.part), at = seq.findIndex(x => x.id === v.id);
   const nx = at >= 0 ? seq.slice(at + 1).find(x => !isSoon(x)) : null; const nextOk = nx && (nx.free || (b && state.api.access(b.id).video)) ? nx : null;
+  if (b && b.id === COURSE_BOOK && v.unit > 0 && hasCourse()) courseMod().then(m => { const x = $('[data-after]', view); if (x) m.afterVideo(x, v.unit); });
   mountPlayer($('[data-player]', view), v, b, nextOk).then(() => { if (autoplayNext === v.id) { autoplayNext = null; const vd = $('[data-player] video', view); vd && vd.play().catch(() => { }); } });
 }
 
@@ -798,7 +814,7 @@ export async function checkoutFlow(b, offerId) {
   const paint = () => {
     box.innerHTML = `<h2>${t('buy.title')}</h2><p class="lead">${esc(L(b.title))}</p>
       <div class="stack">
-        ${offers.map(o => `<label class="offer"><input type="radio" name="co-offer" value="${o.id}" ${o.id === sel.id ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${t('offer.' + o.id + 'S')}</span></div><span class="price" style="font-size:16px">${fmtPrice(priceOf(o))}</span></label>`).join('')}
+        ${offers.map(o => `<label class="offer"><input type="radio" name="co-offer" value="${o.id}" ${o.id === sel.id ? 'checked' : ''}><div><b>${t('offer.' + o.id)}</b><span>${offerSub(b, o.id)}</span></div><span class="price" style="font-size:16px">${fmtPrice(priceOf(o))}</span></label>`).join('')}
         <div class="lbl">${t('buy.method')}</div>
         <div class="stack" style="grid-template-columns:repeat(${Math.min(methods.length, 2)},minmax(0,1fr))">${methods.map(k => `<label class="offer" style="grid-template-columns:auto 1fr;margin:0"><input type="radio" name="co-m" value="${k}" ${k === method ? 'checked' : ''}><div><b>${methodName(k)}</b><span>${t(k === 'card' ? 'buy.cardS' : 'buy.uzcard')}</span></div></label>`).join('')}</div>
         <div class="input-group"><input data-promo placeholder="${t('buy.promo')}" value="${promo ? esc(promo.code) : ''}" autocapitalize="characters"><button class="btn btn-sm btn-ghost" style="margin:5px;border:0" data-ap>${t('buy.apply')}</button></div>
@@ -868,7 +884,7 @@ async function account(view, sub) {
   const u = state.user || await authFlow();
   if (!u) { go('/'); return; }
   setTitle(t('nav.account'));
-  const nav = [['', 'chart', 'acc.overview'], ['kitoblar', 'library', 'acc.books'], ['yoqqanlar', 'heart', 'acc.liked'], ['xaridlar', 'receipt', 'acc.purchases'], ['xavfsizlik', 'shield', 'acc.security'], ['profil', 'user', 'acc.profile']];
+  const nav = [['', 'chart', 'acc.overview'], ['kitoblar', 'library', 'acc.books'], ...(hasCourse() ? [['sertifikatlar', 'award', 'acc.certs']] : []), ['yoqqanlar', 'heart', 'acc.liked'], ['xaridlar', 'receipt', 'acc.purchases'], ['xavfsizlik', 'shield', 'acc.security'], ['profil', 'user', 'acc.profile']];
   view.innerHTML = `<div class="wrap page-enter"><div class="acc-grid">
     <nav class="acc-nav"><div class="acc-user"><span class="avatar">${esc(initials(u.name || u.email || u.phone))}</span><div><b>${esc(u.name || '—')}</b><span>${esc(u.email || u.phone || '')}</span></div></div>
       ${nav.map(([k, ic, lab]) => `<a href="#/kabinet${k ? '/' + k : ''}" aria-current="${k === sub ? 'page' : 'false'}">${icon(ic)} ${t(lab)}</a>`).join('')}
@@ -880,6 +896,7 @@ async function account(view, sub) {
   if (sub === '') return accOverview(box, u);
   if (sub === 'kitoblar') return accBooks(box);
   if (sub === 'yoqqanlar') return accLiked(box);
+  if (sub === 'sertifikatlar' && hasCourse()) return (await courseMod()).accCerts(box);
   if (sub === 'xaridlar') return accOrders(box);
   if (sub === 'xavfsizlik') return accSecurity(box, u);
   if (sub === 'profil') return accProfile(box, u);
@@ -946,7 +963,7 @@ async function adminPage(view, sub) {
   const u = state.user || await authFlow(); if (!u) { go('/'); return; }
   if (!state.api.isAdmin()) return notFound(view);
   const { renderAdmin } = await import('./admin.js');
-  renderAdmin(view, sub, { book, unitOf, reloadCatalog, route, coverHtml, disposers, renderFoot: () => { const f = $('.foot-books'); if (f) f.innerHTML = `<h6>${t('foot.books')}</h6>` + footBooks(); } });
+  renderAdmin(view, sub, { courseCtx, book, unitOf, reloadCatalog, route, coverHtml, disposers, renderFoot: () => { const f = $('.foot-books'); if (f) f.innerHTML = `<h6>${t('foot.books')}</h6>` + footBooks(); } });
 }
 
 // ================= hujjatlar

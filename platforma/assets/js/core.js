@@ -93,7 +93,7 @@ export function confirmBox(text, okLabel = t('delete'), danger = true) {
 export function absUrl(hash) { const base = location.href.split('#')[0].split('?')[0]; return base + '?lang=' + state.lang + (hash ? '#' + hash.replace(/^#/, '') : ''); }
 // öz serverida — /k/<kitob>/<mavzu> körinişidagi toza havola: Telegram va boşqa tarmoqlarda muqova hamda sarlavha bilan çiqadi
 export function shareUrl(hash) {
-  const m = /^#?\/((?:k\/[\w-]+(?:\/\d+)?)|(?:video\/[\w-]+))(?:$|\?)/.exec(hash || '');
+  const m = /^#?\/((?:k\/[\w-]+(?:\/\d+)?)|(?:video\/[\w-]+)|(?:sertifikat\/[\w-]+))(?:$|\?)/.exec(hash || '');
   return m && state.api && state.api.mode === 'server' ? location.origin + '/' + m[1] + (state.lang === 'uz' ? '' : '?lang=' + state.lang) : absUrl(hash);
 }
 export function qr(text, size = 200) { return qrSvg(text, { size }); }

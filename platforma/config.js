@@ -31,6 +31,6 @@ window.EXPERT_PLATFORM = {
   legal: {
     operator: "Ibodullayev Sardor",         // tölov qabul qiluvçi tashkilot nomi va STIR (Payme/Click şartnomasidagi kabi)
     contact: "+998 97 383 77 17, Telegram: @uznumberone",          // murojaat uçun telefon yoki elektron poçta
-    updated: "20.12.2026"
+    updated: "23.12.2026"
   }
 };
