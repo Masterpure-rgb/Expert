@@ -399,6 +399,18 @@ R['POST /api/admin/order/reject'] = (req, res, u, b) => { needAdmin(u); const r 
 R['POST /api/admin/overrides'] = (req, res, u, b) => { needAdmin(u); if (typeof b.overrides !== 'object' || !b.overrides) throw bad(400, 'arg'); kvSet('overrides', b.overrides); json(res, { ok: true }); };
 R['GET /api/admin/content'] = (req, res, u, b, sp) => { needAdmin(u); json(res, { html: kvGet(`content.${sp.get('book')}.${Number(sp.get('n'))}`) }); };
 R['POST /api/admin/content'] = (req, res, u, b) => { needAdmin(u); if (!ID_RE.test(b.bookId || '') || !Number.isInteger(b.n)) throw bad(400, 'arg'); kvSet(`content.${b.bookId}.${b.n}`, String(b.html || '')); json(res, { ok: true }); };
+// muallif surati: ommaviy omborga emas, faqat server bazasiga yoziladi (admin istalgan payt olib taşlay oladi); yopiq kitobda mehmonga berilmaydi
+R['GET /api/author'] = (req, res, u, b, sp) => {
+  const id = sp.get('book') || ''; const a = ID_RE.test(id) && !shutFor(u, id) ? kvGet(`author.${id}`) : null; if (!a) throw bad(404, 'author');
+  const buf = Buffer.from(a.data, 'base64'); res.writeHead(200, { 'Content-Type': a.type, 'Content-Length': buf.length, 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin' }); res.end(buf);
+};
+R['POST /api/admin/author'] = (req, res, u, b) => {
+  needAdmin(u); const id = String(b.book || ''); if (!ID_RE.test(id)) throw bad(400, 'arg');
+  if (!b.data) { run('DELETE FROM kv WHERE k=?', `author.${id}`); return json(res, { ok: true, v: 0 }); }
+  const m = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.data)); if (!m || m[2].length > 8e5) throw bad(400, 'image');
+  const h = Buffer.from(m[2].slice(0, 24), 'base64'), ok = m[1] === 'image/webp' ? h.toString('latin1', 0, 4) === 'RIFF' && h.toString('latin1', 8, 12) === 'WEBP' : m[1] === 'image/png' ? h.readUInt32BE(0) === 0x89504e47 : h[0] === 0xff && h[1] === 0xd8; if (!ok) throw bad(400, 'image');
+  kvSet(`author.${id}`, { type: m[1], data: m[2] }); json(res, { ok: true, v: now() });
+};
 R['GET /api/admin/promos'] = (req, res, u) => { needAdmin(u); json(res, { promos: all('SELECT * FROM promos ORDER BY code').map(p => ({ code: p.code, pct: p.pct, book: p.book, limit: p.lim, used: p.used, until: p.until })) }); };
 R['POST /api/admin/promo/save'] = (req, res, u, b) => { needAdmin(u); const p = b.promo || {}; const code = String(p.code || '').toUpperCase().replace(/[^A-Z0-9_-]/g, ''); if (code.length < 3) throw bad(400, 'code'); run('INSERT INTO promos(code,pct,book,lim,used,until) VALUES(?,?,?,?,0,?) ON CONFLICT(code) DO UPDATE SET pct=excluded.pct, book=excluded.book, lim=excluded.lim, until=excluded.until', code, Math.min(100, Math.max(1, Number(p.pct) || 0)), p.book || null, Number(p.limit) || 0, p.until || null); json(res, { ok: true }); };
 R['POST /api/admin/promo/delete'] = (req, res, u, b) => { needAdmin(u); run('DELETE FROM promos WHERE code=?', String(b.code)); json(res, { ok: true }); };

@@ -325,7 +325,7 @@ function bookPage(view, id) {
       <div>
         <span class="badge badge-cyan">${esc(L(b.kindLabel))}</span>
         <h1>${esc(L(b.title))}</h1>
-        <div class="auth">${esc((b.authors || []).join(', '))}</div>
+        ${b.author && b.author.v ? `<div class="bk-author"><img src="api/author?book=${esc(b.id)}&v=${Number(b.author.v)}" alt="${esc(L(b.author.name))}" width="76" height="95"><div><b>${esc(L(b.author.name) || (b.authors || []).join(', '))}</b><span>${esc(L(b.author.role) || t('book.author'))}</span></div></div>` : `<div class="auth">${esc((b.authors || []).join(', '))}</div>`}
         <div class="small muted" style="margin-top:4px">${esc(L(b.org))}${b.year ? ', ' + b.year : ''}</div>
         <p class="about">${esc(L(b.about))}</p>
         <div class="bk-stats">
@@ -450,6 +450,7 @@ async function textTab(box, b, u, vids) {
   if (res.html) {
     prose.lang = b.lang || 'uz'; reader.dataset.code = b.kind === 'uslubiy' ? '1' : '0';
     prose.innerHTML = (b.kind === 'uslubiy' ? '' : ideaBlock) + sanitize(res.html);
+    $$('.muallif img', prose).forEach(i => { i.onerror = () => i.closest('.muallif').remove(); }); // surat olib taşlangan bölsa
     disposers.push(protectText(reader, prose));
     const hs = $$('h2[id]', prose);
     if (!hs.length) { $('.toc', box).hidden = true; $('.topic-layout', box).classList.add('no-toc'); }

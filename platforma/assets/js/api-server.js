@@ -111,6 +111,7 @@ export function createServerApi(boot) {
     admin: {
       overrides: () => overrides,
       async saveOverrides(o) { overrides = o; await POST('api/admin/overrides', { overrides: o }); },
+      async saveAuthor(book, data) { return POST('api/admin/author', { book, data }); },
       async saveContent(bookId, n, html) { await POST('api/admin/content', { bookId, n: Number(n), html }); },
       async getContent(bookId, n) { return (await GET('api/admin/content?' + qs({ book: bookId, n }))).html; },
       async users() { return (await GET('api/admin/users')).users; },
