@@ -338,7 +338,7 @@ R['POST /api/track'] = (req, res, u, b) => {
   if (!limited(`tr|${who}|${b.type}|${b.kind}|${b.id}`, 1, 3600) && !limited('tr-ip|' + ipOf(req), 600, 3600)) run('INSERT INTO events(ts,type,kind,id,uid) VALUES(?,?,?,?,?)', now(), b.type, b.kind, String(b.id), who);
   json(res, { ok: true });
 };
-const SEC = new Set(['copy', 'menu', 'print', 'save', 'devtools', 'screenshot', 'pip']);
+const SEC = new Set(['copy', 'menu', 'print', 'save', 'devtools', 'screenshot', 'pip', 'ext']);
 R['POST /api/sec'] = (req, res, u, b) => {
   if (u && SEC.has(b.type) && !limited(`sec|${u.uid}|${b.type}`, 1, 60)) run('INSERT INTO events(ts,type,kind,id,uid,ua) VALUES(?,?,?,?,?,?)', now(), 'sec', b.type, String(b.where || '').slice(0, 80), u.uid, String(req.headers['user-agent'] || '').slice(0, 160));
   json(res, { ok: true });

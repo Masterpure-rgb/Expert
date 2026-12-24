@@ -525,8 +525,14 @@ p { margin: 0; }
 .price-row .pr-p{display:flex;gap:12px;align-items:center}
 
 /* ===== kontent himoyasi ===== */
-.protected, body[data-sel="off"] #view { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-body[data-sel="off"] #view :is(input, textarea, .allow-copy) { -webkit-user-select: text; user-select: text; }
+/* !important va id bilan: kengaytmalarning «* { user-select: text !important }» qoidasidan ustun turadi */
+#app .protected, #app .protected *, body[data-sel="off"] #view, body[data-sel="off"] #view * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none; }
+#app #view :is(input, textarea, .allow-copy, .allow-copy *) { -webkit-user-select: text !important; user-select: text !important; }
+.xp-probe { position: fixed; left: -9px; top: 0; width: 1px; height: 1px; pointer-events: none; -webkit-user-select: none; user-select: none; }
+/* testda kengaytma sezilsa savollar yopiladi */
+body.ext-on .strict { background: #000 !important; min-height: 60vh; border-radius: var(--r3); }
+body.ext-on .strict > * { visibility: hidden !important; }
+body.ext-on:has(.strict)::before { content: attr(data-ext); position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 60; width: min(460px, 86vw); padding: 20px 22px; border-radius: var(--r3); background: var(--surface-2); border: 1px solid var(--danger); color: var(--text); font: 600 15px/1.5 var(--font); box-shadow: var(--shadow-lg); }
 .protected img, .protected video { -webkit-user-drag: none; user-drag: none; }
 .protected .allow-copy, .protected .allow-copy * { -webkit-user-select: text; user-select: text; }
 .wm-host { position: relative; }

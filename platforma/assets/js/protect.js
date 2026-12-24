@@ -88,7 +88,7 @@ const inSealed = (n) => { const el = n && (n.nodeType === 1 ? n : n.parentElemen
 const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), touch = () => matchMedia('(pointer: coarse)').matches;
 export function initProtect() {
   if (window.__xpProtect) return; window.__xpProtect = true;
-  const d = document;
+  const d = document; watchExt();
   // nusxalaş va kesib oliş: himoyalangan matndan buferga faqat ogohlantiriş tuşadi
   ['copy', 'cut'].forEach(ev => d.addEventListener(ev, (e) => {
     const sel = d.getSelection(); const node = sel && sel.anchorNode;
@@ -132,9 +132,35 @@ export function initProtect() {
 }
 
 // interaktiv ilova (/web/) sahifalari ham şu belgini köyadi: u alohida hujjat, şuning uçun yozuv localStorage orqali beriladi
+// ---------- brauzer kengaytmalariga qarşi (Test Solver, Allow Copy va şunga öxşaşlar)
+// Ular user-select ni majburan yoqadi va bizning hodisalarni töxtatadi. Şuning uçun uçta alohida tösiq: kuçli CSS (app.css), siçqonça bosilişida
+// belgilaşni boşlatmaslik, belgilangan joyni şu zahoti boşatiş (hodisa töxtatilsa ham taymer işlaydi).
+const FREE = 'a, button, input, textarea, select, option, label, summary, canvas, video, audio, iframe, [contenteditable="true"], [role="button"], [role="slider"], [draggable="true"], .allow-copy';
+let ext = false, press = false; const extCbs = new Set();
+export const extActive = () => ext;
+function setExt() { if (ext) return; ext = true; document.body.dataset.ext = t('sec.extBlock'); document.body.classList.add('ext-on'); const tell = () => (sealed() || anyProtected() ? warn(t('sec.ext')) : setTimeout(tell, 1200)); tell(); secLog('ext'); extCbs.forEach(f => f()); }
+function dropSel() {
+  const s = document.getSelection(); if (!s || s.type !== 'Range' || !s.rangeCount) return; const f = document.activeElement; if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && s.anchorNode === s.focusNode && s.anchorNode.contains(f)) return; /* maydon içidagi yozuvni belgilaş mumkin */ const own = (n) => editable(n && (n.nodeType === 1 ? n : n.parentElement)); if (own(s.anchorNode) && own(s.focusNode)) return;
+  const r = s.getRangeAt(0), hit = [sealed() ? document.querySelector('#view') : null, ...document.querySelectorAll('.protected')].some(b => b && r.intersectsNode(b)); if (!hit) return;
+  const long = press && s.toString().trim().length > 2; s.removeAllRanges(); if (long) setExt(); // CSS taqiqlagan joyda siçqonça bilan belgilandi — demak kengaytma aralaşgan
+}
+function watchExt() {
+  const d = document, probe = d.createElement('i'); probe.className = 'xp-probe'; probe.setAttribute('aria-hidden', 'true'); d.body.append(probe);
+  const look = () => { if (!probe.isConnected) d.body.append(probe); const c = getComputedStyle(probe), v = c.userSelect || c.webkitUserSelect; if (v && v !== 'none') setExt(); };
+  // javob topuvçi kengaytmaning oynasi: u sahifaga öz elementini qöşadi
+  const named = (n) => { if (n.nodeType !== 1 || n.id === 'app' || n.classList.contains('scrim')) return; const x = ((n.shadowRoot && n.shadowRoot.textContent) || '') + (n.textContent || ''); if (x.length < 4000 && /\b(test|quiz|exam)\s*solver\b|no answer found/i.test(x)) setExt(); };
+  const mo = new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { named(n); setTimeout(() => named(n), 400); }))); mo.observe(d.body, { childList: true }); mo.observe(d.documentElement, { childList: true });
+  d.addEventListener('selectionchange', dropSel, true); setInterval(() => { if (!d.hidden) dropSel(); }, 120); setInterval(() => { if (!d.hidden) look(); }, 1500); look();
+  for (const [ev, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) window.addEventListener(ev, () => { v ? press = true : setTimeout(() => { press = false; }, 300); }, true);
+  window.addEventListener('mousedown', (e) => {
+    const n = e.target; if (e.button !== 0 || !n.closest || n.closest(FREE) || !inSealed(n)) return; const b = n.getBoundingClientRect(); if (e.clientX - b.left > n.clientWidth + n.clientLeft && n.clientWidth || e.clientY - b.top > n.clientHeight + n.clientTop && n.clientHeight) return; // aylantiriş çiziği
+    e.preventDefault(); const a = d.activeElement; if (a && a !== d.body && a.blur && !a.contains(n)) a.blur();
+  }, true);
+}
+
 export function saveMark() { try { localStorage.setItem('xp.wm', tileUrl(state.user, INK.any)); } catch { } }
 // test savollari: matn kabi töliq himoya
-export function protectBox(el) { el.classList.add('protected'); return watermark(el); }
+export function protectBox(el) { el.classList.add('protected', 'strict'); return watermark(el); }
 
 // Himoyalangan matn maydonini tayyorlaş: belgilar, suv belgisi, körinmas iz.
 export function protectText(reader, prose) {

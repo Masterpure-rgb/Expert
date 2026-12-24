@@ -1,8 +1,8 @@
 // Professional sertifikat bölimi: dastur sahifasi, mavzu maşqlari, testlar, 3D loyihalar, sertifikat va uning tekşiruvi.
-import { CFG, state, L, LANGS, esc, icon, fmtNum, fmtDate, fmtDur, $, $$, h, toast, confirmBox, go, ls, shareSheet, parseHash } from './core.js';
+import { CFG, state, t, L, LANGS, esc, icon, fmtNum, fmtDate, fmtDur, $, $$, h, toast, confirmBox, go, ls, shareSheet, parseHash } from './core.js';
 import { K } from './course-i18n.js';
 import { drawCert, saveCert, certDate } from './cert.js';
-import { watermark, protectBox } from './protect.js';
+import { watermark, protectBox, extActive } from './protect.js';
 
 export const k = (key, v) => { let s = (K[state.lang] || K.uz)[key] ?? K.uz[key] ?? key; if (v) for (const [a, b] of Object.entries(v)) s = s.split('{' + a + '}').join(b); return s; };
 let X = null, plan = null, st = null; // X — app.js dan yordamçilar, plan — data/course.json, st — öquvçi holati
@@ -139,7 +139,7 @@ function testStart(key) {
   return `<div class="kts">${s.best != null ? `<p class="kts-b ${s.pass ? 'ok' : ''}">${s.pass ? icon('checkc') + k('passed') + '. ' : ''}${k('best', { p: s.best })}</p>` : ''}
     ${s.open || s.left > 0 ? `${ex ? `<label class="check"><input type="checkbox" data-honor><span>${k('honor')}</span></label>` : ''}<div class="kts-r"><button class="btn ${s.pass ? 'btn-ghost' : 'btn-primary'}" data-go="${key}">${s.open ? k('resume') : s.pass || s.best != null ? k('retry') : k(ex ? 'beginE' : 'begin')}</button>${s.best != null || s.left < ruleOf(key).tries ? `<span class="small muted">${k('left', { n: s.left })}</span>` : ''}</div>` : `<p class="muted">${k('wait', { t: hhmm(s.next) })}</p>`}</div>`;
 }
-function wireStart(box) { $$('[data-go]', box).forEach(b => { b.onclick = () => { if (!state.user) return login(); const ho = $('[data-honor]', box); if (ho && !ho.checked) { ho.focus(); ho.closest('label').classList.add('need'); return; } if (location.hash.split('?')[0] === '#/kurs/test/' + b.dataset.go) return runTest($('#view'), b.dataset.go); sessionStorage.setItem('xp.kgo', b.dataset.go); go('/kurs/test/' + b.dataset.go); }; }); }
+function wireStart(box) { $$('[data-go]', box).forEach(b => { b.onclick = () => { if (!state.user) return login(); if (extActive()) { const w = $('.sec-warn'); w && w.classList.remove('on'); return toast(t('sec.extBlock').split('. ').slice(0, 2).join('. ') + '.', 'err', 9000); } const ho = $('[data-honor]', box); if (ho && !ho.checked) { ho.focus(); ho.closest('label').classList.add('need'); return; } if (location.hash.split('?')[0] === '#/kurs/test/' + b.dataset.go) return runTest($('#view'), b.dataset.go); sessionStorage.setItem('xp.kgo', b.dataset.go); go('/kurs/test/' + b.dataset.go); }; }); }
 const keyTitle = (key) => { const n = Number(key.slice(1)); return key[0] === 't' ? `${k('topic', { n })}. ${uTitle(n)}` : `${k('course', { n })}. ${L(kOf(n).title)}`; };
 const keyCourse = (key) => (key[0] === 't' ? cOf(key.slice(1)) : kOf(key.slice(1)));
 function testPage(view, key) {
