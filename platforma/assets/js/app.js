@@ -328,6 +328,7 @@ function bookPage(view, id) {
         ${b.author && b.author.v ? `<div class="bk-author"><img src="api/author?book=${esc(b.id)}&v=${Number(b.author.v)}" alt="${esc(L(b.author.name))}" width="76" height="95"><div><b>${esc(L(b.author.name) || (b.authors || []).join(', '))}</b><span>${esc(L(b.author.role) || t('book.author'))}</span></div></div>` : `<div class="auth">${esc((b.authors || []).join(', '))}</div>`}
         <div class="small muted" style="margin-top:4px">${esc(L(b.org))}${b.year ? ', ' + b.year : ''}</div>
         <p class="about">${esc(L(b.about))}</p>
+        ${b.grif ? `<div class="bk-grif">${icon('checkc')}<div><p>${esc(L(b.grif))}</p><a href="#/k/${b.id}/0">${t('book.grif')}</a></div></div>` : ''}
         <div class="bk-stats">
           <div class="bk-stat"><b>${nUnits(b)}</b><span>${t('book.units' + sfx(b))}</span></div>
           ${b.pages ? `<div class="bk-stat"><b>${b.pages}</b><span>${t('book.pages')}</span></div>` : ''}
