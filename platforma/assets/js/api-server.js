@@ -92,7 +92,9 @@ export function createServerApi(boot) {
       u.ts = now(); p.units[n] = u; p.last = n; mine[bookId] = p; if (!me) ls.set('anon.progress', mine); saveBlob('progress');
     },
     videoPos: (id) => blob('vpos')[id] || null,
-    setVideoPos(id, sec, dur) { const m = blob('vpos'); m[id] = { sec: Math.round(sec), dur: Math.round(dur || 0), ts: now() }; if (!me) ls.set('anon.vpos', m); saveBlob('vpos'); },
+    setVideoPos(id, sec, dur) { const m = blob('vpos'); m[id] = { ...m[id], sec: Math.round(sec), dur: Math.round(dur || 0), ts: now() }; if (!me) ls.set('anon.vpos', m); saveBlob('vpos'); },
+    // köriş çegarasi (max), töliq körilgani (done) va savol javoblari (q)
+    patchVideo(id, x) { const m = blob('vpos'); m[id] = { sec: 0, dur: 0, ts: now(), ...m[id], ...x }; if (!me) ls.set('anon.vpos', m); saveBlob('vpos'); },
     watchedMinutes() { return Math.round(Object.values(blob('vpos')).reduce((s, x) => s + (x.sec || 0), 0) / 60); },
 
     // ---------- tölov (kartaga ötkazma; admin tasdiqlaydi)

@@ -153,7 +153,8 @@ export function createFirebaseApi(CFG) {
       u.ts = now(); p.units[n] = u; p.last = n; prog.books[bookId] = p; saveProg();
     },
     videoPos(id) { return prog.vpos[id] || null; },
-    setVideoPos(id, sec, dur) { prog.vpos[id] = { sec: Math.round(sec), dur: Math.round(dur || 0), ts: now() }; saveProg(); },
+    setVideoPos(id, sec, dur) { prog.vpos[id] = { ...prog.vpos[id], sec: Math.round(sec), dur: Math.round(dur || 0), ts: now() }; saveProg(); },
+    patchVideo(id, x) { prog.vpos[id] = { sec: 0, dur: 0, ts: now(), ...prog.vpos[id], ...x }; saveProg(); },
     watchedMinutes() { return Math.round(Object.values(prog.vpos).reduce((s, x) => s + (x.sec || 0), 0) / 60); },
 
     // ---------- tölov: narx serverda hisoblanadi, mijoz yuborgan summaga işonilmaydi

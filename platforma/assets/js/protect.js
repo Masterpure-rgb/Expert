@@ -39,7 +39,7 @@ function tileUrl(u, ink) {
 // Harf ustiga tuşsa sezilmaydi, boş joyda körinadi. Olib taşlansa yoki fon rangi almaşsa, qayta qöyiladi.
 export function watermark(host, { video = false } = {}) {
   const u = state.user; if (!host) return () => { };
-  if (video) return u ? floatMark(host, u) : () => { };
+  if (video) return floatMark(host, u);
   const tone = () => (['light', 'sepia'].includes(host.dataset.rt) ? host.dataset.rt : state.theme === 'light' ? 'light' : 'dark'); let el, now, css, mo;
   const make = () => { mo && mo.disconnect(); el && el.remove(); now = tone(); el = document.createElement('div'); el.className = 'wm-tile'; el.setAttribute('aria-hidden', 'true'); el.style.backgroundImage = tileUrl(u, INK[now]); css = el.getAttribute('style'); host.append(el); mo.observe(host, { childList: true, attributes: true, attributeFilter: ['data-rt', 'class'] }); mo.observe(el, { attributes: true }); };
   mo = new MutationObserver(() => { if (!el.isConnected || el.parentNode !== host || el.className !== 'wm-tile' || el.getAttribute('style') !== css || el.hidden || tone() !== now) make(); });
@@ -47,15 +47,14 @@ export function watermark(host, { video = false } = {}) {
   return () => { mo.disconnect(); el.remove(); };
 }
 
-// Video uçun: butun kadrni qoplaydigan belgi örniga bitta kiçik yozuv, u har 20 soniyada boşqa joyga köçadi —
-// tomoşaga xalaqit bermaydi, lekin yozib olingan videoda kimniki ekani körinib turadi.
+// Video uçun: butun kadrni qoplaydigan belgi örniga bitta kiçik yozuv, u har 10 soniyada boşqa joyga sakraydi —
+// tomoşaga xalaqit bermaydi, lekin yozib yoki suratga olingan videoda kimniki ekani körinadi. Mehmonda sayt nomi turadi.
 function floatMark(host, u) {
-  const spots = [[4, 6], [58, 8], [6, 44], [60, 48], [30, 26], [8, 76], [56, 74], [32, 60]]; let i = Math.floor(Math.random() * spots.length), el, timer;
-  const place = () => { i = (i + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length; el.style.left = spots[i][0] + '%'; el.style.top = spots[i][1] + '%'; };
-  const make = () => { el = document.createElement('div'); el.className = 'wm-float'; el.setAttribute('aria-hidden', 'true'); el.textContent = wmLabel(u); place(); host.append(el); };
-  host.classList.add('wm-host'); make(); timer = setInterval(place, 20000);
-  const mo = new MutationObserver(() => { if (!el.isConnected || el.style.display || el.style.opacity || el.style.visibility) { el.remove(); make(); } });
-  mo.observe(host, { childList: true, attributes: true, attributeFilter: ['style', 'class'] });
+  const spots = [[4, 14], [56, 7], [6, 42], [58, 44], [30, 24], [8, 57], [52, 58], [32, 50]]; let i = Math.floor(Math.random() * spots.length), el, css, timer, mo;
+  const place = () => { i = (i + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length; el.style.left = spots[i][0] + '%'; el.style.top = spots[i][1] + '%'; css = el.getAttribute('style'); };
+  const make = () => { mo && mo.disconnect(); el && el.remove(); el = document.createElement('div'); el.className = 'wm-float'; el.setAttribute('aria-hidden', 'true'); el.textContent = u ? wmLabel(u) : SITE_MARK; place(); host.append(el); mo.observe(host, { childList: true }); mo.observe(el, { attributes: true, childList: true, characterData: true, subtree: true }); };
+  mo = new MutationObserver(() => { if (!el.isConnected || el.className !== 'wm-float' || el.hidden || el.getAttribute('style') !== css || el.textContent !== (u ? wmLabel(u) : SITE_MARK)) make(); });
+  host.classList.add('wm-host'); make(); timer = setInterval(place, 10000);
   return () => { clearInterval(timer); mo.disconnect(); el.remove(); };
 }
 

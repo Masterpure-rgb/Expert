@@ -158,7 +158,8 @@ export function createDemoApi() {
       u.ts = now(); p.units[n] = u; p.last = n; mine[bookId] = p; all[who()] = mine; ls.set('progress', all);
     },
     videoPos(id) { return ((ls.get('vpos', {})[who()] || {})[id]) || null; },
-    setVideoPos(id, sec, dur) { const all = ls.get('vpos', {}); const m = all[who()] || {}; m[id] = { sec: Math.round(sec), dur: Math.round(dur || 0), ts: now() }; all[who()] = m; ls.set('vpos', all); },
+    setVideoPos(id, sec, dur) { const all = ls.get('vpos', {}); const m = all[who()] || {}; m[id] = { ...m[id], sec: Math.round(sec), dur: Math.round(dur || 0), ts: now() }; all[who()] = m; ls.set('vpos', all); },
+    patchVideo(id, x) { const all = ls.get('vpos', {}); const m = all[who()] || {}; m[id] = { sec: 0, dur: 0, ts: now(), ...m[id], ...x }; all[who()] = m; ls.set('vpos', all); },
     watchedMinutes() { const m = ls.get('vpos', {})[who()] || {}; return Math.round(Object.values(m).reduce((s, x) => s + (x.sec || 0), 0) / 60); },
 
     // ---------- tölov

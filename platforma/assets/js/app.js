@@ -3,6 +3,7 @@ import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmt
 import { createDemoApi } from './api-demo.js';
 import { initProtect, protectText, protectVideo, saveMark } from './protect.js';
 import { interactive } from './interactive.js';
+import { watchLock } from './watch.js';
 
 // toza havola bilan kirilgan (masalan /k/uch-olchovli/6): ilova manziliga aylantiriladi
 { const m = /^\/((?:k\/[\w-]+(?:\/\d+)?)|(?:video\/[\w-]+)|(?:sertifikat\/[\w-]+))\/?$/i.exec(location.pathname); if (m) history.replaceState(null, '', '/' + location.search + '#/' + m[1]); }
@@ -534,20 +535,23 @@ async function mountPlayer(el, v, b, next = null) {
   wireSocial(el); refreshCounts(el);
   const video = $('video', el);
   const at = Number(parseHash().query.get('t')), pos = at > 0 ? { sec: at } : state.api.videoPos(v.id);
-  video.addEventListener('loadedmetadata', () => { if (pos && pos.sec > 5 && pos.sec < video.duration - 10) video.currentTime = pos.sec; }, { once: true });
+  // birinçi körişda oldinga surib bölmaydi (tanişuv videosi va admin bundan mustasno)
+  const plr = $('.player', el), store = { get: () => state.api.videoPos(v.id) || {}, set: (x) => state.api.patchVideo(v.id, x) }, adm = isAdm(), guard = watchLock({ video, player: plr, store, free: !v.lesson || adm });
+  if (v.lesson && adm) { const n = $('.speed', el); n && n.insertAdjacentHTML('afterend', `<p class="small muted" style="margin-top:8px">${t('video.adminFree')}</p>`); }
+  video.addEventListener('loadedmetadata', () => { if (pos && pos.sec > 5 && pos.sec < video.duration - (guard.locked() ? 1 : 10)) { const to = guard.start(pos.sec); if (at > 0 && to < at - 1) guard.tell(t('video.lockSeek')); if (to > 5) video.currentTime = to; } }, { once: true });
   let lastSave = 0, counted = false;
   video.addEventListener('timeupdate', () => {
     if (!counted && video.currentTime > 5) { counted = true; trackOnce('view', 'video', v.id); }
-    if (Date.now() - lastSave > 4000) { lastSave = Date.now(); state.api.setVideoPos(v.id, video.currentTime, video.duration); }
+    if (Date.now() - lastSave > 4000) { lastSave = Date.now(); guard.save(); state.api.setVideoPos(v.id, video.currentTime, video.duration); }
   });
   video.addEventListener('ended', () => { state.api.setVideoPos(v.id, video.duration, video.duration); if (v.lesson) state.api.track('complete', 'video', v.id); if (next) disposers.push(upNext($('.player', el), next)); });
   const savedRate = Number(ls.get('v.rate', 1)); if ([0.75, 1.25, 1.5, 2].includes(savedRate)) { video.playbackRate = savedRate; $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', Number(y.dataset.sp) === savedRate)); }
-  if (vtt) { const u = b && v.unit ? unitOf(b, v.unit) : null; disposers.push(lessonText($('[data-vtext]', el), video, vtt), interactive({ el, player: $('.player', el), video, url: vtt, id: v.id, lab: u && u.lab ? u.lab : null })); }
+  if (vtt) { const u = b && v.unit ? unitOf(b, v.unit) : null; disposers.push(lessonText($('[data-vtext]', el), video, vtt), interactive({ el, player: plr, video, url: vtt, id: v.id, lab: u && u.lab ? u.lab : null, guard, store })); }
   disposers.push(videoKeys(video, $('.player', el)));
   $$('[data-sp]', el).forEach(x => x.onclick = () => { video.playbackRate = Number(x.dataset.sp); ls.set('v.rate', video.playbackRate); $$('[data-sp]', el).forEach(y => y.setAttribute('aria-pressed', y === x)); });
   disposers.push(protectVideo($('.player', el)));
   const wmEl = $('.wm', el); if (wmEl) { const iv = setInterval(() => { wmEl.style.top = (4 + Math.random() * 80) + '%'; wmEl.style.right = (3 + Math.random() * 60) + '%'; }, 20000); disposers.push(() => clearInterval(iv)); }
-  disposers.push(() => { try { if (video.currentTime) state.api.setVideoPos(v.id, video.currentTime, video.duration); video.pause(); } catch { } });
+  disposers.push(() => { try { guard.off(); if (video.currentTime) state.api.setVideoPos(v.id, video.currentTime, video.duration); video.pause(); } catch { } });
 }
 // klaviatura: boşliq, strelkalar, F, C, M — kiritiş maydonida bölmasa
 function videoKeys(video, player) {
