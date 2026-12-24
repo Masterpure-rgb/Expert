@@ -43,7 +43,8 @@ export async function reloadCatalog() {
 // admin yopgan kitob saytda körinmaydi; uni avval sotib olgan öquvçida esa oçiq qoladi
 function applyVisibility() {
   if (!state.catalog || !state.allBooks) return; const mine = state.api.entitlements ? state.api.entitlements() : {}; const shut = new Set(state.allBooks.filter(b => b.hidden && !mine[b.id]).map(b => b.id));
-  state.catalog.books = state.allBooks.filter(b => !shut.has(b.id)); state.catalog.videos = state.allVideos.filter(v => !shut.has(v.book));
+  state.catalog.books = state.allBooks.filter(b => !shut.has(b.id)); const off = new Set(state.allBooks.filter(b => b.videosOff).map(b => b.id)), full = (id) => !!mine[id] && ['full', 'inst'].includes(mine[id].offer);
+  state.allVideos.forEach(v => { v.isOff = !!(v.off || off.has(v.book)); }); state.catalog.videos = state.allVideos.filter(v => !shut.has(v.book) && (!v.isOff || full(v.book)));
 }
 const isAdm = () => !!(state.api && state.api.isAdmin && state.api.isAdmin());
 const book = (id) => state.catalog.books.find(b => b.id === id) || (isAdm() ? (state.allBooks || []).find(b => b.id === id) : undefined);
@@ -183,7 +184,7 @@ function videoCard(v, { showLesson = true } = {}) {
   const title = !v.lesson ? t('video.about') : b && soloVids(v.book) ? unitLabel(b, v.unit) : `${showLesson ? t('video.lesson', { n: v.lesson }) + ', ' : ''}${t('video.part', { n: v.part })}`;
   return `<a class="vcard" href="#/video/${esc(v.id)}">
     <div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy">${open && !isSoon(v) ? '' : '<span class="lockveil"></span>'}
-      <span class="st">${isSoon(v) ? `<span class="badge badge-soon">${t('video.soon')}</span>` : v.free ? `<span class="badge badge-free">${t('unit.free')}</span>` : open ? '' : `<span class="badge badge-lock">${icon('lock')} ${t('unit.locked')}</span>`}</span>
+      <span class="st">${v.isOff && isAdm() ? `<span class="badge badge-lock">${icon('lock')} ${t('video.off')}</span>` : isSoon(v) ? `<span class="badge badge-soon">${t('video.soon')}</span>` : v.free ? `<span class="badge badge-free">${t('unit.free')}</span>` : open ? '' : `<span class="badge badge-lock">${icon('lock')} ${t('unit.locked')}</span>`}</span>
       <span class="dur">${fmtDur(v.duration)}</span>${pct ? `<span class="pbar"><i style="width:${pct}%"></i></span>` : ''}</div>
     <h4>${esc(v.title)}</h4><div class="meta">${esc(title)}</div></a>`;
 }
@@ -251,7 +252,7 @@ function home(view) {
     </div></section>
     <section class="section" style="padding-top:0"><div class="wrap">
       <div class="section-h"><div><h2>${t('home.videosT')}</h2><p>${t('home.videosSub')}</p></div><a class="btn btn-ghost btn-sm" href="#/video">${t('home.allVideos')}</a></div>
-      <div class="vrow">${state.catalog.videos.filter(v => v.lesson <= 2).map(v => videoCard(v)).join('')}</div>
+      <div class="vrow">${state.catalog.videos.filter(v => (v.lesson <= 2 && v.book === COURSE_BOOK) || (v.free && v.lesson)).slice(0, 9).map(v => videoCard(v)).join('')}</div>
     </div></section>
     ${hasCourse() && book(COURSE_BOOK) ? `<section class="section" style="padding-top:0"><div class="wrap"><a class="card kband" href="#/kurs"><div><h2>${t('home.certT')}</h2><p>${t('home.certS')}</p><span class="btn btn-primary">${t('home.certB')}</span></div><canvas data-form aria-hidden="true"></canvas></a></div></section>` : ''}
     <section class="section" style="padding-top:0"><div class="wrap">
@@ -603,14 +604,16 @@ let autoplayNext = null;
 function videosPage(view) {
   setTitle(t('nav.videos'));
   const vids = state.catalog.videos, about = vids.filter(v => !v.lesson);
-  const bks = [...new Set(vids.filter(v => v.lesson > 0).map(v => v.book))].map(book).filter(Boolean);
+  const all = [...new Set(vids.filter(v => v.lesson > 0).map(v => v.book))].map(book).filter(Boolean), q = parseHash().query.get('k');
+  const bks = all.length ? [all.find(b => b.id === q) || all[0]] : []; // har safar bitta kitob: videolar aralaşib ketmaydi
   const mins = (xs) => Math.round(xs.reduce((n, v) => n + (v.duration || 0), 0) / 60);
   const block = (head, cards) => `<section class="vles"><div class="vles-h">${head}</div><div class="vles-g">${cards}</div></section>`;
   view.innerHTML = `<div class="wrap page-enter section">
     <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('home.videosT')}</h2><p>${t('home.videosSub')}</p></div></div>
-    ${bks.map((b0, i) => { const mine = vids.filter(v => v.book === b0.id && v.lesson > 0), ready = lessonVideos(b0.id), solo = soloVids(b0.id), lessons = solo ? [] : [...new Set(mine.map(v => v.lesson))].sort((a, b) => a - b);
-      return `<div class="vtop"${i ? ' style="margin-top:44px"' : ''}><a class="vbook" href="#/k/${b0.id}" style="--bk:${esc(b0.accent || '#F59E1B')}">${coverHtml(b0)}<div><span class="bk-kind">${esc(L(b0.kindLabel))}</span><b>${esc(L(b0.title))}</b><span class="muted small">${esc((b0.authors || []).join(', '))}</span><span class="vbook-sum">${solo ? t('video.totalS', { p: ready.length, m: mins(ready) }) : t('video.total', { n: new Set(ready.map(v => v.lesson)).size, p: ready.length, m: mins(ready) })}</span></div></a>
-      ${i ? '' : about.map(v => videoCard(v)).join('')}</div>
+    ${all.length > 1 ? `<nav class="vbooks" aria-label="${t('nav.library')}">${all.map(b => `<a href="#/video?k=${b.id}" ${b === bks[0] ? 'aria-current="page"' : ''}><span class="vb-c">${coverHtml(b)}</span><span><b>${esc(L(b.title))}</b><small>${t('video.totalS', { p: lessonVideos(b.id).length, m: mins(lessonVideos(b.id)) })}</small></span></a>`).join('')}</nav>` : ''}
+    ${bks.map((b0) => { const mine = vids.filter(v => v.book === b0.id && v.lesson > 0), ready = lessonVideos(b0.id), solo = soloVids(b0.id), lessons = solo ? [] : [...new Set(mine.map(v => v.lesson))].sort((a, b) => a - b);
+      return `<div class="vtop"><a class="vbook" href="#/k/${b0.id}" style="--bk:${esc(b0.accent || '#F59E1B')}">${coverHtml(b0)}<div><span class="bk-kind">${esc(L(b0.kindLabel))}</span><b>${esc(L(b0.title))}</b><span class="muted small">${esc((b0.authors || []).join(', '))}</span><span class="vbook-sum">${solo ? t('video.totalS', { p: ready.length, m: mins(ready) }) : t('video.total', { n: new Set(ready.map(v => v.lesson)).size, p: ready.length, m: mins(ready) })}</span></div></a>
+      ${about.filter(v => (v.book || all[0].id) === b0.id).map(v => videoCard(v)).join('')}</div>
     ${solo ? `<section class="vsolo">${mine.map(v => videoCard(v)).join('')}</section>` : ''}
     ${lessons.map(n => { const u = unitOf(b0, n); const xs = mine.filter(v => v.lesson === n); const free = xs.every(v => v.free);
       return block(`<span class="vles-n">${n}</span><h3>${u ? esc(L(u.title)) : t('video.lesson', { n })}</h3><span class="muted small">${t('video.parts3', { p: xs.length, m: mins(xs) })}${free ? ` <span class="badge badge-free">${t('unit.free')}</span>` : ''}</span>${u ? `<a class="small vles-read" href="#/k/${b0.id}/${n}">${icon('book', 'ico-sm')} ${t('video.readTopic')}</a>` : ''}`, xs.map(v => videoCard(v, { showLesson: false })).join('')); }).join('')}`; }).join('')}

@@ -80,6 +80,8 @@ const overrides = () => kvGet('overrides', { books: {}, videos: {}, offers: {} }
 // katalogda `hidden: true` turgan yangi kitob admin oçmaguniça yopiq
 const isShut = (bookId) => { const o = (overrides().books || {})[bookId] || {}; return o.hidden != null ? !!o.hidden : !!(catalog().books.find(x => x.id === bookId) || {}).hidden; };
 const shutFor = (u, bookId) => isShut(bookId) && !isAdminUser(u) && !(u && get('SELECT 1 x FROM ent WHERE uid=? AND book=?', u.uid, bookId));
+// admin öçirgan video (bitta video `off` yoki kitobning hamma videosi `videosOff`): faqat admin va töliq paket egasi köradi
+const vidOff = (v) => !!(v && (v.off || ((overrides().books || {})[v.book] || {}).videosOff));
 const offers = () => ({ ...catalog().offers, ...(overrides().offers || {}) });
 function unitMeta(bookId, n) {
   const ov = overrides(); const b = catalog().books.find(x => x.id === bookId) || (ov.books || {})[bookId];
@@ -507,7 +509,7 @@ function videoFile(req, res, u, rel) {
   if (!VID_RE.test(rel)) { res.writeHead(404); return res.end(); }
   const v = allVideos().find(x => x && (x.file === rel || x.vttFile === rel));
   if (!v || shutFor(u, v.book)) { res.writeHead(404); return res.end(); }
-  if (!v.free) {
+  if (!v.free || vidOff(v)) {
     const e = u && get('SELECT offer FROM ent WHERE uid=? AND book=?', u.uid, v.book);
     if (!u || !(isAdminUser(u) || (e && (e.offer === 'full' || e.offer === 'inst')))) { res.writeHead(403); return res.end(); }
   }
@@ -581,7 +583,7 @@ function pageMeta(p) {
     return { title: `${uz(un.title)} — ${bt}`, desc: plain(un.idea || un.preview || uz(b.about)), img, path: `/k/${b.id}/${n}` };
   }
   m = /^\/video\/([\w-]{1,40})\/?$/.exec(p);
-  if (m) { const v = allVideos().find(x => x.id === m[1]); if (!v) return null; const b = c.books.find(x => x.id === v.book); return { title: `${v.title} — video dars`, desc: `${v.lesson ? `${v.lesson}-dars, ${v.part}-qism. ` : ''}${b ? uz(b.title) : ''}`, img: v.poster, path: `/video/${v.id}`, video: true }; }
+  if (m) { const v = allVideos().find(x => x.id === m[1]); if (!v || vidOff(v) || isShut(v.book)) return null; const b = c.books.find(x => x.id === v.book); return { title: `${v.title} — video dars`, desc: `${v.lesson ? `${v.lesson}-dars, ${v.part}-qism. ` : ''}${b ? uz(b.title) : ''}`, img: v.poster, path: `/video/${v.id}`, video: true }; }
   return null;
 }
 function sharePage(req, res, meta) {
@@ -595,7 +597,7 @@ function sharePage(req, res, meta) {
 function siteText(req, res, p) {
   const base = siteUrl(req); const send = (type, b) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' }); res.end(req.method === 'HEAD' ? '' : b); };
   if (p === '/robots.txt') return send('text/plain; charset=utf-8', `User-agent: *\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`);
-  const c = catalog(), ov = overrides().books || {}, urls = ['/']; for (const b of c.books) { if (isShut(b.id)) continue; urls.push(`/k/${b.id}`); for (const x of b.units || []) urls.push(`/k/${b.id}/${x.n}`); } for (const v of allVideos()) if (!isShut(v.book)) urls.push(`/video/${v.id}`);
+  const c = catalog(), ov = overrides().books || {}, urls = ['/']; for (const b of c.books) { if (isShut(b.id)) continue; urls.push(`/k/${b.id}`); for (const x of b.units || []) urls.push(`/k/${b.id}/${x.n}`); } for (const v of allVideos()) if (!isShut(v.book) && !vidOff(v)) urls.push(`/video/${v.id}`);
   send('application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(x => `<url><loc>${escH(base + x)}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 
