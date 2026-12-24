@@ -77,7 +77,8 @@ function catalog() {
 }
 const overrides = () => kvGet('overrides', { books: {}, videos: {}, offers: {} });
 // admin yopgan kitob: faqat admin va uni avval sotib olgan öquvçi köradi
-const isShut = (bookId) => !!((overrides().books || {})[bookId] || {}).hidden;
+// katalogda `hidden: true` turgan yangi kitob admin oçmaguniça yopiq
+const isShut = (bookId) => { const o = (overrides().books || {})[bookId] || {}; return o.hidden != null ? !!o.hidden : !!(catalog().books.find(x => x.id === bookId) || {}).hidden; };
 const shutFor = (u, bookId) => isShut(bookId) && !isAdminUser(u) && !(u && get('SELECT 1 x FROM ent WHERE uid=? AND book=?', u.uid, bookId));
 const offers = () => ({ ...catalog().offers, ...(overrides().offers || {}) });
 function unitMeta(bookId, n) {
@@ -574,7 +575,7 @@ function pageMeta(p) {
   { const x = /^\/sertifikat\/(EX-[0-9A-Z]{4}-[0-9A-Z]{4})\/?$/i.exec(p); if (x) return KURS.certMeta(x[1]); }
   const c = catalog(); let m = /^\/k\/([a-z0-9-]{2,40})(?:\/(\d{1,3}))?\/?$/.exec(p);
   if (m) {
-    const ob = (overrides().books || {})[m[1]] || {}; if (ob.hidden) return null; const b = c.books.find(x => x.id === m[1]) || (ob._new ? ob : null); if (!b) return null; const bt = uz(ob.title || b.title), img = ob.cover || b.cover;
+    const ob = (overrides().books || {})[m[1]] || {}; if (isShut(m[1])) return null; const b = c.books.find(x => x.id === m[1]) || (ob._new ? ob : null); if (!b) return null; const bt = uz(ob.title || b.title), img = ob.cover || b.cover;
     if (!m[2]) return { title: bt, desc: plain(uz(ob.about || b.about)), img, path: `/k/${b.id}` };
     const n = Number(m[2]), un = (b.units || []).find(x => x.n === n); if (!un) return null;
     return { title: `${uz(un.title)} — ${bt}`, desc: plain(un.idea || un.preview || uz(b.about)), img, path: `/k/${b.id}/${n}` };
@@ -594,7 +595,7 @@ function sharePage(req, res, meta) {
 function siteText(req, res, p) {
   const base = siteUrl(req); const send = (type, b) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' }); res.end(req.method === 'HEAD' ? '' : b); };
   if (p === '/robots.txt') return send('text/plain; charset=utf-8', `User-agent: *\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`);
-  const c = catalog(), ov = overrides().books || {}, urls = ['/']; for (const b of c.books) { if ((ov[b.id] || {}).hidden) continue; urls.push(`/k/${b.id}`); for (const x of b.units || []) urls.push(`/k/${b.id}/${x.n}`); } for (const v of allVideos()) if (!isShut(v.book)) urls.push(`/video/${v.id}`);
+  const c = catalog(), ov = overrides().books || {}, urls = ['/']; for (const b of c.books) { if (isShut(b.id)) continue; urls.push(`/k/${b.id}`); for (const x of b.units || []) urls.push(`/k/${b.id}/${x.n}`); } for (const v of allVideos()) if (!isShut(v.book)) urls.push(`/video/${v.id}`);
   send('application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(x => `<url><loc>${escH(base + x)}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 

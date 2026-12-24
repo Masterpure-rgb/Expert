@@ -21,7 +21,7 @@ const pad2 = (n) => String(n).padStart(2, '0');
 
 // ================= katalog
 function mergeOverrides(cat, ov) {
-  if (!ov) return cat;
+  if (!ov) return { ...cat };
   const books = cat.books.map(b => {
     const o = ov.books && ov.books[b.id]; if (!o) return b;
     const units = b.units.map(u => (o.units && o.units[u.n] ? { ...u, ...o.units[u.n] } : u));
@@ -50,10 +50,14 @@ const book = (id) => state.catalog.books.find(b => b.id === id) || (isAdm() ? (s
 const closedNote = (b) => b && b.hidden && isAdm() ? `<div class="note warn" style="margin:14px 0 0">${icon('lock')}<span>${t('closed.admin')} <a href="#/admin/kitoblar">${t('closed.open')}</a></span></div>` : '';
 const unitOf = (b, n) => b && b.units.find(u => u.n === Number(n));
 const blockOf = (b, u) => (b.blocks || []).find(x => x.n === u.block);
-const videosOf = (b, u) => state.catalog.videos.filter(v => v.book === b.id && v.unit === u.n).sort((a, c) => a.part - c.part);
+// yopiq kitob videolarini ham admin köradi (tekşiriş va yuklaş uçun)
+const allVids = () => (isAdm() && state.allVideos) || state.catalog.videos;
+const videosOf = (b, u) => allVids().filter(v => v.book === b.id && v.unit === u.n).sort((a, c) => a.part - c.part);
 const isSoon = (v) => !!(state.api.videoPending && state.api.videoPending(v));
-const lessonVideos = (bid) => state.catalog.videos.filter(v => v.lesson > 0 && !isSoon(v) && (!bid || v.book === bid));
-const videoById = (id) => state.catalog.videos.find(v => v.id === id);
+const lessonVideos = (bid) => (bid ? allVids() : state.catalog.videos).filter(v => v.lesson > 0 && !isSoon(v) && (!bid || v.book === bid));
+const videoById = (id) => allVids().find(v => v.id === id);
+// har mavzuga bitta video tuşgan kitob: «1-dars, 2-qism» örniga mavzu raqami yoziladi
+const soloVids = (bid) => !allVids().some(v => v.book === bid && v.part > 1);
 const offerOf = (bid, o) => state.catalog.offers[bid + ':' + o];
 const sfx = (b) => b.unitKind === 'bob' ? 'B' : b.unitKind === 'lab' ? 'L' : b.kind === 'uslubiy' ? 'U' : '';
 const unitLabel = (b, n) => { const u = unitOf(b, n); return u && u.tag ? L(u.tag) : Number(n) === 0 ? t('unit.intro') : t('unit.n' + sfx(b), { n }); };
@@ -176,7 +180,7 @@ function bookCard(b) {
 function videoCard(v, { showLesson = true } = {}) {
   const b = book(v.book); const open = v.free || (b && state.api.access(b.id).video);
   const pos = state.api.videoPos(v.id); const pct = pos && pos.dur ? Math.min(100, Math.round(pos.sec / pos.dur * 100)) : 0;
-  const title = v.lesson ? `${showLesson ? t('video.lesson', { n: v.lesson }) + ', ' : ''}${t('video.part', { n: v.part })}` : t('video.about');
+  const title = !v.lesson ? t('video.about') : b && soloVids(v.book) ? unitLabel(b, v.unit) : `${showLesson ? t('video.lesson', { n: v.lesson }) + ', ' : ''}${t('video.part', { n: v.part })}`;
   return `<a class="vcard" href="#/video/${esc(v.id)}">
     <div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy">${open && !isSoon(v) ? '' : '<span class="lockveil"></span>'}
       <span class="st">${isSoon(v) ? `<span class="badge badge-soon">${t('video.soon')}</span>` : v.free ? `<span class="badge badge-free">${t('unit.free')}</span>` : open ? '' : `<span class="badge badge-lock">${icon('lock')} ${t('unit.locked')}</span>`}</span>
@@ -198,7 +202,7 @@ function unitStatus(b, u) {
 function unitRow(b, u) {
   const blk = blockOf(b, u); const vids = videosOf(b, u); const p = state.api.progress(b.id).units[u.n];
   return `<a class="unit ${p && p.done ? 'done' : ''}" href="#/k/${esc(b.id)}/${u.n}" style="${blk ? `--bc:${blk.color};--bc-hi:${blk.hi}` : ''}">
-    <span class="num">${u.n || icon('book', 'ico-sm')}</span>
+    <span class="num">${u.num || u.n || icon('book', 'ico-sm')}</span>
     <div><h4>${esc(L(u.title))}</h4>${state.lang !== 'uz' ? `<div class="alt">${esc(u.title.uz)}</div>` : ''}
       <div class="sub"><span>${icon('text')} ${t('unit.min', { n: u.minutes })}</span>${vids.length ? `<span>${icon('video')} ${vids.length}</span>` : ''}${u.lab ? `<span>${icon('lab')} ${t('unit.lab')}</span>` : ''}${u.figures ? `<span>${icon('image')} ${u.figures}</span>` : ''}</div></div>
     ${unitStatus(b, u)}</a>`;
@@ -477,7 +481,7 @@ async function textTab(box, b, u, vids) {
 function videoTab(box, b, u, vids, tabsEl) {
   if (!vids.length) { box.innerHTML = `<div class="empty">${icon('video')}<h3>${t('video.none')}</h3></div>`; return; }
   const cur_ = vids.find(v => v.id === (parseHash().query.get('v'))) || vids[0];
-  box.innerHTML = `<div class="vlayout"><div data-player></div><div class="plist"><h3 style="font-size:16px;margin-bottom:6px">${t('video.parts')}</h3>${vids.map(v => `<a class="pitem" href="#/k/${b.id}/${u.n}?tab=video&v=${v.id}" aria-current="${v.id === cur_.id}"><div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(v.duration)}</span></div><div><b>${esc(v.title)}</b><span>${t('video.part', { n: v.part })}${v.free ? ', ' + t('unit.free') : ''}</span></div></a>`).join('')}</div></div>`;
+  box.innerHTML = `<div class="vlayout"><div data-player></div><div class="plist"><h3 style="font-size:16px;margin-bottom:6px">${t('video.parts')}</h3>${vids.map(v => `<a class="pitem" href="#/k/${b.id}/${u.n}?tab=video&v=${v.id}" aria-current="${v.id === cur_.id}"><div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(v.duration)}</span></div><div><b>${esc(v.title)}</b><span>${vids.length > 1 ? t('video.part', { n: v.part }) : unitLabel(b, u.n)}${v.free ? ', ' + t('unit.free') : ''}</span></div></a>`).join('')}</div></div>`;
   mountPlayer($('[data-player]', box), cur_, b);
 }
 function labTab(box, b, u) {
@@ -499,7 +503,7 @@ function audioTab(box, b, u) {
 }
 function testTab(box, b, u) {
   box.innerHTML = `<div style="padding:24px 0 8px">
-    <div class="toolbar"><div><h3 style="font-size:20px">${t('test.title')}</h3><p class="muted small">${t('test.desc')}</p></div>
+    <div class="toolbar"><div><h3 style="font-size:20px">${t('test.title')}</h3><p class="muted small">${t(/\/i\/t\//.test(u.test) ? 'test.self' : 'test.desc')}</p></div>
       <a class="btn btn-cyan btn-sm" href="${esc(u.test)}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div>
     <div class="frame frame-test"><iframe src="${esc(u.test)}" title="${esc(t('test.title'))}" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>`;
   trackOnce('view', 'test', b.id + '/' + u.n);
@@ -525,7 +529,7 @@ async function mountPlayer(el, v, b, next = null) {
   const wm = '';
   el.innerHTML = `<div class="player"><video controls playsinline preload="metadata" controlslist="nodownload" poster="${esc(v.poster)}" src="${esc(src)}">${vtt ? `<track kind="subtitles" srclang="uz" label="Oʻzbekça" src="${esc(vtt)}">` : ''}</video>${wm ? `<div class="wm">${esc(wm)}</div>` : ''}</div>
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:start">
-      <div><h2 style="font-size:22px">${esc(v.title)}</h2><div class="small muted" style="margin-top:4px">${v.lesson ? `${t('video.lesson', { n: v.lesson })}, ${t('video.part', { n: v.part })}, ` : ''}${t('video.minutes', { n: Math.round(v.duration / 60) })}</div></div>
+      <div><h2 style="font-size:22px">${esc(v.title)}</h2><div class="small muted" style="margin-top:4px">${v.lesson ? (b && soloVids(v.book) ? unitLabel(b, v.unit) : `${t('video.lesson', { n: v.lesson })}, ${t('video.part', { n: v.part })}`) + ', ' : ''}${t('video.minutes', { n: Math.round(v.duration / 60) })}</div></div>
       ${socialRow('video', v.id, v.title, '#/video/' + v.id)}
     </div>
     ${vtt ? '<section class="card iq-strip" data-iq hidden></section>' : ''}
@@ -598,32 +602,34 @@ function upNext(player, v) {
 let autoplayNext = null;
 function videosPage(view) {
   setTitle(t('nav.videos'));
-  const vids = state.catalog.videos; const lessons = [...new Set(vids.filter(v => v.lesson > 0).map(v => v.lesson))].sort((a, b) => a - b);
-  const b0 = book('uch-olchovli'); const about = vids.filter(v => !v.lesson);
+  const vids = state.catalog.videos, about = vids.filter(v => !v.lesson);
+  const bks = [...new Set(vids.filter(v => v.lesson > 0).map(v => v.book))].map(book).filter(Boolean);
   const mins = (xs) => Math.round(xs.reduce((n, v) => n + (v.duration || 0), 0) / 60);
   const block = (head, cards) => `<section class="vles"><div class="vles-h">${head}</div><div class="vles-g">${cards}</div></section>`;
   view.innerHTML = `<div class="wrap page-enter section">
     <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('home.videosT')}</h2><p>${t('home.videosSub')}</p></div></div>
-    <div class="vtop">${b0 ? `<a class="vbook" href="#/k/${b0.id}" style="--bk:${esc(b0.accent || '#F59E1B')}">${coverHtml(b0)}<div><span class="bk-kind">${esc(L(b0.kindLabel))}</span><b>${esc(L(b0.title))}</b><span class="muted small">${esc((b0.authors || []).join(', '))}</span><span class="vbook-sum">${t('video.total', { n: new Set(lessonVideos().map(v => v.lesson)).size, p: lessonVideos().length, m: mins(lessonVideos()) })}</span></div></a>` : ''}
-      ${about.map(v => videoCard(v)).join('')}</div>
-    ${lessons.map(n => { const u = b0 && unitOf(b0, n); const xs = vids.filter(v => v.lesson === n); const free = xs.every(v => v.free);
-      return block(`<span class="vles-n">${n}</span><h3>${u ? esc(L(u.title)) : t('video.lesson', { n })}</h3><span class="muted small">${t('video.parts3', { p: xs.length, m: mins(xs) })}${free ? ` <span class="badge badge-free">${t('unit.free')}</span>` : ''}</span>${u ? `<a class="small vles-read" href="#/k/${b0.id}/${n}">${icon('book', 'ico-sm')} ${t('video.readTopic')}</a>` : ''}`, xs.map(v => videoCard(v, { showLesson: false })).join('')); }).join('')}
+    ${bks.map((b0, i) => { const mine = vids.filter(v => v.book === b0.id && v.lesson > 0), ready = lessonVideos(b0.id), solo = soloVids(b0.id), lessons = solo ? [] : [...new Set(mine.map(v => v.lesson))].sort((a, b) => a - b);
+      return `<div class="vtop"${i ? ' style="margin-top:44px"' : ''}><a class="vbook" href="#/k/${b0.id}" style="--bk:${esc(b0.accent || '#F59E1B')}">${coverHtml(b0)}<div><span class="bk-kind">${esc(L(b0.kindLabel))}</span><b>${esc(L(b0.title))}</b><span class="muted small">${esc((b0.authors || []).join(', '))}</span><span class="vbook-sum">${solo ? t('video.totalS', { p: ready.length, m: mins(ready) }) : t('video.total', { n: new Set(ready.map(v => v.lesson)).size, p: ready.length, m: mins(ready) })}</span></div></a>
+      ${i ? '' : about.map(v => videoCard(v)).join('')}</div>
+    ${solo ? `<section class="vsolo">${mine.map(v => videoCard(v)).join('')}</section>` : ''}
+    ${lessons.map(n => { const u = unitOf(b0, n); const xs = mine.filter(v => v.lesson === n); const free = xs.every(v => v.free);
+      return block(`<span class="vles-n">${n}</span><h3>${u ? esc(L(u.title)) : t('video.lesson', { n })}</h3><span class="muted small">${t('video.parts3', { p: xs.length, m: mins(xs) })}${free ? ` <span class="badge badge-free">${t('unit.free')}</span>` : ''}</span>${u ? `<a class="small vles-read" href="#/k/${b0.id}/${n}">${icon('book', 'ico-sm')} ${t('video.readTopic')}</a>` : ''}`, xs.map(v => videoCard(v, { showLesson: false })).join('')); }).join('')}`; }).join('')}
   </div>`;
 }
 function watchPage(view, id) {
   const v = videoById(id); if (!v) return notFound(view);
   const b = book(v.book); setTitle(v.title);
-  const list = v.lesson ? state.catalog.videos.filter(x => x.lesson === v.lesson && x.book === v.book) : state.catalog.videos.filter(x => !x.lesson);
+  const solo = v.lesson > 0 && !!b && soloVids(v.book); const list = v.lesson ? allVids().filter(x => x.book === v.book && x.lesson > 0 && (solo || x.lesson === v.lesson)) : state.catalog.videos.filter(x => !x.lesson);
   const u = b && v.unit ? unitOf(b, v.unit) : null;
   view.innerHTML = `<div class="wrap page-enter">
-    <nav class="crumbs"><a href="#/video">${t('nav.videos')}</a>${icon('right')}<span>${v.lesson ? t('video.lesson', { n: v.lesson }) : t('video.about')}</span></nav>
+    <nav class="crumbs"><a href="#/video">${t('nav.videos')}</a>${icon('right')}<span>${solo ? unitLabel(b, v.unit) : v.lesson ? t('video.lesson', { n: v.lesson }) : t('video.about')}</span></nav>
     <div class="vlayout" style="padding-top:6px"><div data-player></div>
-      <div class="plist"><h3 style="font-size:16px;margin-bottom:6px">${v.lesson ? t('video.parts') : t('video.about')}</h3>
-        ${list.map(x => `<a class="pitem" href="#/video/${x.id}" aria-current="${x.id === v.id}"><div class="vthumb"><img src="${esc(x.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(x.duration)}</span></div><div><b>${esc(x.title)}</b><span>${x.lesson ? t('video.part', { n: x.part }) : ''}${x.free ? (x.lesson ? ', ' : '') + t('unit.free') : ''}</span></div></a>`).join('')}
+      <div class="plist"><h3 style="font-size:16px;margin-bottom:6px">${solo ? esc(L(b.title)) : v.lesson ? t('video.parts') : t('video.about')}</h3>
+        ${list.map(x => `<a class="pitem" href="#/video/${x.id}" aria-current="${x.id === v.id}"><div class="vthumb"><img src="${esc(x.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(x.duration)}</span></div><div><b>${esc(x.title)}</b><span>${solo ? unitLabel(b, x.unit) : x.lesson ? t('video.part', { n: x.part }) : ''}${x.free ? (x.lesson ? ', ' : '') + t('unit.free') : ''}</span></div></a>`).join('')}
         ${u ? `<a class="card" style="display:flex;gap:12px;align-items:center;padding:14px;margin-top:10px;color:var(--text);text-decoration:none" href="#/k/${b.id}/${u.n}">${icon('book', 'ico-lg')}<div><b style="display:block;font-size:14px">${esc(L(u.title))}</b><span class="small muted">${unitLabel(b, u.n)}, ${t('unit.read')}</span></div></a>` : ''}
         <div data-after></div>
       </div></div></div>`;
-  const seq = state.catalog.videos.filter(x => x.book === v.book && x.lesson > 0).sort((p, q) => p.lesson - q.lesson || p.part - q.part), at = seq.findIndex(x => x.id === v.id);
+  const seq = allVids().filter(x => x.book === v.book && x.lesson > 0).sort((p, q) => p.lesson - q.lesson || p.part - q.part), at = seq.findIndex(x => x.id === v.id);
   const nx = at >= 0 ? seq.slice(at + 1).find(x => !isSoon(x)) : null; const nextOk = nx && (nx.free || (b && state.api.access(b.id).video)) ? nx : null;
   if (b && b.id === COURSE_BOOK && v.unit > 0 && hasCourse()) courseMod().then(m => { const x = $('[data-after]', view); if (x) m.afterVideo(x, v.unit); });
   mountPlayer($('[data-player]', view), v, b, nextOk).then(() => { if (autoplayNext === v.id) { autoplayNext = null; const vd = $('[data-player] video', view); vd && vd.play().catch(() => { }); } });
@@ -878,7 +884,7 @@ function searchModal() {
   const items = [];
   state.catalog.books.forEach(b => { items.push({ h: '#/k/' + b.id, title: L(b.title), sub: L(b.kindLabel), hay: norm(Object.values(b.title).join(' ')) });
     b.units.forEach(u => items.push({ h: `#/k/${b.id}/${u.n}`, title: `${u.n}. ${L(u.title)}`, sub: L(b.title), hay: norm(Object.values(u.title).join(' ') + ' ' + (u.keywords || []).join(' ') + ' ' + (u.sections || []).join(' ')) })); });
-  state.catalog.videos.forEach(v => items.push({ h: '#/video/' + v.id, title: v.title, sub: v.lesson ? t('video.lesson', { n: v.lesson }) + ', ' + t('video.part', { n: v.part }) : t('video.about'), hay: norm(v.title) }));
+  state.catalog.videos.forEach(v => items.push({ h: '#/video/' + v.id, title: v.title, sub: !v.lesson ? t('video.about') : soloVids(v.book) ? unitLabel(book(v.book), v.unit) : t('video.lesson', { n: v.lesson }) + ', ' + t('video.part', { n: v.part }), hay: norm(v.title) }));
   const run = () => { const s = norm(q.value.trim()); if (s.length < 2) { res.innerHTML = ''; return; } const words = s.split(/\s+/); const hits = items.filter(x => words.every(w => x.hay.includes(w))).slice(0, 12);
     res.innerHTML = hits.length ? hits.map(x => `<a class="row" href="${x.h}" data-close style="color:var(--text);text-decoration:none">${icon(x.h.includes('/video/') ? 'playc' : 'text')}<div class="t"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div>${icon('right', 'ico-sm')}</a>`).join('') : `<div class="empty">${icon('search')}<p>—</p></div>`; };
   q.oninput = run;

@@ -33,7 +33,7 @@ const AD = {
 };
 const A = (k) => (AD[state.lang] || AD.uz)[k] || AD.uz[k] || k;
 let H; // yordamçilar (app.js dan)
-const allB = () => state.allBooks || state.catalog.books; // yopiq kitoblar ham (admin hammasini köradi)
+const allV = () => state.allVideos || state.catalog.videos; const allB = () => state.allBooks || state.catalog.books; // yopiq kitoblar ham (admin hammasini köradi)
 
 export function renderAdmin(view, sub, helpers) {
   H = helpers;
@@ -152,7 +152,7 @@ async function dash(box) {
   const books = allB().filter(b => r.books[b.id]);
   const C = cur(), pcs = S('pcs');
   const shareOf = (id, sum) => Math.round(sum * (Number(shares[id]) || 0) / 100);
-  const hasVideo = new Set(state.catalog.videos.map(v => v.book));
+  const hasVideo = new Set(allV().map(v => v.book));
   const onCell = (n) => n ? `<span class="st-on">${fmtNum(n)}</span>` : '<span class="muted">0</span>';
   const sub = (v) => v ? `<div class="small muted">${v}</div>` : '';
   const kv = (a, b) => `<div class="st-kv"><span>${a}</span><b>${b}</b></div>`;
@@ -260,7 +260,7 @@ async function books(box) {
   $$('[data-edit]', box).forEach(x => x.onclick = () => editBook(box, H.book(x.dataset.edit)));
   $$('[data-open]', box).forEach(x => x.onchange = async () => {
     const id = x.dataset.open, row = $(`[data-row="${id}"]`, box), on = x.checked; x.disabled = true;
-    try { const o = ov(); o.books = o.books || {}; o.books[id] = { ...(o.books[id] || {}), hidden: !on }; if (on) delete o.books[id].hidden; await saveOv(o); H.renderFoot && H.renderFoot(); toast(A(on ? 'openedT' : 'shutT').replace('{b}', esc(L((H.book(id) || {}).title)))); }
+    try { const o = ov(); o.books = o.books || {}; o.books[id] = { ...(o.books[id] || {}), hidden: !on }; await saveOv(o); H.renderFoot && H.renderFoot(); toast(A(on ? 'openedT' : 'shutT').replace('{b}', esc(L((H.book(id) || {}).title)))); }
     catch { x.checked = !on; toast(t('err.generic'), 'err'); }
     x.disabled = false; row.classList.toggle('shut', !x.checked); $('[data-st]', row).textContent = A(x.checked ? 'opened' : 'shut');
   });
@@ -349,10 +349,10 @@ const upErr = (c) => A({ admin: 'upE_admin', auth: 'upE_admin', csrf: 'upE_admin
 addEventListener('beforeunload', (e) => { if (UP.q.some(x => x.st === 'up' || x.st === 'wait')) { e.preventDefault(); e.returnValue = A('upLeave'); } });
 function upTarget(file, only) {
   const name = (file.webkitRelativePath || file.name).toLowerCase(), base = name.split('/').pop(), vtt = /\.vtt$/.test(base); if (!/\.(mp4|vtt)$/.test(base)) return { bad: 'type' };
-  const vs = state.catalog.videos.filter(v => v.file); if (only) return { v: only, vtt };
-  let v = !vtt && vs.filter(x => x.file.split('/').pop().toLowerCase() === base); if (v && v.length === 1) return { v: v[0], vtt };
+  const vs = allV().filter(v => v.file); if (only) return { v: only, vtt };
+  const bn = (s) => String(s).split('/').pop().toLowerCase(); let v = vs.filter(x => bn(vtt ? x.vttFile || x.file.replace(/\.mp4$/, '.vtt') : x.file) === base); if (v.length === 1) return { v: v[0], vtt };
   const m = /(\d{1,2})\s*[-_ ]*dars.*?(\d{1,2})\s*[-_ ]*qism/.exec(name) || /^(\d{1,2})[-_.](\d{1,2})(?!\d)/.exec(base);
-  v = m ? vs.filter(x => x.lesson === Number(m[1]) && x.part === Number(m[2])) : []; return v.length === 1 ? { v: v[0], vtt } : { ask: true, vtt };
+  v = m ? vs.filter(x => /^\d+-dars\//.test(x.file) && x.lesson === Number(m[1]) && x.part === Number(m[2])) : []; return v.length === 1 ? { v: v[0], vtt } : { ask: true, vtt };
 }
 const clipLen = (file) => new Promise((ok) => { const v = document.createElement('video'), u = URL.createObjectURL(file); const end = (x) => { URL.revokeObjectURL(u); ok(x); }; v.preload = 'metadata'; v.onloadedmetadata = () => end(v.duration || 0); v.onerror = () => end(0); setTimeout(() => end(0), 6000); v.src = u; });
 async function upAdd(list, only) {
@@ -378,21 +378,21 @@ const upInfo = (it) => { const p = Math.floor(it.done / it.file.size * 100), dt 
 function upTick(it) { const i = UP.q.indexOf(it), r = UP.box && UP.box.isConnected && $(`[data-up="${i}"]`, UP.box); if (!r) return; $('.up-bar i', r).style.width = (it.done / it.file.size * 100) + '%'; $('[data-inf]', r).textContent = upInfo(it); }
 function upPaint() {
   const el = UP.box && UP.box.isConnected && $('[data-upq]', UP.box); if (!el) return;
-  const nm = (v) => v ? `${v.lesson ? `${v.lesson}-${v.part}. ` : ''}${esc(v.title)}` : '';
+  const nm = (v) => v ? `${v.lesson ? `${v.lesson}-${v.part}. ` : ''}${esc(v.title)}${v.book && allV().some(x => x.book !== v.book && x.lesson === v.lesson && x.lesson) ? ` (${esc(L((H.book(v.book) || {}).title))})` : ''}` : '';
   el.innerHTML = UP.q.map((it, i) => `<div class="up-row ${it.st}" data-up="${i}"><div class="up-n"><b>${esc(it.file.name)}</b><span class="small muted">${it.st === 'ask' ? '' : nm(it.v)}${it.vtt && it.v ? `, ${A('upSub')}` : ''}</span></div>
-    ${it.st === 'ask' ? `<select class="select" data-pick><option value="">${A('upTo')}</option>${state.catalog.videos.filter(v => v.file).map(v => `<option value="${esc(v.id)}">${nm(v)}</option>`).join('')}</select>` : `<div class="up-bar"><i style="width:${it.done / it.file.size * 100}%"></i></div>`}
+    ${it.st === 'ask' ? `<select class="select" data-pick><option value="">${A('upTo')}</option>${allV().filter(v => v.file).map(v => `<option value="${esc(v.id)}">${nm(v)}</option>`).join('')}</select>` : `<div class="up-bar"><i style="width:${it.done / it.file.size * 100}%"></i></div>`}
     <span class="small" data-inf>${it.st === 'up' ? upInfo(it) : it.st === 'done' ? A('upDone') : it.st === 'err' ? esc(upErr(it.err)) : it.st === 'ask' ? '' : A('upWait')}</span>
     ${it.st === 'up' ? `<button class="btn btn-sm btn-ghost" data-stop>${A('upStop')}</button>` : it.st === 'err' && it.err !== 'type' ? `<button class="btn btn-sm btn-ghost" data-again>${A('upRetry')}</button>` : `<button class="icon-btn" data-rm aria-label="${t('close')}">${icon('x', 'ico-sm')}</button>`}</div>`).join('');
-  $$('[data-up]', el).forEach(r => { const it = UP.q[r.dataset.up]; const on = (s, f) => { const b = $(s, r); if (b) b.onclick = f; }; on('[data-stop]', () => it.ctl.abort()); on('[data-again]', () => { const f = UP.files && UP.files.files.find(x => x.id === it.v.id); it.from = !it.vtt && f ? f.part : 0; it.st = 'wait'; upPaint(); upRun(); }); on('[data-rm]', () => { UP.q.splice(UP.q.indexOf(it), 1); upPaint(); }); const s = $('[data-pick]', r); if (s) s.onchange = () => { it.v = state.catalog.videos.find(v => v.id === s.value); if (it.v) { it.st = 'wait'; upPaint(); upRun(); } }; });
+  $$('[data-up]', el).forEach(r => { const it = UP.q[r.dataset.up]; const on = (s, f) => { const b = $(s, r); if (b) b.onclick = f; }; on('[data-stop]', () => it.ctl.abort()); on('[data-again]', () => { const f = UP.files && UP.files.files.find(x => x.id === it.v.id); it.from = !it.vtt && f ? f.part : 0; it.st = 'wait'; upPaint(); upRun(); }); on('[data-rm]', () => { UP.q.splice(UP.q.indexOf(it), 1); upPaint(); }); const s = $('[data-pick]', r); if (s) s.onchange = () => { it.v = allV().find(v => v.id === s.value); if (it.v) { it.st = 'wait'; upPaint(); upRun(); } }; });
 }
 async function upFiles() {
   if (!state.api.admin.videoFiles) return; try { UP.files = await state.api.admin.videoFiles(); } catch { return; } const box = UP.box; if (!box || !box.isConnected) return;
   const fr = $('[data-free-sp]', box); if (fr) fr.textContent = UP.files.writable ? AV('upFree', { n: fmtSize(UP.files.free) }) : upErr('readonly');
-  $$('[data-file]', box).forEach(td => { const f = UP.files.files.find(x => x.id === td.dataset.file), v = state.catalog.videos.find(x => x.id === td.dataset.file); if (!f) { td.innerHTML = '<span class="small muted">—</span>'; return; }
+  $$('[data-file]', box).forEach(td => { const f = UP.files.files.find(x => x.id === td.dataset.file), v = allV().find(x => x.id === td.dataset.file); if (!f) { td.innerHTML = '<span class="small muted">—</span>'; return; }
     td.innerHTML = f.mp4 ? `<b>${fmtSize(f.mp4.size)}</b><div class="small muted">${fmtDate(f.mp4.mtime)}, ${f.vtt ? A('upSub') : A('upNoSub')}</div>` : `<span class="badge ${v && v.free && v.src ? 'badge-free' : 'badge-warn'}">${v && v.free && v.src ? A('upPub') : A('upNone')}</span>${f.part ? `<div class="small muted">${fmtSize(f.part)}</div>` : ''}`; });
 }
 function videos(box) {
-  const vs = state.catalog.videos, can = !!state.api.admin.uploadVideo; UP.box = box;
+  const vs = allV(), can = !!state.api.admin.uploadVideo; UP.box = box;
   box.innerHTML = `<div class="toolbar"><h1 style="font-size:28px">${A('videos')}</h1><button class="btn btn-ghost btn-sm" data-new>${icon('plus', 'ico-sm')} ${A('addVideo')}</button></div>
     ${can ? `<div class="card up-drop" data-drop>${icon('upload', 'ico-lg')}<div><b>${A('upT')}</b><p class="small muted">${A('upS')}</p><p class="small muted" data-free-sp></p></div><button class="btn btn-primary" data-choose>${A('upPick')}</button><input type="file" accept=".mp4,.vtt,video/mp4,text/vtt" multiple hidden data-inp><input type="file" accept=".mp4,.vtt,video/mp4,text/vtt" multiple hidden data-one></div><div class="up-q" data-upq></div>` : ''}
     <div class="card tbl-wrap"><table class="tbl tbl-cards tbl-vid"><thead><tr><th></th><th>${A('name')}</th><th>${A('lesson')}</th><th class="num">${A('durT')}</th>${can ? `<th>${A('upFile')}</th>` : ''}<th>${A('free')}</th><th></th></tr></thead><tbody>
@@ -400,11 +400,11 @@ function videos(box) {
       <td><label class="switch"><input type="checkbox" data-free="${esc(v.id)}" ${v.free ? 'checked' : ''}><span></span></label></td><td class="tbl-act">${can && v.file ? `<button class="btn btn-sm btn-ghost" data-upone="${esc(v.id)}" aria-label="${A('upT')}: ${esc(v.title)}" title="${A('upT')}">${icon('upload', 'ico-sm')}</button>` : ''}<button class="btn btn-sm btn-ghost" data-edit="${esc(v.id)}" aria-label="${A('edit')}: ${esc(v.title)}">${icon('edit', 'ico-sm')}</button></td></tr>`).join('')}</tbody></table></div>`;
   $$('[data-free]', box).forEach(x => x.onchange = async () => { const o = ov(); o.videos = o.videos || {}; o.videos[x.dataset.free] = { ...(o.videos[x.dataset.free] || {}), free: x.checked }; await saveOv(o); toast(A('saved')); });
   $('[data-new]', box).onclick = () => editVideo(box, null);
-  $$('[data-edit]', box).forEach(x => x.onclick = () => editVideo(box, state.catalog.videos.find(v => v.id === x.dataset.edit)));
+  $$('[data-edit]', box).forEach(x => x.onclick = () => editVideo(box, allV().find(v => v.id === x.dataset.edit)));
   if (!can) return;
   const inp = $('[data-inp]', box), one = $('[data-one]', box), drop = $('[data-drop]', box); let target = null;
   $('[data-choose]', box).onclick = () => inp.click(); inp.onchange = () => { upAdd([...inp.files]); inp.value = ''; };
-  $$('[data-upone]', box).forEach(b => b.onclick = () => { target = state.catalog.videos.find(v => v.id === b.dataset.upone); one.click(); }); one.onchange = () => { upAdd([...one.files], target); one.value = ''; };
+  $$('[data-upone]', box).forEach(b => b.onclick = () => { target = allV().find(v => v.id === b.dataset.upone); one.click(); }); one.onchange = () => { upAdd([...one.files], target); one.value = ''; };
   for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }); for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); });
   drop.addEventListener('drop', (e) => upAdd([...e.dataTransfer.files]));
   upPaint(); upFiles();
