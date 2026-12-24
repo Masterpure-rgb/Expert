@@ -1,7 +1,7 @@
 // Expert platformasi — asosiy ilova: qobiq, router va sahifalar.
 import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, shareUrl, closeModals, parseHash, go } from './core.js';
 import { createDemoApi } from './api-demo.js';
-import { initProtect, protectText, protectVideo } from './protect.js';
+import { initProtect, protectText, protectVideo, saveMark } from './protect.js';
 import { interactive } from './interactive.js';
 
 // toza havola bilan kirilgan (masalan /k/uch-olchovli/6): ilova manziliga aylantiriladi
@@ -121,6 +121,7 @@ async function route(keepScroll = false) {
   const { parts, query, raw } = parseHash();
   const path = raw.split('?')[0];
   const view = $('#view'); if (!view) return;
+  document.body.dataset.sel = ['admin', 'kabinet', 'sertifikat', 'maxfiylik', 'shartlar', 'qr'].includes(parts[0]) ? 'on' : 'off'; saveMark();
   markNav(parts[0] === 'k' ? 'kutubxona' : parts[0] === 'sertifikat' ? 'kurs' : parts[0]);
   if (!keepScroll && path !== lastPath) { window.scrollTo(0, 0); if (lastPath != null) closeModals(); }
   lastPath = path;

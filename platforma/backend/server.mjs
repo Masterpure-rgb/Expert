@@ -233,6 +233,14 @@ function sendFile(req, res, file, cache) {
   if (req.method === 'HEAD') res.end(); else fs.createReadStream(file).pipe(res);
   return true;
 }
+// interaktiv ilova sahifalariga himoya skripti qöşiladi (GitHub'dagi nusxasi özgarmaydi)
+const GUARD = '<script src="/assets/js/webguard.js" defer></script>';
+function sendWeb(req, res, file) {
+  let html, st; try { st = fs.statSync(file); if (!st.isFile()) return false; html = fs.readFileSync(file, 'utf8'); } catch { return false; }
+  const etag = `"g1-${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`, h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etag, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Strict-Transport-Security': 'max-age=31536000' };
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, h); res.end(); return true; }
+  const i = html.lastIndexOf('</body>'), b = Buffer.from(i < 0 ? html + GUARD : html.slice(0, i) + GUARD + html.slice(i)); res.writeHead(200, { ...h, 'Content-Length': b.length }); res.end(req.method === 'HEAD' ? undefined : b); return true;
+}
 function serveStatic(req, res, pathname) {
   let p; try { p = decodeURIComponent(pathname); } catch { p = '/'; }
   let root = SITE;
@@ -244,6 +252,7 @@ function serveStatic(req, res, pathname) {
   const file = path.join(root, p);
   if (!file.startsWith(root + path.sep)) { res.writeHead(404); return res.end('Not found'); }
   if (root === WEB && !path.extname(p) && fs.existsSync(path.join(file, 'index.html'))) { res.writeHead(301, { Location: '/web' + p + '/' }); return res.end(); }
+  if (root === WEB && path.extname(file) === '.html' && sendWeb(req, res, file)) return;
   const longCache = /^\/assets\/(fonts|vendor|img)\//.test(p) || /^\/media\//.test(p) || /^\/content\/[^/]+\/img\//.test(p);
   if (sendFile(req, res, file, longCache ? 'public, max-age=604800' : 'no-cache')) return;
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found');

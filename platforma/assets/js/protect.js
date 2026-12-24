@@ -26,20 +26,24 @@ export function fpEmbed(root, hex) {
 
 const maskUser = (u) => (u.phone ? u.phone.replace(/(\+998)(\d{2})\d{3}(\d{2})(\d{2})/, '$1 $2 *** $3 $4') : (u.email || '').replace(/^(.{2}).*(@.*)$/, '$1***$2'));
 export function wmLabel(u = state.user) { if (!u) return ''; const c = fpCode(u).toUpperCase(); return `${maskUser(u)} · ID ${c.slice(0, 4)}-${c.slice(4)}`; }
-function tileUrl(label, ink) {
-  const d = new Date().toISOString().slice(0, 10);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="250"><g transform="rotate(-24 210 125)" font-family="Arial, sans-serif" font-weight="700" fill="${ink}"><text x="18" y="96" font-size="15">${esc(label)}</text><text x="18" y="118" font-size="12">${d} · Expert</text><text x="230" y="214" font-size="15">${esc(label)}</text></g></svg>`;
+const SITE_MARK = 'expert.3davr.uz'; // mehmonning şaxsiy belgisi yöq: suratda hiç bölmasa manba körinib turadi
+const INK = { light: 'rgba(20,30,50,.11)', sepia: 'rgba(74,48,12,.13)', dark: 'rgba(234,242,251,.09)', any: 'rgba(122,136,156,.16)' };
+// bitta katakda ikkita belgi: biri kim ekani, biri sayt nomi; ikkalasida ham ID bor. Yozuv katakdan çiqib kesilmasligi uçun uzuni kiçraytiriladi.
+function tileUrl(u, ink) {
+  const d = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), c = u ? fpCode(u).toUpperCase() : '', id = u ? `ID ${c.slice(0, 4)}-${c.slice(4)}` : '';
+  const mark = (x, y, a, b) => { const fs = Math.min(17, 205 / (a.length * .57)).toFixed(1); return `<g transform="translate(${x} ${y}) rotate(-22)"><text font-size="${fs}">${esc(a)}</text><text y="18" font-size="12.5">${esc(b)}</text></g>`; };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="450" height="250"><g font-family="Arial, sans-serif" font-weight="700" fill="${ink}">${mark(14, 98, u ? maskUser(u) : SITE_MARK, u ? `${id} · ${d}` : d)}${mark(239, 223, u ? id : SITE_MARK, u ? `${SITE_MARK} · ${d}` : d)}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
-// Öqiş maydoni yoki pleyer ustiga takrorlanuvçi şaxsiy suv belgisi. Olib taşlansa, qayta qöyiladi.
+// Matn maydoni orqasida takrorlanuvçi yengil belgi: telefon bilan suratga olinsa ham kimning ekrani ekani körinadi.
+// Harf ustiga tuşsa sezilmaydi, boş joyda körinadi. Olib taşlansa yoki fon rangi almaşsa, qayta qöyiladi.
 export function watermark(host, { video = false } = {}) {
-  const u = state.user; if (!host || !u) return () => { };
-  if (video) return floatMark(host, u);
-  const light = !video && ['light', 'sepia'].includes(host.dataset.rt);
-  const make = () => { const el = document.createElement('div'); el.className = 'wm-tile'; el.setAttribute('aria-hidden', 'true'); el.style.backgroundImage = tileUrl(wmLabel(u), light ? 'rgba(20,30,50,.055)' : video ? 'rgba(255,255,255,.13)' : 'rgba(234,242,251,.05)'); return el; };
-  let el = make(); host.classList.add('wm-host'); host.append(el);
-  const mo = new MutationObserver(() => { if (!el.isConnected || el.style.display || el.style.opacity || el.style.visibility) { el.remove(); el = make(); host.append(el); } });
-  mo.observe(host, { childList: true, subtree: false, attributes: true, attributeFilter: ['style', 'class'] });
+  const u = state.user; if (!host) return () => { };
+  if (video) return u ? floatMark(host, u) : () => { };
+  const tone = () => (['light', 'sepia'].includes(host.dataset.rt) ? host.dataset.rt : state.theme === 'light' ? 'light' : 'dark'); let el, now, css, mo;
+  const make = () => { mo && mo.disconnect(); el && el.remove(); now = tone(); el = document.createElement('div'); el.className = 'wm-tile'; el.setAttribute('aria-hidden', 'true'); el.style.backgroundImage = tileUrl(u, INK[now]); css = el.getAttribute('style'); host.append(el); mo.observe(host, { childList: true, attributes: true, attributeFilter: ['data-rt', 'class'] }); mo.observe(el, { attributes: true }); };
+  mo = new MutationObserver(() => { if (!el.isConnected || el.parentNode !== host || el.className !== 'wm-tile' || el.getAttribute('style') !== css || el.hidden || tone() !== now) make(); });
+  host.classList.add('wm-host'); make();
   return () => { mo.disconnect(); el.remove(); };
 }
 
@@ -77,7 +81,11 @@ function warn(msg) {
 const inProtected = (n) => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el.closest && el.closest('.protected')); };
 const editable = (el) => !!(el && el.closest && el.closest('input, textarea, [contenteditable="true"], .allow-copy'));
 const anyProtected = () => !!document.querySelector('.protected');
+// öqiş va dars sahifalarida hamma matn belgilanmaydi (kabinet, boşqaruv, şartlar va sertifikatda oçiq); app.js har ötişda body[data-sel] ni qöyadi
+const sealed = () => document.body.dataset.sel === 'off';
+const inSealed = (n) => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return inProtected(el) || !!(sealed() && el && el.closest && el.closest('#view')); };
 
+const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), touch = () => matchMedia('(pointer: coarse)').matches;
 export function initProtect() {
   if (window.__xpProtect) return; window.__xpProtect = true;
   const d = document;
@@ -85,18 +93,20 @@ export function initProtect() {
   ['copy', 'cut'].forEach(ev => d.addEventListener(ev, (e) => {
     const sel = d.getSelection(); const node = sel && sel.anchorNode;
     const ne = node && (node.nodeType === 1 ? node : node.parentElement);
-    if (editable(e.target) || editable(ne) || !(inProtected(node) || inProtected(e.target))) return;
+    if (editable(e.target) || editable(ne) || !(inSealed(node) || inSealed(e.target))) return;
     e.preventDefault(); try { e.clipboardData.setData('text/plain', t('sec.copied')); } catch { }
     warn(t('sec.noCopy')); secLog('copy');
   }, true));
-  d.addEventListener('contextmenu', (e) => { if (editable(e.target)) return; if (inProtected(e.target) || e.target.closest('img, video, canvas')) { e.preventDefault(); warn(t('sec.noMenu')); secLog('menu'); } }, true);
+  d.addEventListener('contextmenu', (e) => { if (editable(e.target)) return; if (inProtected(e.target) || e.target.closest('img, video, canvas') || (inSealed(e.target) && !e.target.closest('a[href]'))) { e.preventDefault(); warn(t('sec.noMenu')); secLog('menu'); } }, true);
   d.addEventListener('dragstart', (e) => { if (inProtected(e.target) || (e.target.closest && e.target.closest('img, video'))) e.preventDefault(); }, true);
-  d.addEventListener('selectstart', (e) => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (inProtected(el) && !editable(el)) e.preventDefault(); }, true);
+  d.addEventListener('selectstart', (e) => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (inSealed(el) && !editable(el)) e.preventDefault(); }, true);
   // klaviatura: çop etiş, saqlaş, manba kodi, işlab çiquvçi asboblari, ekran surati
   d.addEventListener('keydown', (e) => {
     const k = (e.key || '').toLowerCase(); const mod = e.ctrlKey || e.metaKey;
     if (k === 'printscreen') return snap();
-    if (!anyProtected()) return;
+    if (!anyProtected() && !sealed()) return;
+    // skrinşot tugmalari tizimga yetib bormasidan oldin yopiladi: Windowsda Win (Win+Shift+S, Win+PrtSc, Win+G), Macda Cmd+Shift
+    if (anyProtected() && (mac ? e.metaKey && e.shiftKey && (k === 'shift' || k === 'meta') : k === 'meta' || k === 'os')) { shield(true, 1500); return; }
     if (mod && ['p', 's', 'u'].includes(k) && !e.shiftKey) { e.preventDefault(); warn(t(k === 'p' ? 'sec.noPrint' : 'sec.noSave')); secLog(k === 'p' ? 'print' : 'save'); return; }
     if (k === 'f12' || (mod && e.shiftKey && ['i', 'j', 'c'].includes(k)) || (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k))) { e.preventDefault(); secLog('devtools'); return; }
     if ((e.metaKey && e.shiftKey && ['s', '3', '4', '5', '6'].includes(k))) { shield(true, 3500); warn(t('sec.noShot')); secLog('screenshot', { key: k }); }
@@ -110,14 +120,21 @@ export function initProtect() {
   }
   // oynadan çiqiş (ekran yozuvçi, qirqiş vositasi, boşqa ilova): kontent xiralaşadi. Sahifa içidagi iframe’ga ötiş hisobga olinmaydi.
   window.addEventListener('blur', () => { setTimeout(() => { if (!anyProtected()) return; const a = d.activeElement; if (a && a.tagName === 'IFRAME') return; shield(true); }, 0); });
-  window.addEventListener('focus', () => shield(false));
-  d.addEventListener('visibilitychange', () => { if (d.hidden && anyProtected()) shield(true); else if (!d.hidden && d.hasFocus()) shield(false); });
+  window.addEventListener('focus', () => { if (!shieldTimer0()) shield(false); });
+  d.addEventListener('visibilitychange', () => { if (d.hidden && anyProtected()) shield(true); else if (!d.hidden && (d.hasFocus() || touch()) && !shieldTimer0()) shield(false); });
+  // telefon: uç barmoq bilan surib skrinşot oliş (Xiaomi, Oppo, Vivo, Realme, OnePlus…) — uçinçi barmoq tekkan zahoti yopiladi
+  d.addEventListener('touchstart', (e) => { if (e.touches.length >= 3 && anyProtected()) { shield(true, 3000); warn(t('sec.noShot')); secLog('screenshot', { key: 'touch3' }); } }, { capture: true, passive: true });
   // sahifaga qaytilganda himoya darhol olinadi (ulaşiş oynasi yoki yangi yorliqdan qaytgandan keyin «focus» kelmay qolişi mumkin)
-  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) d.addEventListener(ev, () => { if (d.body.classList.contains('shielded') && !d.hidden && !shieldTimer0()) shield(false); }, true);
+  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) d.addEventListener(ev, () => { if (d.body.classList.contains('shielded') && !d.hidden && !shieldTimer0() && (ev !== 'pointermove' || d.hasFocus())) shield(false); }, true);
   window.addEventListener('beforeprint', () => { if (anyProtected()) { secLog('print'); } });
   // video: «rasm içida rasm» va masofaviy ekranga uzatiş öçiriladi
   d.addEventListener('enterpictureinpicture', (e) => { try { d.exitPictureInPicture(); } catch { } secLog('pip'); }, true);
 }
+
+// interaktiv ilova (/web/) sahifalari ham şu belgini köyadi: u alohida hujjat, şuning uçun yozuv localStorage orqali beriladi
+export function saveMark() { try { localStorage.setItem('xp.wm', tileUrl(state.user, INK.any)); } catch { } }
+// test savollari: matn kabi töliq himoya
+export function protectBox(el) { el.classList.add('protected'); return watermark(el); }
 
 // Himoyalangan matn maydonini tayyorlaş: belgilar, suv belgisi, körinmas iz.
 export function protectText(reader, prose) {
