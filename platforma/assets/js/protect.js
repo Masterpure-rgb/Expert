@@ -27,12 +27,12 @@ export function fpEmbed(root, hex) {
 const maskUser = (u) => (u.phone ? u.phone.replace(/(\+998)(\d{2})\d{3}(\d{2})(\d{2})/, '$1 $2 *** $3 $4') : (u.email || '').replace(/^(.{2}).*(@.*)$/, '$1***$2'));
 export function wmLabel(u = state.user) { if (!u) return ''; const c = fpCode(u).toUpperCase(); return `${maskUser(u)} · ID ${c.slice(0, 4)}-${c.slice(4)}`; }
 const SITE_MARK = 'expert.3davr.uz'; // mehmonning şaxsiy belgisi yöq: suratda hiç bölmasa manba körinib turadi
-const INK = { light: 'rgba(20,30,50,.11)', sepia: 'rgba(74,48,12,.13)', dark: 'rgba(234,242,251,.09)', any: 'rgba(122,136,156,.16)' };
+const INK = { light: 'rgba(20,30,50,.13)', sepia: 'rgba(74,48,12,.15)', dark: 'rgba(234,242,251,.105)', any: 'rgba(122,136,156,.18)' };
 // bitta katakda ikkita belgi: biri kim ekani, biri sayt nomi; ikkalasida ham ID bor. Yozuv katakdan çiqib kesilmasligi uçun uzuni kiçraytiriladi.
 function tileUrl(u, ink) {
   const d = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), c = u ? fpCode(u).toUpperCase() : '', id = u ? `ID ${c.slice(0, 4)}-${c.slice(4)}` : '';
-  const mark = (x, y, a, b) => { const fs = Math.min(17, 205 / (a.length * .57)).toFixed(1); return `<g transform="translate(${x} ${y}) rotate(-22)"><text font-size="${fs}">${esc(a)}</text><text y="18" font-size="12.5">${esc(b)}</text></g>`; };
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="450" height="250"><g font-family="Arial, sans-serif" font-weight="700" fill="${ink}">${mark(14, 98, u ? maskUser(u) : SITE_MARK, u ? `${id} · ${d}` : d)}${mark(239, 223, u ? id : SITE_MARK, u ? `${SITE_MARK} · ${d}` : d)}</g></svg>`;
+  const mark = (x, y, a, b) => { const fs = (z, q) => Math.min(z, 208 / (q.length * .57)).toFixed(1); return `<g transform="translate(${x} ${y}) rotate(-22)"><text font-size="${fs(25, a)}">${esc(a)}</text><text y="20" font-size="${fs(14, b)}">${esc(b)}</text></g>`; };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="450" height="250"><g font-family="Arial, sans-serif" font-weight="700" fill="${ink}">${mark(14, 98, u ? id : SITE_MARK, u ? `${maskUser(u)} · ${d}` : d)}${mark(239, 223, u ? id : SITE_MARK, u ? `${SITE_MARK} · ${d}` : d)}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 // Matn maydoni orqasida takrorlanuvçi yengil belgi: telefon bilan suratga olinsa ham kimning ekrani ekani körinadi.
