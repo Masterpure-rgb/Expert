@@ -99,8 +99,8 @@ export function createServerApi(boot) {
 
     // ---------- tölov (kartaga ötkazma; admin tasdiqlaydi)
     async promo(code, bookId, offer) { try { const r = await GET('api/promo?' + qs({ code, book: bookId, offer })); return r.code ? r : null; } catch { return null; } },
-    async checkout({ bookId, offer, method, promo, payer }) {
-      try { const r = await POST('api/checkout', { bookId, offer, method, promo, payer }); if (r.me) { me.orders = r.me.orders; } return { manual: true, order: r.order }; }
+    async checkout({ bookId, offer, method, promo, payer, payname, payat }) {
+      try { const r = await POST('api/checkout', { bookId, offer, method, promo, payer, payname, payat }); if (r.me) { me.orders = r.me.orders; } return { manual: true, order: r.order }; }
       catch (e) { throw new Error(e.code === 'dup' ? 'dup' : 'err'); }
     },
     orders: () => (me ? me.orders : []),

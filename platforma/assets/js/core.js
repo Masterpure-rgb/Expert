@@ -42,6 +42,8 @@ export function fmtDate(ts) {
   if (state.lang === 'uz') return `${d.getDate()}-${UZ_M[d.getMonth()]}, ${d.getFullYear()}`;
   try { return d.toLocaleDateString(LOCALE[state.lang], { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return d.toISOString().slice(0, 10); }
 }
+// sana va aniq vaqt: «25-dekabr, 2026, 07:31:05»
+export function fmtDT(ts, sec = false) { const d = new Date(ts), z = (n) => String(n).padStart(2, '0'); return ts && !isNaN(d) ? `${fmtDate(ts)}, ${z(d.getHours())}:${z(d.getMinutes())}${sec ? ':' + z(d.getSeconds()) : ''}` : ''; }
 export function fmtAgo(ts) {
   const d = Math.max(0, (Date.now() - ts) / 1000);
   if (state.lang === 'uz') { if (d < 60) return 'hozirgina'; if (d < 3600) return `${Math.round(d / 60)} daqiqa oldin`; if (d < 86400) return `${Math.round(d / 3600)} soat oldin`; return `${Math.round(d / 86400)} kun oldin`; }

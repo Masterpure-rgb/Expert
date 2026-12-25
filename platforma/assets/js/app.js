@@ -1,5 +1,5 @@
 // Expert platformasi — asosiy ilova: qobiq, router va sahifalar.
-import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, shareUrl, closeModals, parseHash, go } from './core.js';
+import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtDT, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, shareUrl, closeModals, parseHash, go } from './core.js';
 import { createDemoApi } from './api-demo.js';
 import { initProtect, protectText, protectVideo, saveMark } from './protect.js';
 import { interactive } from './interactive.js';
@@ -156,6 +156,7 @@ function paintWait() {
   $$('[data-wait]').forEach(w => { let d = $('.dot', w); if (!n) { d && d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'dot'; w.append(d); } d.textContent = n > 99 ? '99+' : n; });
   const kc = state.api.waitCourse ? state.api.waitCourse() : 0; $$('[data-cnt]').forEach(c => { c.textContent = n - kc; c.hidden = !(n - kc); }); $$('[data-cntk]').forEach(c => { c.textContent = kc; c.hidden = !kc; });
 }
+on('wait', paintWait);
 // telefonda bölimlar qatori yon tomonga suriladi: joriy bölim körinib tursin
 const navIntoView = (view) => { const n = $('.acc-nav', view), a = n && $('[aria-current="page"]', n); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; };
 function setTitle(s) { document.title = (s ? s + ' — ' : '') + (CFG.name || 'Expert'); }
@@ -864,15 +865,29 @@ export async function checkoutFlow(b, offerId) {
         <div class="qr-box" style="margin:0 auto">${qr(digits, 168)}</div>
         <p class="small muted" style="text-align:center">${t('buy.qrHint')}</p>
         <ol class="small muted" style="margin:0;padding-left:18px;line-height:1.6"><li>${t('buy.s1')}</li><li>${t('buy.s2')}</li><li>${t('buy.s3')}</li></ol>
-        <input class="input" data-payer inputmode="numeric" maxlength="4" placeholder="${t('buy.payer')}">
+        ${total() > 0 ? `<div class="payinfo"><p><b>${t('buy.who')}</b><span class="small muted">${t('buy.whoS')}</span></p>
+          <div class="field"><label for="pi-n">${t('buy.name')}</label><input class="input" id="pi-n" data-pname autocomplete="name" maxlength="80" value="${esc(/\S+\s+\S+/.test((state.user && state.user.name) || '') ? state.user.name : '')}" placeholder="${t('buy.nameP')}"></div>
+          <div class="pi-2"><div class="field"><label for="pi-c">${t('buy.payer')}</label><input class="input" id="pi-c" data-payer inputmode="numeric" maxlength="4" placeholder="0000"></div>
+            <div class="field"><label for="pi-t">${t('buy.when')}</label><input class="input" id="pi-t" data-pat type="datetime-local"></div></div>
+          <p class="small" data-perr role="alert" hidden></p></div>` : ''}
         <button class="btn btn-primary btn-lg" data-sent>${icon('checkc', 'ico-sm')} ${t('buy.sent')}</button>
       </div>`;
     $('[data-back]', box).onclick = paint;
+    const pat = $('[data-pat]', box), loc = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16); let patEdited = false;
+    if (pat) { const tick = () => { if (!patEdited && document.activeElement !== pat) { pat.value = pat.max = loc(Date.now()); } }; tick(); const iv = setInterval(() => (pat.isConnected ? tick() : clearInterval(iv)), 15000); pat.oninput = () => { patEdited = true; }; }
+    $$('.payinfo input', box).forEach(x => x.addEventListener('input', () => { x.removeAttribute('aria-invalid'); $('[data-perr]', box).hidden = true; }));
     $$('[data-cp]', box).forEach(x => x.onclick = async () => { try { await navigator.clipboard.writeText(x.dataset.cp); toast(t('buy.copied')); } catch { toast(x.dataset.cp, 'info'); } });
     $('[data-sent]', box).onclick = async (e) => {
-      const btn = e.currentTarget; btn.disabled = true;
+      const btn = e.currentTarget, info = {};
+      if (pat) {
+        const nm = $('[data-pname]', box), cd = $('[data-payer]', box), bad = (x, k) => { const er = $('[data-perr]', box); er.textContent = t(k); er.hidden = false; x.setAttribute('aria-invalid', 'true'); x.focus(); };
+        info.payname = nm.value.replace(/\s+/g, ' ').trim(); info.payer = cd.value.replace(/\D/g, ''); info.payat = patEdited ? new Date(pat.value).getTime() : Date.now();
+        if (!/\p{L}{2,}\S*\s+\S*\p{L}/u.test(info.payname)) return bad(nm, 'buy.eName'); if (!/^\d{4}$/.test(info.payer)) return bad(cd, 'buy.eCard');
+        if (!info.payat || info.payat > Date.now() + 6e5 || info.payat < Date.now() - 30 * 864e5) return bad(pat, 'buy.eWhen');
+      }
+      btn.disabled = true;
       try {
-        await state.api.checkout({ bookId: b.id, offer: sel.id, method: 'card', promo: promo && promo.code, amount: total(), payer: $('[data-payer]', box).value.replace(/\D/g, '').slice(0, 4) });
+        await state.api.checkout({ bookId: b.id, offer: sel.id, method: 'card', promo: promo && promo.code, amount: total(), ...info });
         m.close(); toast(t('buy.wait'), 'info'); location.hash = '#/kabinet/xaridlar'; route(true);
       } catch (err) { btn.disabled = false; toast(t(err && err.message === 'dup' ? 'buy.dup' : 'err.generic'), 'err'); }
     };
@@ -949,7 +964,7 @@ function accLiked(box) {
 }
 function accOrders(box) {
   const os = state.api.orders();
-  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.purchases')}</h1>${os.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>${t('acc.receipt')}</th><th></th><th></th><th class="num">${t('buy.total')}</th><th></th></tr></thead><tbody>${os.map(o => { const b = book(o.bookId); return `<tr><td class="mono">${esc(o.id)}</td><td>${fmtDate(o.ts)}</td><td>${esc(b ? L(b.title) : o.bookId)}<div class="small muted">${t('offer.' + o.offer)}, ${methodName(o.method)}</div></td><td class="num">${fmtPrice(o.amount)} ${cur()}</td><td>${o.status === 'paid' ? `<span class="badge badge-free">${t('acc.paid')}</span>` : o.status === 'rejected' ? `<span class="badge badge-lock">${t('acc.rejected')}</span>` : `<span class="badge badge-acc">${t(o.method === 'card' ? 'acc.review' : 'acc.pending')}</span>`}${o.test ? ' <span class="badge badge-acc">test</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card empty">${icon('receipt')}<h3>${t('acc.noPurchases')}</h3></div>`}`;
+  box.innerHTML = `<h1 style="font-size:28px;margin-bottom:18px">${t('acc.purchases')}</h1>${os.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>${t('acc.receipt')}</th><th></th><th></th><th class="num">${t('buy.total')}</th><th></th></tr></thead><tbody>${os.map(o => { const b = book(o.bookId); return `<tr><td class="mono">${esc(o.id)}</td><td>${fmtDT(o.ts)}</td><td>${esc(b ? L(b.title) : o.bookId)}<div class="small muted">${t('offer.' + o.offer)}, ${methodName(o.method)}</div></td><td class="num">${fmtPrice(o.amount)} ${cur()}</td><td>${o.status === 'paid' ? `<span class="badge badge-free">${t('acc.paid')}</span>` : o.status === 'rejected' ? `<span class="badge badge-lock">${t('acc.rejected')}</span>` : `<span class="badge badge-acc">${t(o.method === 'card' ? 'acc.review' : 'acc.pending')}</span>`}${o.test ? ' <span class="badge badge-acc">test</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card empty">${icon('receipt')}<h3>${t('acc.noPurchases')}</h3></div>`}`;
 }
 async function accSecurity(box, u) {
   const ses = await state.api.sessions();

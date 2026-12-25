@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS promos(code TEXT PRIMARY KEY, pct INTEGER, book TEXT,
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS otp(phone TEXT PRIMARY KEY, hash TEXT, exp INTEGER, tries INTEGER DEFAULT 0, locked INTEGER DEFAULT 0, last INTEGER, channel TEXT);
 CREATE TABLE IF NOT EXISTS rate(k TEXT PRIMARY KEY, n INTEGER, exp INTEGER);`);
+// 2026-12-25: tölovçi (karta egasi) ismi va ötkazma vaqti
+for (const c of ['payname TEXT', 'payat INTEGER']) { try { db.exec(`ALTER TABLE orders ADD COLUMN ${c}`); } catch { /* ustun bor */ } }
 const q = (sql) => db.prepare(sql);
 const get = (sql, ...a) => q(sql).get(...a);
 const all = (sql, ...a) => q(sql).all(...a);
@@ -160,7 +162,7 @@ function mePayload(u) {
     sessions: all('SELECT * FROM sessions WHERE uid=? ORDER BY last DESC', u.uid).map(s => ({ sid: s.pub, device: s.device, createdAt: s.created, lastSeen: s.last, current: s.sid === u._sid })),
   };
 }
-const orderOut = (o) => ({ id: o.id, uid: o.uid, who: o.who, bookId: o.book, offer: o.offer, method: o.method, amount: o.amount, promo: o.promo, payer: o.payer, status: o.status, ts: o.ts });
+const orderOut = (o) => ({ id: o.id, uid: o.uid, who: o.who, bookId: o.book, offer: o.offer, method: o.method, amount: o.amount, promo: o.promo, payer: o.payer, payname: o.payname || '', payat: o.payat || 0, done: o.done || 0, status: o.status, ts: o.ts });
 const methods = () => [...(E.GOOGLE_CLIENT_ID ? ['google'] : []), ...((E.TELEGRAM_GATEWAY_TOKEN || E.ESKIZ_EMAIL || DEV) ? ['phone'] : []), ...(DEV ? ['dev'] : [])];
 
 // ---------------------------------------------------------------- telefon kodi
@@ -313,7 +315,7 @@ R['POST /api/auth/logout'] = (req, res, u) => { if (u) run('DELETE FROM sessions
 R['POST /api/auth/logout-others'] = (req, res, u) => { need(u); run('DELETE FROM sessions WHERE uid=? AND sid<>?', u.uid, u._sid); json(res, { me: mePayload(u) }); };
 R['POST /api/profile'] = (req, res, u, b) => { need(u); if (typeof b.name === 'string') run('UPDATE users SET name=? WHERE uid=?', b.name.trim().slice(0, 80), u.uid); const nu = get('SELECT * FROM users WHERE uid=?', u.uid); nu._sid = u._sid; json(res, { me: mePayload(nu) }); };
 R['POST /api/account/delete'] = (req, res, u) => {
-  need(u); KURS.forget(u.uid); tx(() => { for (const tname of ['sessions', 'ent', 'likes']) run(`DELETE FROM ${tname} WHERE uid=?`, u.uid); run('UPDATE orders SET who=\'\', payer=\'\' WHERE uid=?', u.uid); run('UPDATE events SET uid=\'deleted\' WHERE uid=?', u.uid); run('DELETE FROM users WHERE uid=?', u.uid); });
+  need(u); KURS.forget(u.uid); tx(() => { for (const tname of ['sessions', 'ent', 'likes']) run(`DELETE FROM ${tname} WHERE uid=?`, u.uid); run('UPDATE orders SET who=\'\', payer=\'\', payname=\'\' WHERE uid=?', u.uid); run('UPDATE events SET uid=\'deleted\' WHERE uid=?', u.uid); run('DELETE FROM users WHERE uid=?', u.uid); });
   res.setHeader('Set-Cookie', 'xs=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'); json(res, { ok: true });
 };
 // progress, saqlanganlar, video joyi — foydalanuvçining öz maʼlumoti (kiçik JSON)
@@ -369,9 +371,11 @@ R['POST /api/checkout'] = (req, res, u, b) => {
   const pend = all('SELECT book, offer FROM orders WHERE uid=? AND status=\'pending\'', u.uid);
   if (pend.some(o => o.book === b.bookId && o.offer === b.offer)) throw bad(409, 'dup');
   if (pend.length >= 5) throw bad(429, 'orders');
+  const payname = String(b.payname || '').replace(/[^\p{L}\p{M}\s.'’ʼʻ‘`-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80), payer = /^\d{4}$/.test(String(b.payer || '')) ? String(b.payer) : '';
+  const pa = Math.round(Number(b.payat)); const payat = pa > now() - 30 * 864e5 && pa < now() + 6e5 ? Math.min(pa, now()) : null;
   const id = 'K' + crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8);
-  run('INSERT INTO orders(id,uid,who,book,offer,method,amount,promo,payer,status,ts) VALUES(?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, (u.name || u.phone || u.email || '').slice(0, 80) + (u.name && (u.phone || u.email) ? ` (${u.phone || u.email})` : ''), b.bookId, b.offer, 'card', price, promo, String(b.payer || '').replace(/\D/g, '').slice(0, 4), 'pending', now());
-  const bk = catalog().books.find(x => x.id === b.bookId); tgNotify(`Yangi tölov sörovi ${id}\n${bk ? uz(bk.title) : b.bookId}${b.offer === 'full' ? ' (töliq paket)' : ''}\n${String(price).replace(/\B(?=(\d{3})+$)/g, ' ')} söm${b.payer ? `, karta *${String(b.payer).replace(/\D/g, '').slice(0, 4)}` : ''}\n${SITE_URL}/#/admin/tolovlar`);
+  run('INSERT INTO orders(id,uid,who,book,offer,method,amount,promo,payer,status,ts,payname,payat) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, (u.name || u.phone || u.email || '').slice(0, 80) + (u.name && (u.phone || u.email) ? ` (${u.phone || u.email})` : ''), b.bookId, b.offer, 'card', price, promo, payer, 'pending', now(), payname, payat);
+  const bk = catalog().books.find(x => x.id === b.bookId); tgNotify(`Yangi tölov sörovi ${id}\n${bk ? uz(bk.title) : b.bookId}${b.offer === 'full' ? ' (töliq paket)' : ''}\n${String(price).replace(/\B(?=(\d{3})+$)/g, ' ')} söm${payer ? `, karta *${payer}` : ''}${payat ? `, ${new Date(payat + 5 * 36e5).toISOString().slice(11, 16)} da ötkazilgan` : ''}\n${SITE_URL}/#/admin/tolovlar`);
   json(res, { manual: true, order: id, me: mePayload(u) });
 };
 

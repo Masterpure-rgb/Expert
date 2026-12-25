@@ -168,12 +168,12 @@ export function createDemoApi() {
       if (!p || (p.until && p.until < now()) || (p.limit && (p.used || 0) >= p.limit) || (p.book && p.book !== bookId)) return null;
       return { code: p.code, pct: p.pct };
     },
-    async checkout({ bookId, offer, method, promo, amount, payer }) {
+    async checkout({ bookId, offer, method, promo, amount, payer, payname, payat }) {
       const u = me(); if (!u) throw new Error('auth');
       if (method === 'card') { // kartaga ötkazma: admin tasdiqlamaguniça kiriş oçilmaydi
         const os = ls.get('orders', []);
         if (os.some(o => o.uid === u.uid && o.bookId === bookId && o.offer === offer && o.status === 'pending')) throw new Error('dup');
-        const order = { id: 'K' + rid(8).toUpperCase(), uid: u.uid, who: u.name || u.phone || u.email || '', bookId, offer, method, amount, promo: promo || null, payer: payer || '', status: 'pending', ts: now() };
+        const order = { id: 'K' + rid(8).toUpperCase(), uid: u.uid, who: u.name || u.phone || u.email || '', bookId, offer, method, amount, promo: promo || null, payer: payer || '', payname: payname || '', payat: payat || 0, status: 'pending', ts: now() };
         os.push(order); ls.set('orders', os); return { manual: true, order };
       }
       await new Promise(r => setTimeout(r, 900));
