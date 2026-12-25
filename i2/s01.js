@@ -1,0 +1,37 @@
+import { C, el, $, esc, num, page, btn, check, range, stats, canvas, text, box, line, dot, lerp, sorter, pad, note, add, input, steps, wait, code } from './u.js';
+function tab1(h, done) {
+  const [st, ct] = pad(h); let run = 0, cached = false, last = 0, pk = null, hot = -1;
+  const pos = (W, H) => W > 560 ? [[W * .14, H * .66], [W * .5, H * .2], [W * .62, H * .7], [W * .88, H * .7]] : [[W * .16, H * .72], [W * .5, H * .2], [W * .54, H * .72], [W * .86, H * .72]];
+  const N = [['Brauzer', C.cy], ['DNS server', C.vi], ['Veb-server', C.acc], ['Maʼlumotlar bazasi', C.gr]];
+  const cv = canvas(st, { ratio: .5, min: 250, max: 400, anim: true, label: 'Brauzer, DNS server, veb-server va baza orasidagi paketlar', draw(x, W, H) {
+    const p = pos(W, H), bw = Math.min(150, W * .25), bh = 54; [[0, 1], [0, 2], [2, 3]].forEach(([a, b]) => line(x, [p[a], p[b]], C.ln, 2, [5, 6]));
+    N.forEach(([t, c], i) => { const off = (i === 1 && !dns.get()) || (i === 2 && !srv.get()); box(x, p[i][0] - bw / 2, p[i][1] - bh / 2, bw, bh, { fill: hot === i ? '#234972' : C.p2, stroke: off ? C.rd : c, lw: hot === i ? 3 : 1.5 }); text(x, t, p[i][0], p[i][1] - (off ? 8 : 0), { a: 'center', w: 600, size: 15, max: bw - 10 }); if (off) text(x, 'öçiq', p[i][0], p[i][1] + 13, { a: 'center', size: 13, col: C.rd }); });
+    if (pk) { const t = Math.min(1, (performance.now() - pk.t) / pk.d), X = lerp(p[pk.a][0], p[pk.b][0], t), Y = lerp(p[pk.a][1], p[pk.b][1], t); dot(x, X, Y, 8, pk.c, '#fff'); text(x, pk.s, X, Y - 20, { a: 'center', size: 13.5, w: 600, col: pk.c }); }
+  } });
+  const S = stats(ct, [['ms', 'Sahifa oçildi', C.acc2], ['old', 'Oldingi safar']]), ping = range(ct, { label: 'Bir martalik tarmoq keçikişi', min: 5, max: 200, step: 5, val: 40, fmt: (v) => v + ' ms' });
+  const dns = check(ct, 'DNS server işlayapti', true), srv = check(ct, 'Veb-server işlayapti', true), go = btn(ct, 'kitob.uz sahifasini oçiş', load, 'pri'); btn(ct, 'DNS keşini tozalaş', () => { cached = false; f.textContent = 'Brauzer endi kitob.uz manzilini bilmaydi.'; }, 'sm');
+  const L = steps(st, ['DNS: nomdan IP-manzilga', 'TCP ulaniş', 'TLS: şifrlangan kanal', 'HTTP sörov', 'Server va baza işi', 'HTTP javob']), f = note(ct, 'Tugmani bosing va paketlar yölini kuzating.');
+  L.el.style.marginTop = '12px';
+  async function fly(a, b, c, s, k = 1) { pk = { a, b, c, s, t: performance.now(), d: 380 * k }; await wait(380 * k); hot = b; pk = null; }
+  async function load() {
+    if (run) return; run = 1; go.disabled = true; L.clear(); hot = 0; let T = 0; const p = ping.get(), end = (m, ok) => { f.innerHTML = m; run = 0; go.disabled = false; hot = -1; pk = null; if (ok) { S({ ms: num(T) + ' ms', old: last ? num(last) + ' ms' : '—' }); if (last && last > T && wasCached) done(1); last = T; done(0); } else S({ ms: 'oçilmadi' }); };
+    const wasCached = cached; L.set(0, 'now');
+    if (cached) { L.set(0, 'ok', 'keşda'); } else { await fly(0, 1, C.vi, 'kitob.uz?'); if (!dns.get()) { L.set(0, 'no', 'javob yöq'); done(2); return end('<b class="bad">DNS javob bermadi.</b> Veb-server işlayapti, lekin brauzer uning IP-manzilini bilmaydi.'); } await fly(1, 0, C.vi, '203.0.113.10'); T += p; cached = true; L.set(0, 'ok', p + ' ms'); }
+    L.set(1, 'now'); await fly(0, 2, C.cy, 'SYN', .7); if (!srv.get()) { L.set(1, 'no', 'ulanmadi'); done(3); return end('<b class="bad">Serverga ulanib bölmadi.</b> Manzil maʼlum, lekin u yerda heç kim javob bermayapti.'); } await fly(2, 0, C.cy, 'SYN-ACK', .7); T += p; L.set(1, 'ok', p + ' ms');
+    L.set(2, 'now'); await fly(0, 2, C.gr, 'kalitlar', .7); await fly(2, 0, C.gr, 'sertifikat', .7); T += p; L.set(2, 'ok', p + ' ms');
+    L.set(3, 'now'); await fly(0, 2, C.acc, 'GET /'); T += p / 2; L.set(3, 'ok', num(p / 2) + ' ms'); L.set(4, 'now'); await fly(2, 3, C.gr, 'SELECT', .7); await fly(3, 2, C.gr, 'qatorlar', .7); T += 30; L.set(4, 'ok', '30 ms'); L.set(5, 'now'); await fly(2, 0, C.acc, '200 OK + HTML'); T += p / 2; L.set(5, 'ok', num(p / 2) + ' ms');
+    end(wasCached ? 'IP-manzil keşda edi, DNS bosqiçi ötkazib yuborildi.' : 'Sahifa keldi. Endi yana bir marta oçib, vaqtni taqqoslang.', true);
+  }
+}
+function tab2(h, done) {
+  const [st] = pad(h, 1), I = input(st, 'Manzilni özgartiring', 'https://www.kitob.uz:443/katalog/veb?til=uz&sahifa=2#izoh', up), v = add(st, '<div class="mono" style="font-size:clamp(17px,2.4vw,25px);line-height:1.6;overflow-wrap:anywhere;margin:16px 0"></div>'), G = add(st, '<div class="duo"></div>');
+  const D = [['protocol', 'Protokol', C.vi, 'qanday qoida bilan gaplaşiş'], ['hostname', 'Domen', C.acc2, 'qaysi serverga boriş (DNS uni IP-manzilga aylantiradi)'], ['port', 'Port', C.cy, 'serverdagi qaysi dastur (HTTPS uçun odatda 443, yozilmaydi)'], ['pathname', 'Yöl', C.gr, 'serverdagi qaysi resurs'], ['search', 'Sörov parametrlari', '#FF9BD0', 'qöşimça şartlar'], ['hash', 'Yakor', C.t2, 'sahifaning qaysi joyi (serverga yuborilmaydi)']];
+  function up() {
+    let u; try { u = new URL(I.value); if (!/^https?:$/.test(u.protocol) || !u.hostname) throw 0; } catch { v.innerHTML = '<span class="bad">Bu töliq URL emas: protokol va domen kerak.</span>'; G.innerHTML = ''; return; }
+    const port = (I.value.match(/^https?:\/\/[^/?#]*:(\d+)/) || [])[1] || '', get = (k) => k === 'port' ? port : u[k]; v.innerHTML = `<b style="color:${C.vi}">${u.protocol}</b>//<b style="color:${C.acc2}">${esc(u.hostname)}</b>${port ? `:<b style="color:${C.cy}">${port}</b>` : ''}<b style="color:${C.gr}">${esc(u.pathname)}</b><b style="color:#FF9BD0">${esc(u.search)}</b><b style="color:${C.t2}">${esc(u.hash)}</b>`;
+    G.innerHTML = D.map(([k, t, c, z]) => `<div class="card"><b style="color:${c}">${t}</b><div class="mono" style="margin:4px 0;overflow-wrap:anywhere">${esc(get(k)) || '<span class="note">yöq</span>'}</div><span class="note">${z}</span></div>`).join('');
+    if (u.protocol === 'https:' && u.pathname === '/dars/5' && u.searchParams.get('til') === 'uz') done(4);
+  } up();
+}
+page({ title: 'Sahifa qanday oçiladi?', lead: 'Manzilni yozib Enter bosganingizdan sahifa körinişigaça bölgan yölni qadam-baqadam kuzating, keyin tarmoqni ataylab buzib köring.', tabs: [{ t: 'Sahifaga yöl', init: tab1 }, { t: 'URL tuzilişi', init: tab2 }, { t: 'Internet yoki veb?', init: (h, done) => { const [st] = pad(h, 1); sorter(st, [['Internet', 'Kompyuterlarni boğlaydigan tarmoq: kabellar, marşrutizatorlar, IP-manzillar, TCP/IP.', C.cy], ['World Wide Web', 'Internet ustida işlaydigan xizmat: sahifalar, havolalar, HTTP.', C.acc2]], [['Okean tubidagi optik tolali kabel', 0], ['Havolalar bilan boğlangan sahifalar', 1], ['IP-manzil', 0, 'U tarmoqdagi har qanday qurilma uçun kerak.'], ['HTML hujjat', 1], ['Marşrutizator (router)', 0], ['HTTP protokoli', 1, 'U veb uçun yaratilgan, Internet esa undan oldin ham işlagan.'], ['TCP/IP protokollari', 0], ['Veb-brauzer', 1]], 7, () => done(5)); } }],
+  tasks: [{ q: 'Sahifani oçing va olti bosqiçning hammasini kuzating.' }, { q: 'Sahifani ikkinçi marta oçing: nega tezroq?', a: 'IP-manzil brauzer keşida qolgan, DNSga qayta murojaat qilinmadi.' }, { q: 'DNS serverni öçirib, sahifani oçişga urinib köring (keş toza bölsin).', a: 'Domen nomi IP-manzilga aylanmadi, şuning uçun serverga yöl topilmadi.' }, { q: 'DNS işlasin, veb-server esa öçiq bölsin.', a: 'Manzil topildi, lekin ulaniş örnatilmadi. Xato turi boşqaça.' }, { q: 'URL yozing: HTTPS, yöli /dars/5 va til=uz parametri bölsin.', a: 'Masalan: https://kitob.uz/dars/5?til=uz' }, { q: 'Saralaşda kamida 7 ta töğri javob bering.' }] });
