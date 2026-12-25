@@ -6,7 +6,7 @@ const now = () => Date.now();
 async function req(method, url, data) {
   const r = await fetch(url, { method, credentials: 'same-origin', headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-XP': '1' } : {}, body: method === 'POST' ? JSON.stringify(data || {}) : undefined, cache: 'no-store' });
   let j = {}; try { j = await r.json(); } catch { }
-  if (!r.ok) { const e = new Error(j.error || 'net'); e.code = j.error; e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(j.error || 'net'); e.code = j.error; e.status = r.status; e.data = j; throw e; }
   return j;
 }
 const GET = (u) => req('GET', u), POST = (u, d) => req('POST', u, d);
@@ -61,6 +61,12 @@ export function createServerApi(boot) {
     async unitHtml(book, unit) {
       try { const r = await GET('api/unit?' + qs({ book: book.id, n: unit.n })); return r.html != null ? { html: r.html } : { locked: r.locked || 'server' }; }
       catch (e) { if (e.status === 404) return { locked: 'server' }; throw e; }
+    },
+    // mavzu testlari: savollar serverda, töğri javob faqat javob berilgandan keyin keladi
+    quiz: {
+      count: (bookId, n) => (((boot.quiz || {})[bookId] || {})[n]) || 0,
+      async get(book, n) { return (await GET('api/quiz?' + qs({ book, n }))).items; },
+      answer: (book, n, i, k) => POST('api/quiz', { book, n, i, k }),
     },
     // pullik videolar serverdan, kiriş huquqi tekşirilib beriladi
     waiting: () => (me && me.admin && me.wait + (me.kwait || 0)) || 0,
@@ -127,6 +133,7 @@ export function createServerApi(boot) {
       async saveOverrides(o) { overrides = o; await POST('api/admin/overrides', { overrides: o }); },
       async saveAuthor(book, data) { return POST('api/admin/author', { book, data }); },
       async saveContent(bookId, n, html) { await POST('api/admin/content', { bookId, n: Number(n), html }); },
+      async saveQuiz(book, quiz) { const r = await POST('api/admin/quiz', { book, quiz }); boot.quiz = { ...(boot.quiz || {}), [book]: r.idx }; return r.idx; },
       async getContent(bookId, n) { return (await GET('api/admin/content?' + qs({ book: bookId, n }))).html; },
       async users() { return (await GET('api/admin/users')).users; },
       async grant(uid, bookId, offer) { await POST('api/admin/grant', { uid, bookId, offer }); },

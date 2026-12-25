@@ -385,7 +385,8 @@ async function topicPage(view, bid, n, tab) {
   if (u.lab) tabs.push(['lab', 'lab', t('unit.lab')]);
   if (u.audio || u.audioPage) tabs.push(['audio', 'audio', t('unit.audio')]);
   const work = b.id === COURSE_BOOK && u.n > 0 && hasCourse() > 0;
-  if (u.test || work) tabs.push(['test', work ? 'award' : 'test', t(work ? 'unit.work' : 'unit.test')]);
+  const quiz = !work && state.api.quiz && state.api.quiz.count(b.id, u.n) > 0;
+  if (u.test || work || quiz) tabs.push(['test', work ? 'award' : 'test', t(work ? 'unit.work' : 'unit.test')]);
   if (!tabs.some(x => x[0] === tab)) tab = 'matn';
   trackOnce('view', 'unit', b.id + '/' + u.n);
   state.api.setProgress(b.id, u.n, {});
@@ -411,7 +412,7 @@ async function topicPage(view, bid, n, tab) {
   if (tab === 'video') return videoTab(box, b, u, vids, $('.tabs', view));
   if (tab === 'lab') return labTab(box, b, u);
   if (tab === 'audio') return audioTab(box, b, u);
-  if (tab === 'test') { if (work && await (await courseMod()).workTab(box, b, u) !== false) return; return testTab(box, b, u); }
+  if (tab === 'test') { if (work && await (await courseMod()).workTab(box, b, u) !== false) return; if (quiz) { trackOnce('view', 'test', b.id + '/' + u.n); return (await import('./quiz.js')).quizTab(box, b, u); } return testTab(box, b, u); }
 }
 function readerPrefs() { return { fs: ls.get('r.fs', 18), rt: ls.get('r.rt', state.theme === 'light' ? 'light' : 'sepia'), rf: ls.get('r.rf', 'serif') }; }
 async function textTab(box, b, u, vids) {

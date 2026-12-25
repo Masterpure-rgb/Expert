@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import courseInit from './course.mjs';
+import quizInit from './quiz.mjs';
 import contractInit from './contract.mjs';
 
 const E = process.env;
@@ -266,7 +267,7 @@ function serveStatic(req, res, pathname) {
 
 // ---------------------------------------------------------------- API
 const R = {};
-R['GET /api/boot'] = (req, res, u) => json(res, { ok: true, methods: methods(), googleClientId: E.GOOGLE_CLIENT_ID || '', overrides: overrides(), pending: pendingVideos(), course: KURS.level(), me: mePayload(u) });
+R['GET /api/boot'] = (req, res, u) => json(res, { ok: true, methods: methods(), googleClientId: E.GOOGLE_CLIENT_ID || '', overrides: overrides(), pending: pendingVideos(), course: KURS.level(), quiz: QUIZ.index(), me: mePayload(u) });
 
 R['POST /api/auth/google'] = async (req, res, u, b) => {
   if (!E.GOOGLE_CLIENT_ID) throw bad(400, 'off');
@@ -620,6 +621,8 @@ function siteText(req, res, p) {
 }
 
 const KURS = courseInit({ R, db, get, all, run, tx, kvGet, kvSet, bad, json, need, needAdmin, isAdminUser, limited, now, DATA, SITE, unitMeta, tgNotify, ipOf, SITE_URL, sendFile, catalog, isShut });
+
+const QUIZ = quizInit({ R, get, run, kvGet, kvSet, bad, json, needAdmin, isAdminUser, limited, unitMeta, shutFor, hmac, ipOf });
 
 const CONTR = contractInit({ R, db, get, all, run, tx, kvGet, kvSet, bad, json, need, needAdmin, isAdminUser, limited, now, SITE, sha, rid, catalog, overrides, tgNotify, deviceLabel, priceFor, SITE_URL, crypto });
 
