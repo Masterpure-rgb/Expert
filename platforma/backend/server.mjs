@@ -85,7 +85,7 @@ const overrides = () => kvGet('overrides', { books: {}, videos: {}, offers: {} }
 const isShut = (bookId) => { const o = (overrides().books || {})[bookId] || {}; return o.hidden != null ? !!o.hidden : !!(catalog().books.find(x => x.id === bookId) || {}).hidden; };
 const shutFor = (u, bookId) => isShut(bookId) && !isAdminUser(u) && !(u && get('SELECT 1 x FROM ent WHERE uid=? AND book=?', u.uid, bookId));
 // admin öçirgan video (bitta video `off` yoki kitobning hamma videosi `videosOff`): faqat admin va töliq paket egasi köradi
-const vidOff = (v) => !!(v && (v.off || ((overrides().books || {})[v.book] || {}).videosOff));
+const vidOff = (v) => { if (!v) return false; const o = (overrides().books || {})[v.book] || {}, b = catalog().books.find(x => x.id === v.book) || {}; return !!(v.off || (o.videosOff ?? b.videosOff)); };
 const offers = () => ({ ...catalog().offers, ...(overrides().offers || {}) });
 function unitMeta(bookId, n) {
   const ov = overrides(); const b = catalog().books.find(x => x.id === bookId) || (ov.books || {})[bookId];
