@@ -37,17 +37,20 @@ const allV = () => state.allVideos || state.catalog.videos; const allB = () => s
 
 export function renderAdmin(view, sub, helpers) {
   H = helpers;
-  const nav = [['', 'chart', 'dash'], ['kitoblar', 'library', 'books'], ['videolar', 'screen', 'videos'], ['foydalanuvchilar', 'users', 'users'], ['tolovlar', 'receipt', 'orders'], ['kurs', 'award', 'course'], ['promokodlar', 'gift', 'promos'], ['xavfsizlik', 'shield', 'sec'], ['sozlamalar', 'settings', 'settings']];
+  const nav0 = [['', 'chart', 'dash'], ['kitoblar', 'library', 'books'], ['videolar', 'screen', 'videos'], ['foydalanuvchilar', 'users', 'users'], ['tolovlar', 'receipt', 'orders'], ['shartnomalar', 'text', 'contracts'], ['kurs', 'award', 'course'], ['promokodlar', 'gift', 'promos'], ['xavfsizlik', 'shield', 'sec'], ['sozlamalar', 'settings', 'settings']];
+  const nav = nav0.filter(x => x[2] !== 'contracts' || state.api.contract);
   document.title = A('title') + ' — Expert';
   view.innerHTML = `<div class="wrap page-enter"><div class="acc-grid">
     <nav class="acc-nav"><div class="acc-user"><span class="avatar">${icon('settings')}</span><div><b>${A('title')}</b><span>${state.api.mode === 'demo' ? A('modeDemo') : A('modeFb')}</span></div></div>
-      ${nav.map(([k, ic, lab]) => `<a href="#/admin${k ? '/' + k : ''}" aria-current="${k === sub ? 'page' : 'false'}">${icon(ic)} ${A(lab)}${lab === 'orders' ? '<span class="cnt" data-cnt hidden></span>' : lab === 'course' ? '<span class="cnt" data-cntk hidden></span>' : ''}</a>`).join('')}
+      ${nav.map(([k, ic, lab]) => `<a href="#/admin${k ? '/' + k : ''}" aria-current="${k === sub ? 'page' : 'false'}">${icon(ic)} ${lab === 'contracts' ? t('acc.contracts') : A(lab)}${lab === 'orders' ? '<span class="cnt" data-cnt hidden></span>' : lab === 'course' ? '<span class="cnt" data-cntk hidden></span>' : ''}</a>`).join('')}
       <a href="#/kabinet">${icon('left')} ${t('nav.account')}</a></nav>
     <div data-adm></div></div></div>`;
   const box = $('[data-adm]', view);
-  ({ '': dash, kitoblar: books, videolar: videos, foydalanuvchilar: users, tolovlar: orders, promokodlar: promos, kurs: course, xavfsizlik: security, sozlamalar: settings }[sub] || dash)(box);
+  ({ '': dash, kitoblar: books, videolar: videos, foydalanuvchilar: users, tolovlar: orders, shartnomalar: contracts, promokodlar: promos, kurs: course, xavfsizlik: security, sozlamalar: settings }[sub] || dash)(box);
 }
 
+const contrMod = () => import('./contract.js');
+const contracts = async (box) => { if (!state.api.contract) { box.innerHTML = ''; return; } return (await contrMod()).adminContracts(box, allB()); };
 const course = async (box) => { if (!state.api.course) { box.innerHTML = ''; return; } const m = await import('./course.js'); m.setup(H.courseCtx()); return m.adminCourse(box); };
 
 // ---------- statistika: onlayn, taşriflar, kitoblar böyiça foydalaniş va sotuvlar (hammualliflar hisobi uçun)
@@ -252,14 +255,16 @@ async function books(box) {
   const bs = allB();
   box.innerHTML = `<div class="toolbar"><h1 style="font-size:28px">${A('books')}</h1><button class="btn btn-primary btn-sm" data-new>${icon('plus', 'ico-sm')} ${A('addBook')}</button></div>
     <p class="muted small" style="margin:-6px 0 14px;max-width:70ch">${A('shutS')}</p>
-    <div class="card list">${bs.map(b => `<div class="row bk-row ${b.hidden ? 'shut' : ''}" data-row="${esc(b.id)}"><div class="bk-row-c">${H.coverHtml(b)}</div><div class="t"><b>${esc(L(b.title))}</b><span>${esc(L(b.kindLabel))}, ${b.units.length} ${A('units').toLowerCase()}, ${b.units.filter(u => u.free).length} ${A('free').toLowerCase()}</span></div>
+    <div class="card list">${bs.map(b => `<div class="row bk-row ${b.hidden ? 'shut' : ''}" data-row="${esc(b.id)}"><div class="bk-row-c">${H.coverHtml(b)}</div><div class="t"><b>${esc(L(b.title))}</b><span>${esc(L(b.kindLabel))}, ${b.units.length} ${A('units').toLowerCase()}, ${b.units.filter(u => u.free).length} ${A('free').toLowerCase()}</span><span class="bk-ct" data-ct></span></div>
       <label class="bk-sw"><span data-st>${A(b.hidden ? 'shut' : 'opened')}</span><span class="switch"><input type="checkbox" role="switch" data-open="${esc(b.id)}" aria-label="${esc(L(b.title))}" ${b.hidden ? '' : 'checked'}><span></span></span></label>
       <button class="btn btn-sm btn-ghost" data-edit="${esc(b.id)}">${icon('edit', 'ico-sm')} ${t('edit')}</button></div>`).join('')}</div>
     <div data-ed style="margin-top:20px"></div>`;
+  let ctr = null; if (state.api.contract) Promise.all([state.api.contract.adminList(), contrMod()]).then(([r, m]) => { ctr = { C: m.C, by: {} }; r.authors.forEach(a => { const x = ctr.by[a.book] = ctr.by[a.book] || { n: 0, ok: 0 }; x.n++; if (a.status === 'signed') x.ok++; }); bs.forEach(b => { const el = $(`[data-row="${b.id}"] [data-ct]`, box), x = ctr.by[b.id]; if (!el) return; el.textContent = !x ? m.C('bkNone') : x.ok === x.n ? m.C('bkAll') : m.C('bkPart', { a: x.ok, b: x.n }); el.classList.toggle('ok', !!x && x.ok === x.n); }); }).catch(() => { });
   $('[data-new]', box).onclick = () => editBook(box, null);
   $$('[data-edit]', box).forEach(x => x.onclick = () => editBook(box, H.book(x.dataset.edit)));
   $$('[data-open]', box).forEach(x => x.onchange = async () => {
     const id = x.dataset.open, row = $(`[data-row="${id}"]`, box), on = x.checked; x.disabled = true;
+    if (on && ctr) { const c = ctr.by[id]; if (!(c && c.ok === c.n) && !(await confirmBox(ctr.C('openQ'), ctr.C('open'), false))) { x.checked = false; x.disabled = false; return; } }
     try { const o = ov(); o.books = o.books || {}; o.books[id] = { ...(o.books[id] || {}), hidden: !on }; await saveOv(o); H.renderFoot && H.renderFoot(); toast(A(on ? 'openedT' : 'shutT').replace('{b}', esc(L((H.book(id) || {}).title)))); }
     catch { x.checked = !on; toast(t('err.generic'), 'err'); }
     x.disabled = false; row.classList.toggle('shut', !x.checked); $('[data-st]', row).textContent = A(x.checked ? 'opened' : 'shut');
@@ -478,6 +483,7 @@ async function users(box) {
 // ---------- tölovlar
 async function orders(box) {
   const os = (await state.api.admin.orders()).sort((a, b) => (b.status === 'pending' && b.method === 'card') - (a.status === 'pending' && a.method === 'card'));
+  const ctx = state.api.contract ? await contrMod() : null;
   const wait = os.filter(o => o.status === 'pending' && o.method === 'card').length;
   const total = os.filter(o => o.status === 'paid').reduce((s, o) => s + (o.amount || 0), 0);
   // bitta ötkazma ikki sörovga işlatilmasin: şu karta va summa bilan 3 kun içida boşqa sörov bormi
@@ -489,6 +495,7 @@ async function orders(box) {
       <dl class="ord-t">${o.payat ? `<div><dt>${A('tPay')}</dt><dd>${fmtDT(o.payat)}</dd></div>` : ''}<div><dt>${A('tReq')}</dt><dd>${fmtDT(o.ts, true)}</dd></div>${o.done && !act ? `<div><dt>${A(o.status === 'paid' ? 'tOk' : 'tNo')}</dt><dd>${fmtDT(o.done, true)}</dd></div>` : ''}</dl>
       <div class="ord-s"><b class="price">${fmtPrice(o.amount)}<small>${cur()}</small></b>${o.status === 'paid' ? `<span class="badge badge-free">${t('acc.paid')}</span>` : act ? `<span class="badge badge-acc">${A('waiting')}</span>` : `<span class="badge badge-lock">${esc(o.status === 'rejected' ? t('acc.rejected') : o.status)}</span>`}${o.test ? ' <span class="badge badge-acc">test</span>' : ''}</div>
       <div class="ord-b"><span>${esc(b ? L(b.title) : o.bookId)}, ${t('offer.' + o.offer)}${o.promo ? ` <span class="chip">${esc(o.promo)}</span>` : ''}</span><span class="mono small muted">${esc(o.id)}</span></div>
+      ${state.api.contract ? `<div class="ord-g">${o.agr ? `<a href="api/contract/doc?id=${encodeURIComponent(o.agr.id)}" target="_blank" rel="noopener">${icon('checkc', 'ico-sm')} ${ctx.C('agrOk')}</a> <span class="small muted">${esc(o.agr.name)}, ${fmtDT(o.agr.ts, true)}</span>` : `<span class="small muted">${ctx.C('agrNo')}</span>`}</div>` : ''}
       ${tw ? `<p class="ord-x">${icon('info', 'ico-sm')} <span>${A('twin').replace('{id}', esc(tw.id)).replace('{t}', fmtDT(tw.payat || tw.ts))}</span></p>` : ''}
       ${act ? `<div class="ord-a"><button class="btn btn-primary btn-sm" data-ok="${esc(o.id)}">${icon('check', 'ico-sm')} ${A('confirm')}</button><button class="btn btn-ghost btn-sm" data-no="${esc(o.id)}">${A('reject')}</button></div>` : ''}</article>`; }).join('')}</div>` : `<div class="card empty">${icon('receipt')}<h3>${A('none')}</h3></div>`}`;
   emit('wait');

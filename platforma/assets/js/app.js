@@ -13,6 +13,7 @@ let disposers = [];
 const hasCourse = () => (state.api && state.api.course ? state.api.course() : 0);
 const courseCtx = () => ({ book, unitOf, unitLabel, videosOf, authFlow, route, setTitle, notFound, renderNav: () => $$('[data-ck]').forEach(a => { a.hidden = !hasCourse(); }), disposers: () => disposers });
 const courseMod = async () => { const m = await import('./course.js'); m.setup(courseCtx()); return m; };
+const contrMod = () => import('./contract.js'); // şartnomalar: faqat kerak bölganda yuklanadi
 const COURSE_BOOK = 'uch-olchovli';
 const offerSub = (b, o) => t('offer.' + o + 'S') + (o === 'full' && b.id === COURSE_BOOK && hasCourse() ? ' + ' + t('offer.certS') : '');
 const dispose = () => { disposers.forEach(f => { try { f(); } catch { } }); disposers = []; };
@@ -127,7 +128,7 @@ async function route(keepScroll = false) {
   const { parts, query, raw } = parseHash();
   const path = raw.split('?')[0];
   const view = $('#view'); if (!view) return;
-  document.body.dataset.sel = ['admin', 'kabinet', 'sertifikat', 'maxfiylik', 'shartlar', 'qr'].includes(parts[0]) ? 'on' : 'off'; saveMark();
+  document.body.dataset.sel = ['admin', 'kabinet', 'sertifikat', 'maxfiylik', 'shartlar', 'shartnoma', 'qr'].includes(parts[0]) ? 'on' : 'off'; saveMark();
   markNav(parts[0] === 'k' ? 'kutubxona' : parts[0] === 'sertifikat' ? 'kurs' : parts[0]);
   if (!keepScroll && path !== lastPath) { window.scrollTo(0, 0); if (lastPath != null) closeModals(); }
   lastPath = path;
@@ -145,10 +146,11 @@ async function route(keepScroll = false) {
     if (a === 'kabinet') { await account(view, b || ''); navIntoView(view); return paintWait(); }
     if (a === 'admin') { await adminPage(view, b || ''); navIntoView(view); return paintWait(); }
     if (a === 'maxfiylik' || a === 'shartlar') return legal(view, a);
+    if (a === 'shartnoma' && b && state.api.contract) return await (await contrMod()).contractPage(view, b, { authFlow, route, setTitle });
     if (a === 'kirish') { home(view); return authFlow(); }
     if (a === 'qr' && b) return qrApprove(view, b);
     notFound(view);
-  } catch (e) { console.error(e); view.innerHTML = `<div class="wrap empty">${icon('alert')}<h3>${t('err.generic')}</h3></div>`; } finally { paintWait(); }
+  } catch (e) { console.error(e); view.innerHTML = `<div class="wrap empty">${icon('alert')}<h3>${t('err.generic')}</h3></div>`; } finally { paintWait(); if (state.user && state.api.contract && state.api.contract.pending().length) contrMod().then(m => m.askPending(parts[0])); }
 }
 // adminda: tasdiq kutayotgan tölovlar soni avatar yonida va menyuda körinadi
 function paintWait() {
@@ -845,7 +847,7 @@ export async function checkoutFlow(b, offerId) {
     $$('input[name=co-m]', box).forEach(x => x.onchange = () => { method = x.value; paint(); });
     $('[data-ap]', box).onclick = async () => { const c = $('[data-promo]', box).value.trim(); if (!c) { promo = null; return paint(); } const p = await state.api.promo(c, b.id, sel.id); if (!p) { toast(t('buy.badPromo'), 'err'); promo = null; } else promo = p; paint(); };
     $('[data-pay]', box).onclick = async (e) => {
-      if (method === 'card') return paintCard();
+      if (method === 'card') return state.api.contract ? askAgree() : paintCard();
       const btn = e.currentTarget; btn.disabled = true; btn.textContent = t('buy.paying');
       try {
         const r = await state.api.checkout({ bookId: b.id, offer: sel.id, method, promo: promo && promo.code, amount: total() });
@@ -855,6 +857,12 @@ export async function checkoutFlow(b, offerId) {
     };
   };
   // kartaga ötkazma: karta raqami, QR (skaner qilinsa raqam matn bölib çiqadi), «Ötkazdim» → admin tasdiqlaydi
+  // avval şartnoma: belgilar qöyilmasdan tölov oynasi oçilmaydi, serverda ham rad etiladi
+  let agree = null;
+  const askAgree = async (note = '') => {
+    const { agreeStep } = await contrMod(); agree = await agreeStep(box, { book: b.id, offer: sel.id, promo: promo && promo.code, name: user.name || '', total: total(), note });
+    if (agree) paintCard(); else paint();
+  };
   const paintCard = () => {
     const digits = card.number.replace(/\D/g, '');
     box.innerHTML = `<button class="btn btn-ghost btn-sm" data-back>${icon('left', 'ico-sm')} ${t('auth.back')}</button>
@@ -866,13 +874,13 @@ export async function checkoutFlow(b, offerId) {
         <p class="small muted" style="text-align:center">${t('buy.qrHint')}</p>
         <ol class="small muted" style="margin:0;padding-left:18px;line-height:1.6"><li>${t('buy.s1')}</li><li>${t('buy.s2')}</li><li>${t('buy.s3')}</li></ol>
         ${total() > 0 ? `<div class="payinfo"><p><b>${t('buy.who')}</b><span class="small muted">${t('buy.whoS')}</span></p>
-          <div class="field"><label for="pi-n">${t('buy.name')}</label><input class="input" id="pi-n" data-pname autocomplete="name" maxlength="80" value="${esc(/\S+\s+\S+/.test((state.user && state.user.name) || '') ? state.user.name : '')}" placeholder="${t('buy.nameP')}"></div>
+          <div class="field"><label for="pi-n">${t('buy.name')}</label><input class="input" id="pi-n" data-pname autocomplete="name" maxlength="80" value="${esc(agree ? agree.name : /\S+\s+\S+/.test((state.user && state.user.name) || '') ? state.user.name : '')}" placeholder="${t('buy.nameP')}"></div>
           <div class="pi-2"><div class="field"><label for="pi-c">${t('buy.payer')}</label><input class="input" id="pi-c" data-payer inputmode="numeric" maxlength="4" placeholder="0000"></div>
             <div class="field"><label for="pi-t">${t('buy.when')}</label><input class="input" id="pi-t" data-pat type="datetime-local"></div></div>
           <p class="small" data-perr role="alert" hidden></p></div>` : ''}
         <button class="btn btn-primary btn-lg" data-sent>${icon('checkc', 'ico-sm')} ${t('buy.sent')}</button>
       </div>`;
-    $('[data-back]', box).onclick = paint;
+    $('[data-back]', box).onclick = () => (state.api.contract ? askAgree() : paint());
     const pat = $('[data-pat]', box), loc = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16); let patEdited = false;
     if (pat) { const tick = () => { if (!patEdited && document.activeElement !== pat) { pat.value = pat.max = loc(Date.now()); } }; tick(); const iv = setInterval(() => (pat.isConnected ? tick() : clearInterval(iv)), 15000); pat.oninput = () => { patEdited = true; }; }
     $$('.payinfo input', box).forEach(x => x.addEventListener('input', () => { x.removeAttribute('aria-invalid'); $('[data-perr]', box).hidden = true; }));
@@ -887,9 +895,9 @@ export async function checkoutFlow(b, offerId) {
       }
       btn.disabled = true;
       try {
-        await state.api.checkout({ bookId: b.id, offer: sel.id, method: 'card', promo: promo && promo.code, amount: total(), ...info });
+        await state.api.checkout({ bookId: b.id, offer: sel.id, method: 'card', promo: promo && promo.code, amount: total(), ...info, agree });
         m.close(); toast(t('buy.wait'), 'info'); location.hash = '#/kabinet/xaridlar'; route(true);
-      } catch (err) { btn.disabled = false; toast(t(err && err.message === 'dup' ? 'buy.dup' : 'err.generic'), 'err'); }
+      } catch (err) { if (err && err.message === 'contract') return askAgree((await contrMod()).C('changed')); btn.disabled = false; toast(t(err && err.message === 'dup' ? 'buy.dup' : 'err.generic'), 'err'); }
     };
   };
   paint();
@@ -915,7 +923,7 @@ async function account(view, sub) {
   const u = state.user || await authFlow();
   if (!u) { go('/'); return; }
   setTitle(t('nav.account'));
-  const nav = [['', 'chart', 'acc.overview'], ['kitoblar', 'library', 'acc.books'], ...(hasCourse() ? [['sertifikatlar', 'award', 'acc.certs']] : []), ['yoqqanlar', 'heart', 'acc.liked'], ['xaridlar', 'receipt', 'acc.purchases'], ['xavfsizlik', 'shield', 'acc.security'], ['profil', 'user', 'acc.profile']];
+  const nav = [['', 'chart', 'acc.overview'], ['kitoblar', 'library', 'acc.books'], ...(hasCourse() ? [['sertifikatlar', 'award', 'acc.certs']] : []), ['yoqqanlar', 'heart', 'acc.liked'], ['xaridlar', 'receipt', 'acc.purchases'], ...(state.api.contract ? [['shartnomalar', 'text', 'acc.contracts']] : []), ['xavfsizlik', 'shield', 'acc.security'], ['profil', 'user', 'acc.profile']];
   view.innerHTML = `<div class="wrap page-enter"><div class="acc-grid">
     <nav class="acc-nav"><div class="acc-user"><span class="avatar">${esc(initials(u.name || u.email || u.phone))}</span><div><b>${esc(u.name || '—')}</b><span>${esc(u.email || u.phone || '')}</span></div></div>
       ${nav.map(([k, ic, lab]) => `<a href="#/kabinet${k ? '/' + k : ''}" aria-current="${k === sub ? 'page' : 'false'}">${icon(ic)} ${t(lab)}</a>`).join('')}
@@ -929,6 +937,7 @@ async function account(view, sub) {
   if (sub === 'yoqqanlar') return accLiked(box);
   if (sub === 'sertifikatlar' && hasCourse()) return (await courseMod()).accCerts(box);
   if (sub === 'xaridlar') return accOrders(box);
+  if (sub === 'shartnomalar' && state.api.contract) return (await contrMod()).accContracts(box);
   if (sub === 'xavfsizlik') return accSecurity(box, u);
   if (sub === 'profil') return accProfile(box, u);
   notFound(box);
@@ -1001,7 +1010,8 @@ async function adminPage(view, sub) {
 async function legal(view, which) {
   setTitle(t(which === 'maxfiylik' ? 'legal.privacy' : 'legal.terms'));
   const { LEGAL } = await import('./legal.js');
-  const doc = LEGAL[which][state.lang] || LEGAL[which].uz;
+  let doc = LEGAL[which][state.lang] || LEGAL[which].uz;
+  if (which === 'shartlar' && state.api.contract) { try { doc = `<div class="ct-doc ct-big">${(await state.api.contract.terms(state.lang)).html}</div>`; } catch { /* eski matn */ } }
   view.innerHTML = `<div class="wrap page-enter"><article class="legal">${doc}</article></div>`;
 }
 function notFound(view, bid) {

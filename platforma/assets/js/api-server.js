@@ -99,9 +99,23 @@ export function createServerApi(boot) {
 
     // ---------- tölov (kartaga ötkazma; admin tasdiqlaydi)
     async promo(code, bookId, offer) { try { const r = await GET('api/promo?' + qs({ code, book: bookId, offer })); return r.code ? r : null; } catch { return null; } },
-    async checkout({ bookId, offer, method, promo, payer, payname, payat }) {
-      try { const r = await POST('api/checkout', { bookId, offer, method, promo, payer, payname, payat }); if (r.me) { me.orders = r.me.orders; } return { manual: true, order: r.order }; }
-      catch (e) { throw new Error(e.code === 'dup' ? 'dup' : 'err'); }
+    async checkout({ bookId, offer, method, promo, payer, payname, payat, agree }) {
+      try { const r = await POST('api/checkout', { bookId, offer, method, promo, payer, payname, payat, agree }); if (r.me) { me.orders = r.me.orders; } return { manual: true, order: r.order }; }
+      catch (e) { throw new Error(e.code === 'dup' || e.code === 'contract' ? e.code : 'err'); }
+    },
+    // ---------- şartnomalar
+    contract: {
+      pending: () => (me && me.contracts) || [],
+      terms: (lang) => GET('api/terms?' + qs({ lang })),
+      buyer: (book, offer, promo, lang) => GET('api/contract/buyer?' + qs({ book, offer, promo: promo || '', lang })),
+      author: (tk) => GET('api/contract/author?' + qs({ t: tk })),
+      async sign(d) { const r = await POST('api/contract/author/sign', d); if (me) me.contracts = (me.contracts || []).filter(x => x.token !== d.t); return r; },
+      async decline(tk, reason) { const r = await POST('api/contract/author/decline', { t: tk, reason }); if (me) me.contracts = (me.contracts || []).filter(x => x.token !== tk); return r; },
+      mine: () => GET('api/contract/mine'),
+      adminList: () => GET('api/admin/contracts'),
+      saveSeller: (seller) => POST('api/admin/seller', { seller }),
+      create: (d) => POST('api/admin/contract/new', d),
+      void: (id) => POST('api/admin/contract/void', { id }),
     },
     orders: () => (me ? me.orders : []),
     // kabinet oçilganda holatni yangilaydi (admin tasdiqlagan bölsa, kitob şu zahoti körinadi)

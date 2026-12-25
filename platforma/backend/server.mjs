@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import courseInit from './course.mjs';
+import contractInit from './contract.mjs';
 
 const E = process.env;
 const PORT = Number(E.PORT || 8080);
@@ -157,12 +158,12 @@ function mePayload(u) {
   const likes = {}; all('SELECT k, ts FROM likes WHERE uid=?', u.uid).forEach(l => { likes[l.k] = l.ts; });
   const blobs = JSON.parse(u.blobs || '{}');
   return {
-    user: pubUser(u), admin: isAdminUser(u), ...(isAdminUser(u) ? { wait: get('SELECT COUNT(*) n FROM orders WHERE status=\'pending\'').n, kwait: KURS.waiting() } : {}), ent, likes, progress: blobs.progress || {}, saves: blobs.saves || {}, vpos: blobs.vpos || {},
+    user: pubUser(u), admin: isAdminUser(u), ...(isAdminUser(u) ? { wait: get('SELECT COUNT(*) n FROM orders WHERE status=\'pending\'').n, kwait: KURS.waiting() } : {}), contracts: CONTR.pendingFor(u), ent, likes, progress: blobs.progress || {}, saves: blobs.saves || {}, vpos: blobs.vpos || {},
     orders: all('SELECT * FROM orders WHERE uid=? ORDER BY ts DESC LIMIT 100', u.uid).map(orderOut),
     sessions: all('SELECT * FROM sessions WHERE uid=? ORDER BY last DESC', u.uid).map(s => ({ sid: s.pub, device: s.device, createdAt: s.created, lastSeen: s.last, current: s.sid === u._sid })),
   };
 }
-const orderOut = (o) => ({ id: o.id, uid: o.uid, who: o.who, bookId: o.book, offer: o.offer, method: o.method, amount: o.amount, promo: o.promo, payer: o.payer, payname: o.payname || '', payat: o.payat || 0, done: o.done || 0, status: o.status, ts: o.ts });
+const orderOut = (o) => ({ agr: CONTR.ofOrder(o.id), id: o.id, uid: o.uid, who: o.who, bookId: o.book, offer: o.offer, method: o.method, amount: o.amount, promo: o.promo, payer: o.payer, payname: o.payname || '', payat: o.payat || 0, done: o.done || 0, status: o.status, ts: o.ts });
 const methods = () => [...(E.GOOGLE_CLIENT_ID ? ['google'] : []), ...((E.TELEGRAM_GATEWAY_TOKEN || E.ESKIZ_EMAIL || DEV) ? ['phone'] : []), ...(DEV ? ['dev'] : [])];
 
 // ---------------------------------------------------------------- telefon kodi
@@ -368,13 +369,14 @@ R['POST /api/checkout'] = (req, res, u, b) => {
   need(u); if (b.method !== 'card') throw bad(400, 'method');
   if (!ID_RE.test(b.bookId || '') || !/^[a-z]{2,10}$/.test(b.offer || '')) throw bad(400, 'offer');
   const { price, promo } = priceFor(u.uid, b.bookId, b.offer, b.promo);
+  const saveAgr = CONTR.checkBuyer(u, b); // şartnoma tasdiqlanmagan yoki matn özgargan bölsa — 409
   const pend = all('SELECT book, offer FROM orders WHERE uid=? AND status=\'pending\'', u.uid);
   if (pend.some(o => o.book === b.bookId && o.offer === b.offer)) throw bad(409, 'dup');
   if (pend.length >= 5) throw bad(429, 'orders');
   const payname = String(b.payname || '').replace(/[^\p{L}\p{M}\s.'’ʼʻ‘`-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80), payer = /^\d{4}$/.test(String(b.payer || '')) ? String(b.payer) : '';
   const pa = Math.round(Number(b.payat)); const payat = pa > now() - 30 * 864e5 && pa < now() + 6e5 ? Math.min(pa, now()) : null;
   const id = 'K' + crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8);
-  run('INSERT INTO orders(id,uid,who,book,offer,method,amount,promo,payer,status,ts,payname,payat) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, (u.name || u.phone || u.email || '').slice(0, 80) + (u.name && (u.phone || u.email) ? ` (${u.phone || u.email})` : ''), b.bookId, b.offer, 'card', price, promo, payer, 'pending', now(), payname, payat);
+  tx(() => { run('INSERT INTO orders(id,uid,who,book,offer,method,amount,promo,payer,status,ts,payname,payat) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', id, u.uid, (u.name || u.phone || u.email || '').slice(0, 80) + (u.name && (u.phone || u.email) ? ` (${u.phone || u.email})` : ''), b.bookId, b.offer, 'card', price, promo, payer, 'pending', now(), payname, payat); saveAgr(id, req); });
   const bk = catalog().books.find(x => x.id === b.bookId); tgNotify(`Yangi tölov sörovi ${id}\n${bk ? uz(bk.title) : b.bookId}${b.offer === 'full' ? ' (töliq paket)' : ''}\n${String(price).replace(/\B(?=(\d{3})+$)/g, ' ')} söm${payer ? `, karta *${payer}` : ''}${payat ? `, ${new Date(payat + 5 * 36e5).toISOString().slice(11, 16)} da ötkazilgan` : ''}\n${SITE_URL}/#/admin/tolovlar`);
   json(res, { manual: true, order: id, me: mePayload(u) });
 };
@@ -618,6 +620,8 @@ function siteText(req, res, p) {
 }
 
 const KURS = courseInit({ R, db, get, all, run, tx, kvGet, kvSet, bad, json, need, needAdmin, isAdminUser, limited, now, DATA, SITE, unitMeta, tgNotify, ipOf, SITE_URL, sendFile, catalog, isShut });
+
+const CONTR = contractInit({ R, db, get, all, run, tx, kvGet, kvSet, bad, json, need, needAdmin, isAdminUser, limited, now, SITE, sha, rid, catalog, overrides, tgNotify, deviceLabel, priceFor, SITE_URL, crypto });
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'); const p = url.pathname;
