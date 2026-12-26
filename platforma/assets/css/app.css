@@ -536,7 +536,8 @@ body.ext-on:has(.strict)::before { content: attr(data-ext); position: fixed; lef
 .protected img, .protected video { -webkit-user-drag: none; user-drag: none; }
 .protected .allow-copy, .protected .allow-copy * { -webkit-user-select: text; user-select: text; }
 .wm-host { position: relative; }
-.wm-tile { position: absolute; inset: 0; z-index: 4; pointer-events: none; background-repeat: repeat; background-size: 450px 250px; border-radius: inherit; }
+.wm-tile { position: absolute; inset: 0; z-index: 4; pointer-events: none; background-repeat: repeat-y; background-size: 210px 1120px; background-position: 9% 0, 91% 560px; border-radius: inherit; mix-blend-mode: darken; }
+.wm-tile[data-tone="dark"] { mix-blend-mode: lighten; }
 .player .wm-tile { z-index: 2; }
 /* skrinşotda qora: xiralaştirişdan tez, uzun matnda ham bir zumda çiziladi */
 body.shielded .protected { background: #000 !important; border-color: #000 !important; }

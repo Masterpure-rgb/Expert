@@ -27,21 +27,22 @@ export function fpEmbed(root, hex) {
 const maskUser = (u) => (u.phone ? u.phone.replace(/(\+998)(\d{2})\d{3}(\d{2})(\d{2})/, '$1 $2 *** $3 $4') : (u.email || '').replace(/^(.{2}).*(@.*)$/, '$1***$2'));
 export function wmLabel(u = state.user) { if (!u) return ''; const c = fpCode(u).toUpperCase(); return `${maskUser(u)} · ID ${c.slice(0, 4)}-${c.slice(4)}`; }
 const SITE_MARK = 'expert.3davr.uz'; // mehmonning şaxsiy belgisi yöq: suratda hiç bölmasa manba körinib turadi
-const INK = { light: 'rgba(20,30,50,.13)', sepia: 'rgba(74,48,12,.15)', dark: 'rgba(234,242,251,.105)', any: 'rgba(122,136,156,.18)' };
-// bitta katakda ikkita belgi: biri kim ekani, biri sayt nomi; ikkalasida ham ID bor. Yozuv katakdan çiqib kesilmasligi uçun uzuni kiçraytiriladi.
-function tileUrl(u, ink) {
-  const d = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), c = u ? fpCode(u).toUpperCase() : '', id = u ? `ID ${c.slice(0, 4)}-${c.slice(4)}` : '';
-  const mark = (x, y, a, b) => { const fs = (z, q) => Math.min(z, 208 / (q.length * .57)).toFixed(1); return `<g transform="translate(${x} ${y}) rotate(-22)"><text font-size="${fs(25, a)}">${esc(a)}</text><text y="20" font-size="${fs(14, b)}">${esc(b)}</text></g>`; };
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="450" height="250"><g font-family="Arial, sans-serif" font-weight="700" fill="${ink}">${mark(14, 98, u ? id : SITE_MARK, u ? `${maskUser(u)} · ${d}` : d)}${mark(239, 223, u ? id : SITE_MARK, u ? `${SITE_MARK} · ${d}` : d)}</g></svg>`;
+// Belgi matnni qoplamaydi: qoronği fonda «lighten», yoruğida «darken» aralaştiriladi, şuning uçun harf ustiga tuşsa harf rangi özgarmaydi (app.css, webguard.js).
+const INK = { light: 'rgba(84,98,120,.14)', sepia: 'rgba(96,70,28,.15)', dark: 'rgba(150,172,200,.14)', any: 'rgba(122,136,156,.18)' };
+// Bitta belgi: yirik ID, ostida kim ekani yoki sayt nomi va sana. h — rasm balandligi: uzun matnda belgilar orasi şu bilan siyraklaşadi.
+function markUrl(u, ink, site, h = 104) {
+  const d = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), c = u ? fpCode(u).toUpperCase() : '', a = u ? `ID ${c.slice(0, 4)}-${c.slice(4)}` : SITE_MARK, b = u ? `${site ? SITE_MARK : maskUser(u)} · ${d}` : d;
+  const fs = (z, q) => Math.min(z, 196 / (q.length * .57)).toFixed(1), svg = `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="${h}"><g transform="translate(8 74) rotate(-14)" font-family="Arial, sans-serif" font-weight="700" fill="${ink}"><text font-size="${fs(23, a)}">${esc(a)}</text><text y="18" font-size="${fs(12.5, b)}">${esc(b)}</text></g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
-// Matn maydoni orqasida takrorlanuvçi yengil belgi: telefon bilan suratga olinsa ham kimning ekrani ekani körinadi.
-// Harf ustiga tuşsa sezilmaydi, boş joyda körinadi. Olib taşlansa yoki fon rangi almaşsa, qayta qöyiladi.
+// Matn maydoni orqasidagi yengil belgi: har 560 pikselda bitta, navbat bilan çapda va öngda. Telefon ekranida ham kamida bittasi körinadi,
+// demak suratga olinsa ham kimning ekrani ekani bilinib turadi. Olib taşlansa yoki fon rangi almaşsa, qayta qöyiladi.
+const WM_STEP = 560;
 export function watermark(host, { video = false } = {}) {
   const u = state.user; if (!host) return () => { };
   if (video) return floatMark(host, u);
   const tone = () => (['light', 'sepia'].includes(host.dataset.rt) ? host.dataset.rt : state.theme === 'light' ? 'light' : 'dark'); let el, now, css, mo;
-  const make = () => { mo && mo.disconnect(); el && el.remove(); now = tone(); el = document.createElement('div'); el.className = 'wm-tile'; el.setAttribute('aria-hidden', 'true'); el.style.backgroundImage = tileUrl(u, INK[now]); css = el.getAttribute('style'); host.append(el); mo.observe(host, { childList: true, attributes: true, attributeFilter: ['data-rt', 'class'] }); mo.observe(el, { attributes: true }); };
+  const make = () => { mo && mo.disconnect(); el && el.remove(); now = tone(); el = document.createElement('div'); el.className = 'wm-tile'; el.setAttribute('aria-hidden', 'true'); el.dataset.tone = now; el.style.backgroundImage = `${markUrl(u, INK[now], false, WM_STEP * 2)}, ${markUrl(u, INK[now], true, WM_STEP * 2)}`; css = el.getAttribute('style'); host.append(el); mo.observe(host, { childList: true, attributes: true, attributeFilter: ['data-rt', 'class'] }); mo.observe(el, { attributes: true }); };
   mo = new MutationObserver(() => { if (!el.isConnected || el.parentNode !== host || el.className !== 'wm-tile' || el.getAttribute('style') !== css || el.hidden || tone() !== now) make(); });
   host.classList.add('wm-host'); make();
   return () => { mo.disconnect(); el.remove(); };
@@ -157,7 +158,7 @@ function watchExt() {
   }, true);
 }
 
-export function saveMark() { try { localStorage.setItem('xp.wm', tileUrl(state.user, INK.any)); } catch { } }
+export function saveMark() { try { localStorage.setItem('xp.wm2', `${markUrl(state.user, INK.any, false)}, ${markUrl(state.user, INK.any, true)}`); localStorage.removeItem('xp.wm'); } catch { } }
 // test savollari: matn kabi töliq himoya
 export function protectBox(el) { el.classList.add('protected', 'strict'); return watermark(el); }
 

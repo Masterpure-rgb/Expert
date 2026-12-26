@@ -65,7 +65,9 @@ const sfx = (b) => b.unitKind === 'bob' ? 'B' : b.unitKind === 'lab' ? 'L' : b.k
 const unitLabel = (b, n) => { const u = unitOf(b, n); return u && u.tag ? L(u.tag) : Number(n) === 0 ? t('unit.intro') : t('unit.n' + sfx(b), { n }); };
 const nUnits = (b) => (b.stats && b.stats.units) || b.units.filter(u => u.n > 0).length;
 const freeCount = (b) => b.units.filter(u => u.free).length;
-const minPrice = (b) => Math.min(...(b.offers || []).map(o => (offerOf(b.id, o) || {}).price || Infinity));
+// töliq paket faqat videolari yoqilgan kitobda sotiladi: videosi öçirilgan kitobda böş paket taklif qilinmaydi
+const offersOf = (b) => (b.offers || []).filter(o => o !== 'full' || (state.allVideos || state.catalog.videos).some(v => v.book === b.id && v.lesson > 0 && !v.isOff));
+const minPrice = (b) => Math.min(...offersOf(b).map(o => (offerOf(b.id, o) || {}).price || Infinity));
 
 // ================= qobiq
 const BRAND_SVG = `<svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="var(--surface-2)" stroke="var(--line-2)"/><path d="M11 13l6-3.5 6 3.5v7l-6 3.5-6-3.5z" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 13l6 3.5 6-3.5M17 16.5V24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="17" cy="16.5" r="1.6" fill="#fff"/><path d="M6 28h5" stroke="var(--x)" stroke-width="2" stroke-linecap="round"/><path d="M6 28v-5" stroke="var(--y)" stroke-width="2" stroke-linecap="round"/><circle cx="6" cy="28" r="1.4" fill="var(--z)"/></svg>`;
@@ -356,7 +358,7 @@ function bookPage(view, id) {
 }
 function buyCard(b) {
   const acc = state.api.access(b.id);
-  const offers = (b.offers || []).map(o => ({ id: o, ...offerOf(b.id, o) })).filter(o => o.price);
+  const offers = offersOf(b).map(o => ({ id: o, ...offerOf(b.id, o) })).filter(o => o.price);
   const social = socialRow('book', b.id, L(b.title), '#/k/' + b.id) + (state.api.publicStats ? `<div class="counts" data-counts="book|${esc(b.id)}"></div>` : '');
   const qrBox = `<div class="divider" style="margin-top:18px">${t('book.qrT')}</div><div class="qr-box" style="margin-top:8px">${qr(absUrl('#/k/' + b.id), 132)}</div><p class="small muted" style="text-align:center;margin-top:6px">${t('book.qrS')}</p>`;
   if (acc.text && (acc.video || !offers.some(o => o.id === 'full'))) return `<div class="owned">${icon('checkc')} ${t('book.owned')}</div>${social}${qrBox}`;
@@ -477,7 +479,7 @@ async function textTab(box, b, u, vids) {
     prose.innerHTML = `<div class="locked">${ideaBlock}<div class="fade">${u.preview || ''}${u.sections && u.sections.length ? `<h2>${t('topic.sections')}</h2><ol>${u.sections.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</div>
       <div class="unlock">${icon(res.locked === 'paid' ? 'lock' : 'shield', 'ico-lg')}
         ${res.locked === 'rate' ? `<h3>${t('sec.rateT')}</h3><p>${t('sec.rate')}</p>` : res.locked === 'server' ? `<h3>${t('book.owned')}</h3><p>${t('topic.serverOnly')}</p>`
-        : `<h3>${t('topic.lockedT')}</h3><p>${t('topic.lockedS')}</p><div class="acts">${(b.offers || []).map(o => { const of = offerOf(b.id, o); return of ? `<button class="btn ${o === 'full' ? 'btn-primary' : 'btn-ghost'}" data-offer="${o}">${t('offer.' + o)}: ${fmtPrice(of.price)} ${cur()}</button>` : ''; }).join('')}${loggedIn ? '' : `<button class="btn btn-ghost" data-login2>${icon('login', 'ico-sm')} ${t('topic.loginToUnlock')}</button>`}</div>`}
+        : `<h3>${t('topic.lockedT')}</h3><p>${t('topic.lockedS')}</p><div class="acts">${offersOf(b).map(o => { const of = offerOf(b.id, o); return of ? `<button class="btn ${o === 'full' ? 'btn-primary' : 'btn-ghost'}" data-offer="${o}">${t('offer.' + o)}: ${fmtPrice(of.price)} ${cur()}</button>` : ''; }).join('')}${loggedIn ? '' : `<button class="btn btn-ghost" data-login2>${icon('login', 'ico-sm')} ${t('topic.loginToUnlock')}</button>`}</div>`}
       </div></div>`;
     $$('[data-offer]', prose).forEach(x => x.onclick = () => checkoutFlow(b, x.dataset.offer));
     const l2 = $('[data-login2]', prose); if (l2) l2.onclick = () => authFlow().then(() => route(true));
@@ -656,28 +658,28 @@ function pricing(view) {
   const facts = (x) => {
     const units = nUnits(x), uw = t('book.units' + sfx(x));
     const labs = x.units.filter(u => u.lab && u.n > 0).length, audio = x.units.some(u => u.audio || u.audioPage);
-    const vids = lessonVideos(x.id).length, figs = (x.stats && x.stats.figures) || 0;
-    return { units, uw, labs, audio, vids, figs };
+    const vids = lessonVideos(x.id).filter(v => !v.isOff).length, figs = (x.stats && x.stats.figures) || 0, tests = (x.stats && x.stats.tests) || 0, freeV = lessonVideos(x.id).filter(v => v.free).length;
+    return { units, uw, labs, audio, vids, figs, tests, freeV };
   };
-  const minP = (x) => Math.min(...(x.offers || ['ebook']).map(o => (offerOf(x.id, o) || {}).price || Infinity));
+  const minP = minPrice;
   const paint = () => {
-    const F = facts(b), eb = offerOf(b.id, 'ebook'), full = (b.offers || []).includes('full') && offerOf(b.id, 'full');
+    const F = facts(b), eb = offerOf(b.id, 'ebook'), full = offersOf(b).includes('full') && offerOf(b.id, 'full');
     const acc = state.api.access(b.id), firstFree = b.units.find(u => u.free) || b.units[0];
     const ownE = acc.text, ownF = acc.video && acc.offer === 'full';
     const txt = li(t('price.g.allText', { n: F.units, u: F.uw })), fig = F.figs ? li(t('price.g.figs', { n: F.figs })) : '';
-    const labs = F.labs ? li(t('price.g.labs', { n: F.labs })) : '', aud = F.audio ? li(t('price.f.audio')) : '';
+    const labs = F.labs ? li(t('price.g.labs', { n: F.labs })) : '', aud = F.audio ? li(t('price.f.audio')) : '', tst = F.tests ? li(t('price.g.tests', { n: F.tests })) : '';
     const vid = F.vids ? li(t('price.g.videos', { n: F.vids })) : '';
     const buy = (o, own, primary) => own ? `<span class="badge badge-free plan-own">${icon('checkc')} ${t('book.owned')}</span>` : `<button class="btn ${primary ? 'btn-primary' : 'btn-ghost'} btn-block" data-plan="${o}">${t('book.buy')}</button>`;
     $('[data-plans]', view).className = 'plans plans-' + (full ? 4 : 3);
     $('[data-plans]', view).innerHTML = `
       <div class="card plan"><h3>${t('price.free')}</h3><span class="muted small">${t('price.freeS')}</span><div class="p">0 <small>${cur()}</small></div>
-        <ul>${li(t('book.freeUnits', { n: freeCount(b) }))}${labs}${aud}${F.vids ? li(t('price.f.lesson1')) : ''}${li(t('price.g.allText', { n: F.units, u: F.uw }), false)}</ul>
+        <ul>${li(t('book.freeUnits', { n: freeCount(b) }))}${labs}${aud}${F.vids && F.freeV ? li(t('price.g.freeVids', { n: F.freeV })) : ''}${li(t('price.g.allText', { n: F.units, u: F.uw }), false)}</ul>
         <a class="btn btn-ghost btn-block" href="#/k/${esc(b.id)}/${firstFree.n}">${t('hero.start')}</a></div>
       <div class="card plan ${full ? '' : 'hot'}">${full ? '' : `<span class="badge ribbon">${icon('star')} ${t('price.best')}</span>`}<h3>${t('offer.ebook')}</h3><span class="muted small">${t('price.forever')}</span><div class="p">${fmtPrice(eb.price)} <small>${cur()}</small></div>
-        <ul>${txt}${fig}${labs}${aud}${li(t('price.f.progress'))}${li(t('price.f.devices'))}${F.vids ? li(t('price.g.videos', { n: F.vids }), false) : ''}</ul>${buy('ebook', ownE, !full)}</div>
+        <ul>${txt}${fig}${labs}${tst}${aud}${li(t('price.f.progress'))}${li(t('price.f.devices'))}${F.vids ? li(t('price.g.videos', { n: F.vids }), false) : ''}</ul>${buy('ebook', ownE, !full)}</div>
       ${full ? `<div class="card plan hot"><span class="badge ribbon">${icon('star')} ${t('price.best')}</span><h3>${t('offer.full')}</h3><span class="muted small">${t('price.forever')}</span><div class="p">${fmtPrice(ownE && !ownF ? full.price - eb.price : full.price)} <small>${cur()}</small></div>
         ${ownE && !ownF ? `<p class="small" style="color:var(--free);margin-top:-6px">${t('price.upgrade')}</p>` : ''}
-        <ul>${txt}${vid}${fig}${labs}${aud}${li(t('price.f.progress'))}${li(t('price.f.devices'))}</ul>${buy('full', ownF, true)}</div>` : ''}
+        <ul>${txt}${vid}${fig}${labs}${tst}${aud}${li(t('price.f.progress'))}${li(t('price.f.devices'))}</ul>${buy('full', ownF, true)}</div>` : ''}
       <div class="card plan"><h3>${t('price.inst')}</h3><span class="muted small">${t('price.instS')}</span><div class="p plan-deal">${t('price.deal')}</div>
         <ul>${li(t('price.g.allBooks', { n: books.length }))}${li(t('price.f.group'))}${li(t('price.f.stats'))}${li(t('price.f.online'))}</ul>
         <a class="btn btn-ghost btn-block" href="${esc(CFG.contact && CFG.contact.telegram ? CFG.contact.telegram : '#/narxlar')}" target="_blank" rel="noopener">${icon('send', 'ico-sm')} ${t('price.contact')}</a></div>`;
@@ -822,7 +824,7 @@ async function qrApprove(view, token) {
 export async function checkoutFlow(b, offerId) {
   const user = state.user || await authFlow(); if (!user) return;
   const acc = state.api.access(b.id);
-  const offers = (b.offers || []).map(o => ({ id: o, ...offerOf(b.id, o) })).filter(o => o.price && !(acc.text && o.id === 'ebook'));
+  const offers = offersOf(b).map(o => ({ id: o, ...offerOf(b.id, o) })).filter(o => o.price && !(acc.text && o.id === 'ebook'));
   if (!offers.length) return toast(t('book.owned'));
   const ebook = offerOf(b.id, 'ebook');
   const priceOf = (o) => (acc.text && o.id === 'full' && ebook ? o.price - ebook.price : o.price);
