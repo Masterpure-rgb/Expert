@@ -2,6 +2,7 @@
 import { CFG, state, on, emit, ls, t, L, LANGS, esc, sanitize, icon, fmtNum, fmtPrice, cur, fmtDur, fmtDate, fmtDT, fmtAgo, initials, $, $$, h, toast, modal, confirmBox, absUrl, qr, shareSheet, shareUrl, closeModals, parseHash, go } from './core.js';
 import { createDemoApi } from './api-demo.js';
 import { initProtect, protectText, protectVideo, saveMark } from './protect.js';
+import { bookify } from './justify.js';
 import { interactive } from './interactive.js';
 import { watchLock } from './watch.js';
 
@@ -332,7 +333,7 @@ function bookPage(view, id) {
         <h1>${esc(L(b.title))}</h1>
         ${b.author && b.author.v ? `<div class="bk-author"><img src="api/author?book=${esc(b.id)}&v=${Number(b.author.v)}" alt="${esc(L(b.author.name))}" width="76" height="95"><div><b>${esc(L(b.author.name) || (b.authors || []).join(', '))}</b><span>${esc(L(b.author.role) || t('book.author'))}</span></div></div>` : `<div class="auth">${esc((b.authors || []).join(', '))}</div>`}
         <div class="small muted" style="margin-top:4px">${esc(L(b.org))}${b.year ? ', ' + b.year : ''}</div>
-        <p class="about">${esc(L(b.about))}</p>
+        <p class="about" data-about>${esc(L(b.about))}</p>
         ${b.grif ? `<div class="bk-grif">${icon('checkc')}<div><p>${esc(L(b.grif))}</p><a href="#/k/${b.id}/0">${t('book.grif')}</a></div></div>` : ''}
         <div class="bk-stats">
           <div class="bk-stat"><b>${nUnits(b)}</b><span>${t('book.units' + sfx(b))}</span></div>
@@ -354,7 +355,7 @@ function bookPage(view, id) {
         ${g.bl ? `<div class="blk-h" style="padding:14px 16px 6px"><span class="dot"></span>${g.bl.n}. ${esc(L(g.bl.name))}</div>` : ''}
         ${g.units.map(u => unitRow(b, u)).join('')}</div>`).join('')}</div>
     </section></div>`;
-  wireBuy(view, b); wireSocial(view); refreshCounts(view);
+  bookify($('[data-about]', view), state.lang); wireBuy(view, b); wireSocial(view); refreshCounts(view);
 }
 function buyCard(b) {
   const acc = state.api.access(b.id);
@@ -459,6 +460,7 @@ async function textTab(box, b, u, vids) {
     prose.lang = b.lang || 'uz'; reader.dataset.code = b.kind === 'uslubiy' ? '1' : '0';
     prose.innerHTML = (b.kind === 'uslubiy' ? '' : ideaBlock) + sanitize(res.html);
     $$('.muallif img', prose).forEach(i => { i.onerror = () => i.closest('.muallif').remove(); }); // surat olib taşlangan bölsa
+    disposers.push(bookify(prose, b.lang));
     disposers.push(protectText(reader, prose));
     const hs = $$('h2[id]', prose);
     if (!hs.length) { $('.toc', box).hidden = true; $('.topic-layout', box).classList.add('no-toc'); }
@@ -1016,7 +1018,7 @@ async function legal(view, which) {
   const { LEGAL } = await import('./legal.js');
   let doc = LEGAL[which][state.lang] || LEGAL[which].uz;
   if (which === 'shartlar' && state.api.contract) { try { doc = `<div class="ct-doc ct-big">${(await state.api.contract.terms(state.lang)).html}</div>`; } catch { /* eski matn */ } }
-  view.innerHTML = `<div class="wrap page-enter"><article class="legal">${doc}</article></div>`;
+  view.innerHTML = `<div class="wrap page-enter"><article class="legal">${doc}</article></div>`; bookify($('.legal', view), state.lang);
 }
 function notFound(view, bid) {
   if (bid && (state.allBooks || []).some(b => b.id === bid && b.hidden)) { setTitle(t('closed.t')); view.innerHTML = `<div class="wrap section"><div class="empty">${icon('lock')}<h3>${t('closed.t')}</h3><p>${t('closed.s')}</p><a class="btn btn-primary" style="margin-top:16px" href="#/kutubxona">${t('nav.library')}</a></div></div>`; return; }

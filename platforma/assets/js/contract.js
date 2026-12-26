@@ -1,6 +1,7 @@
 // Şartnomalar oynalari: xariddan oldingi rozilik, muallif şartnomasi, kabinetdagi nusxalar va boşqaruv bölimi.
 // Şartnoma matni serverdan keladi (backend/contract.mjs), bu yerda faqat körsatiladi.
 import { state, L, esc, icon, fmtPrice, cur, fmtDT, $, $$, toast, modal, confirmBox, t } from './core.js';
+import { bookify } from './justify.js';
 
 const TX = {
   uz: {
@@ -80,7 +81,7 @@ export async function agreeStep(box, { book, offer, promo, name = '', total, not
         ${tick('ok1', d.ok[0])}${tick('ok2', d.ok[1])}
         <p class="ct-err" data-cerr role="alert" hidden></p>
         <button class="btn btn-primary btn-lg" data-go>${icon('checkc', 'ico-sm')} ${total > 0 ? C('aBtn') : C('aFree')}</button></div>`;
-    const nm = $('[data-cname]', box), cn = $('[data-cn]', box); const sync = () => { if (cn) cn.textContent = tidy(nm.value) || '—'; }; nm.addEventListener('input', sync); sync(); unflag(box);
+    const nm = $('[data-cname]', box), cn = $('[data-cn]', box); const sync = () => { if (cn) cn.textContent = tidy(nm.value) || '—'; }; nm.addEventListener('input', sync); sync(); unflag(box); bookify($('.ct-doc', box), d.lang);
     const sc = box.closest('.modal'); if (sc) sc.scrollTop = 0;
     $('[data-back]', box).onclick = () => res(null);
     $('[data-go]', box).onclick = () => {
@@ -107,7 +108,7 @@ export async function contractPage(view, token, { authFlow, route, setTitle }) {
       <div class="field"><label for="cs-n">${C('cName')}</label><input class="input" id="cs-n" data-cname maxlength="100" autocomplete="name" value="${esc(d.name)}"></div>
       <fieldset class="ct-srv"><legend>${C('cSrv')}</legend><label class="ct-tick"><input type="radio" name="srv" value="own"><span>${C('cOwn')}</span></label><label class="ct-tick"><input type="radio" name="srv" value="emp"><span>${C('cEmp')}</span></label></fieldset>
       ${tick('ok1', C('cOk1'))}${tick('ok2', C('cOk2'))}<p class="ct-err" data-cerr role="alert" hidden></p>
-      <div class="ct-act"><button class="btn btn-primary btn-lg" data-sign>${icon('checkc', 'ico-sm')} ${C('cBtn')}</button>${d.status === 'declined' ? '' : `<button class="btn btn-ghost" data-no>${C('cNo')}</button>`}${docLink(d.id, C('pdf'), 'btn btn-ghost')}</div></section>`}`);
+      <div class="ct-act"><button class="btn btn-primary btn-lg" data-sign>${icon('checkc', 'ico-sm')} ${C('cBtn')}</button>${d.status === 'declined' ? '' : `<button class="btn btn-ghost" data-no>${C('cNo')}</button>`}${docLink(d.id, C('pdf'), 'btn btn-ghost')}</div></section>`}`); bookify($('.ct-doc', view), d.lang);
   if (signed || d.preview) return; unflag(view);
   $('[data-sign]', view).onclick = async (e) => {
     const n = tidy($('[data-cname]', view).value), sv = $('input[name=srv]:checked', view);

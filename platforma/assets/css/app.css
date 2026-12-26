@@ -1089,3 +1089,11 @@ body.shielded:has(.scrim)::after { display: none; }
 .prose .co > p { font: 400 .92em/1.6 var(--font); margin: .5em 0 0; } .prose .co .md { padding: 2px 0; }
 .prose figure.sx > div { overflow-x: auto; -webkit-overflow-scrolling: touch; } .prose figure.sx svg { display: block; width: 100%; min-width: 560px; height: auto; color: var(--rink); } .prose figure.dvf img { width: 100%; box-shadow: none; border: 0; border-radius: 14px; padding: 22px 6%; box-sizing: border-box; background: linear-gradient(#EFF2F5, #D8DFE6); } .prose figure.pnf img { width: 100%; box-shadow: none; border: 0; border-radius: 6px; } .prose figure.stf img { width: min(100%, 620px); }
 @media (max-width: 560px) { .prose .kp dl > div { grid-template-columns: 1fr; } .prose .kp-hp > img, .prose .kp-ob > img { padding-inline: 8%; } .prose figure.dvf img { padding: 14px 2%; } }
+
+/* ===== matn kitobdagidek ikki çetidan tekis (justify.js bögin köçirişini tayyorlaydi) ===== */
+.just :is(p, li, dd, blockquote, .lead), p.just { text-align: justify; text-justify: inter-word; hyphens: manual; text-wrap: wrap; }
+.just p.cap { text-align: left; }
+/* jadval, rasm osti yozuvi, formula va qisqa röyxatlar tekislanmaydi */
+[lang="en"].just, [lang="en"].just * { hyphens: auto; }
+.just :is(th, td, figcaption, .tcap, .eq, .kz, .kp, .grif, .muallif, .locked, .empty) :is(p, li, dd), .just :is(.tcap, .kz, .grif p:first-child) { text-align: left; }
+.just figcaption :is(p, span) { text-align: center; }
