@@ -511,7 +511,7 @@ function audioTab(box, b, u) {
 }
 function testTab(box, b, u) {
   box.innerHTML = `<div style="padding:24px 0 8px">
-    <div class="toolbar"><div><h3 style="font-size:20px">${t('test.title')}</h3><p class="muted small">${t(/\/i\/t\//.test(u.test) ? 'test.self' : 'test.desc')}</p></div>
+    <div class="toolbar"><div><h3 style="font-size:20px">${t('test.title')}</h3><p class="muted small">${t(/\/i\d*\/t\//.test(u.test) ? 'test.self' : 'test.desc')}</p></div>
       <a class="btn btn-cyan btn-sm" href="${esc(u.test)}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div>
     <div class="frame frame-test"><iframe src="${esc(u.test)}" title="${esc(t('test.title'))}" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>`;
   trackOnce('view', 'test', b.id + '/' + u.n);
