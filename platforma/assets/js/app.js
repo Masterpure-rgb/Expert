@@ -178,7 +178,7 @@ function bookCard(b) {
     <div class="bk-body"><span class="bk-kind">${esc(L(b.kindLabel))}</span><h3>${esc(L(b.title))}</h3><div class="auth">${esc((b.authors || []).join(', '))}</div>
       <div class="bk-meta">${nUnits(b)} ${t('book.units' + sfx(b))}${vids ? `, ${vids} ${t('book.videos')}` : ''}</div>
       <div class="bk-foot">${acc.text ? `<span class="badge badge-free">${icon('checkc')} ${t('book.owned')}</span>` : `<span class="badge badge-free">${t('book.freeUnits', { n: freeCount(b) })}</span>`}
-        ${p > 0 ? `<span class="small muted">${t('book.progress', { p })}</span>` : (acc.text ? '' : `<span class="price">${fmtPrice(minPrice(b))}<small>${cur()}</small></span>`)}</div>
+        ${p > 0 ? `<span class="small muted">${t('book.progress', { p })}</span>` : (acc.text ? '' : isFinite(minPrice(b)) ? `<span class="price">${fmtPrice(minPrice(b))}<small>${cur()}</small></span>` : `<span class="small muted">${t('book.noPrice')}</span>`)}</div>
     </div></a>`;
 }
 function videoCard(v, { showLesson = true } = {}) {
@@ -360,6 +360,7 @@ function buyCard(b) {
   const social = socialRow('book', b.id, L(b.title), '#/k/' + b.id) + (state.api.publicStats ? `<div class="counts" data-counts="book|${esc(b.id)}"></div>` : '');
   const qrBox = `<div class="divider" style="margin-top:18px">${t('book.qrT')}</div><div class="qr-box" style="margin-top:8px">${qr(absUrl('#/k/' + b.id), 132)}</div><p class="small muted" style="text-align:center;margin-top:6px">${t('book.qrS')}</p>`;
   if (acc.text && (acc.video || !offers.some(o => o.id === 'full'))) return `<div class="owned">${icon('checkc')} ${t('book.owned')}</div>${social}${qrBox}`;
+  if (!offers.length) return `<p class="small muted">${t('book.noPrice')}</p>${social}${qrBox}`;
   const avail = acc.text ? offers.filter(o => o.id === 'full') : offers;
   const ebook = offers.find(o => o.id === 'ebook');
   return `<h3>${t('book.chooseOffer')}</h3>
@@ -688,7 +689,7 @@ function pricing(view) {
   const rows = [['cmp1', 1924], ['cmp2', 601], ['cmp3', 500], ['cmp4', 0, true], ['cmp5', 156]];
   view.innerHTML = `<div class="wrap page-enter section">
     <div class="section-h"><div><h2 style="font-size:clamp(28px,4vw,40px)">${t('price.title')}</h2><p>${t('price.sub2')}</p></div></div>
-    <div class="pick-books" role="group" aria-label="${t('price.pick')}">${books.map(x => `<button class="pb" data-pick="${esc(x.id)}" aria-pressed="${x.id === b.id}" style="--bk:${esc(x.accent || '#5CC8FF')}">${coverHtml(x)}<span class="pb-t">${esc(L(x.title))}</span><span class="pb-p">${state.api.access(x.id).text ? `${icon('checkc', 'ico-sm')} ${t('book.owned')}` : t('price.from', { p: fmtPrice(minP(x)) })}</span></button>`).join('')}</div>
+    <div class="pick-books" role="group" aria-label="${t('price.pick')}">${books.map(x => `<button class="pb" data-pick="${esc(x.id)}" aria-pressed="${x.id === b.id}" style="--bk:${esc(x.accent || '#5CC8FF')}">${coverHtml(x)}<span class="pb-t">${esc(L(x.title))}</span><span class="pb-p">${state.api.access(x.id).text ? `${icon('checkc', 'ico-sm')} ${t('book.owned')}` : isFinite(minP(x)) ? t('price.from', { p: fmtPrice(minP(x)) }) : t('book.noPrice')}</span></button>`).join('')}</div>
     <div class="pick-cur" data-cur></div>
     <div data-plans></div>
     <section class="section" style="padding-bottom:0"><div class="card card-pad"><h2 style="font-size:24px">${t('price.cmpT')}</h2><p class="muted small" style="margin:6px 0 20px">${t('price.cmpS')}</p>
