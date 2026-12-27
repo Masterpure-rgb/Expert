@@ -128,6 +128,19 @@ function qam(g, W, H, t, P, A) {
   return `MER ${db.toFixed(0)} dB, ${(bad / N * 100).toFixed(bad ? 1 : 0)} %`;
 }
 
+// 10) Maʼlumotlar bazasi: SQL sörovi jadvalni satrma-satr tekşiradi, mos satrlar natijaga ötadi
+const BAHO = [['Aziza', 95], ['Bekzod', 66], ['Dilnoza', 88], ['Eldor', 47], ['Farida', 73], ['Jasur', 59], ['Kamola', 81], ['Laziz', 90]], fly = BAHO.map(() => 0);
+function sql(g, W, H, t, P, A) {
+  const lim = Math.round(P.on ? lerp(96, 40, Math.min(1, Math.max(0, P.y / H))) : 70 + 22 * Math.sin(t * .45)), m = Math.min(W, H), fs = Math.max(10.5, m * .034), rh = H * .062, x1 = W * .27, w1 = W * .29, x2 = W * .65, w2 = W * .3, y0 = H * .285, mono = 'ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace';
+  const tx = (s, x, y, c, f = `600 ${fs}px Inter, system-ui, sans-serif`, a = 'left') => { g.font = f; g.fillStyle = c; g.textAlign = a; g.textBaseline = 'middle'; g.fillText(s, x, y); }, bx = (x, y, w, h, c, st) => { g.beginPath(); g.roundRect(x, y, w, h, 5); g.fillStyle = c; g.fill(); if (st) { g.strokeStyle = st; g.lineWidth = 1.3; g.stroke(); } };
+  const mf = `600 ${fs * 1.02}px ${mono}`; tx('SELECT * FROM baho', x1, H * .075, '#7CC8FF', mf); tx('WHERE ball >= ', x1, H * .145, '#7CC8FF', mf); g.font = mf; tx(String(lim), x1 + g.measureText('WHERE ball >= ').width, H * .145, '#FFB547', `800 ${fs * 1.15}px ${mono}`);
+  bx(x1, y0 - rh, w1, rh - 4, 'rgba(234,242,251,.12)'); tx('ism', x1 + 10, y0 - rh / 2 - 2, 'rgba(234,242,251,.75)', mf); tx('ball', x1 + w1 - 10, y0 - rh / 2 - 2, 'rgba(234,242,251,.75)', mf, 'right'); g.strokeStyle = GRID; g.lineWidth = 1.2; g.strokeRect(x2, y0 - rh, w2, rh * 9);
+  const R = BAHO.map((r, i) => [r[1], i]).filter(r => r[0] >= lim).map(r => r[1]), scan = t * 3.2 % 8;
+  BAHO.forEach((r, i) => { const ok = r[1] >= lim, y = y0 + i * rh; fly[i] += ((ok ? 1 : 0) - fly[i]) * .09; bx(x1, y, w1, rh - 4, ok ? 'rgba(76,208,125,.16)' : 'rgba(234,242,251,.05)', Math.floor(scan) === i ? '#FFB547' : ok ? 'rgba(76,208,125,.55)' : null); tx(r[0], x1 + 10, y + rh / 2 - 2, ok ? INK : 'rgba(234,242,251,.5)'); tx(String(r[1]), x1 + w1 - 10, y + rh / 2 - 2, ok ? '#4CD07D' : 'rgba(234,242,251,.5)', mf, 'right'); });
+  BAHO.forEach((r, i) => { const k = fly[i]; if (k < .02) return; const at = R.indexOf(i), ty = y0 - rh + (at < 0 ? R.length : at) * rh + 4; r.y = r.y === undefined ? ty : r.y + (ty - r.y) * .14; const x = lerp(x1 + 20, x2 + 5, k), y = lerp(y0 + i * rh, r.y, k); g.globalAlpha = Math.min(1, k * 1.2); bx(x, y, w2 - 10, rh - 5, '#12402F', '#4CD07D'); tx(r[0], x + 9, y + rh / 2 - 2, INK); tx(String(r[1]), x + w2 - 19, y + rh / 2 - 2, '#4CD07D', mf, 'right'); g.globalAlpha = 1; });
+  return `ball >= ${lim}: ${R.length} / 8`;
+}
+
 export const SIMS = {
   'uch-olchovli': { draw: bezier, name: { uz: 'Bezier egri çiziği: de Casteljau quriliși', ru: 'Кривая Безье: построение де Кастельжо', en: 'Bézier curve: de Casteljau construction' }, hint: { uz: 'Boşqaruv nuqtasini suring', ru: 'Двигайте контрольную точку', en: 'Move the control point' } },
   'uslubiy-3d': { draw: sphere, name: { uz: 'Sfera primitivi: segmentlar soni', ru: 'Примитив «сфера»: число сегментов', en: 'Sphere primitive: segment count' }, hint: { uz: 'Öngga suring — segmentlar köpayadi', ru: 'Ведите вправо — сегментов больше', en: 'Move right for more segments' } },
@@ -138,6 +151,7 @@ export const SIMS = {
   informatika: { make: keyboard, unit: 6, sound: true, name: { uz: 'Klaviatura: har bir belgi — son va bitlar', ru: 'Клавиатура: каждый знак — это число и биты', en: 'Keyboard: every character is a number and bits' }, hint: { uz: 'Tugmalar ustida yuring yoki yozib köring', ru: 'Проведите по клавишам или печатайте', en: 'Sweep over the keys or just type' } },
   'veb-tizimlari': { draw: responsive, unit: 4, name: { uz: 'Moslaşuvçan sahifa', ru: 'Адаптивная страница', en: 'Responsive page' }, hint: { uz: 'Çapga-öngga suring — ekran kengligi özgaradi', ru: 'Ведите влево-вправо — меняется ширина экрана', en: 'Move left or right to resize the screen' } },
   'vizual-effektlar': { draw: chroma, unit: 9, name: { uz: 'Xromakey: yaşil fonni almaştiriş', ru: 'Хромакей: замена зелёного фона', en: 'Chroma key: replacing the green screen' }, hint: { uz: 'Çiziqni suring', ru: 'Двигайте линию', en: 'Drag the line' } },
+  'malumotlar-bazasi': { draw: sql, unit: 8, name: { uz: 'SQL sörovi: şartga mos satrlarni tanlaş', ru: 'Запрос SQL: отбор строк по условию', en: 'SQL query: selecting rows by a condition' }, hint: { uz: 'Yuqoriga-pastga suring — WHERE şarti özgaradi', ru: 'Ведите вверх-вниз — меняется условие WHERE', en: 'Move up or down to change the WHERE condition' } },
   'nec-30w': { draw: qam, unit: 14, name: { uz: '64-QAM: signal sifati va xatolar', ru: '64-QAM: качество сигнала и ошибки', en: '64-QAM: signal quality and errors' }, hint: { uz: 'Çapga suring — şovqin va qizil xatolar köpayadi', ru: 'Ведите влево — больше шума и ошибок', en: 'Move left for more noise and errors' } },
 };
 

@@ -309,6 +309,9 @@ p { margin: 0; }
 .prose thead th { background: color-mix(in srgb, var(--rline) 50%, transparent); font-weight: 600; }
 .prose .tcap { font: 400 .8em/1.5 var(--font); color: var(--rink2); margin-bottom: -.4em; }
 .prose pre { background: #0B1424; color: #DCE6F2; border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 400 13.5px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.prose pre .qk { color: #7CC8FF; font-weight: 700; } .prose pre .qs { color: #8FE3A8; font-style: normal; } .prose pre .qc { color: #93A4BC; font-style: normal; }
+.prose .tcap.natija { display: flex; align-items: center; gap: 8px; margin: -.5em 0 .55em; font-weight: 600; color: var(--rink); } .prose .tcap.natija::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #1E9E57; flex: none; }
+.prose .tst { margin: 1.3em 0; } .prose .tst ol { margin: .5em 0 .6em; } .prose .tst details.jav { margin: .5em 0 0; } .prose .tst details.jav > summary { padding: 9px 14px; min-height: 40px; }
 .prose code { font: 400 .88em ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .prose blockquote { margin: 1.4em 0; padding: .2em 0 .2em 1em; border-left: 3px solid var(--accent); color: var(--rink2); }
 .prose .eq { display: flex; align-items: center; gap: 12px; margin: 1.2em 0; overflow-x: auto; }
