@@ -1,0 +1,10 @@
+import { lab, DOKON } from './lab.js';
+lab({ title: 'SELECT bilan tanlaş', seed: DOKON, lead: 'Dökon bazasidan kerakli maʼlumotni ajratib oling: ustun tanlaş, hisoblaş, qidiriş va guruhlaş.',
+T: [
+  { s: 'Ikki ustunni tanlang.', q: 'Mahsulotlar nomi va narxini çiqaring.', st: 'SELECT ', sol: 'SELECT nomi, narx FROM mahsulot;', hint: 'Ustunlar vergul bilan.', a: 'Tuzilma özgarmadi, faqat köriniş.' },
+  { s: 'Hisoblangan ustun qöşing.', q: 'Nomi va ombordagi umumiy qiymatini çiqaring: narx × qoldiq. Ustun nomi qiymat bölsin.', sol: 'SELECT nomi, narx * qoldiq AS qiymat FROM mahsulot;', re: /\bAS\s+qiymat/i, hint: '<code>narx * qoldiq AS qiymat</code>', w: 'Ustunga AS bilan nom berişni unutmang.', a: 'Hisoblangan ustun jadvalda saqlanmaydi.' },
+  { s: 'Nom böyiça qidiring.', q: 'Nomi «S» harfidan boşlanadigan mahsulotlarni toping: hamma ustunlar.', sol: "SELECT * FROM mahsulot WHERE nomi LIKE 'S%';", re: /LIKE/i, hint: "<code>LIKE 'S%'</code>: foiz belgisi istalgan davomni bildiradi.", a: 'Sut va Sovun topildi.' },
+  { s: 'Eng qimmat va eng arzon narx.', q: 'Bitta satrda eng katta va eng kiçik narxni çiqaring.', sol: 'SELECT MAX(narx), MIN(narx) FROM mahsulot;', hint: '<code>MAX(…)</code> va <code>MIN(…)</code>', a: 'Ikkita agregat bitta sörovda.' },
+  { s: 'Tur böyiça sanang.', q: 'Har bir turda neçta mahsulot borligini çiqaring: tur, soni.', sol: 'SELECT tur, COUNT(*) FROM mahsulot GROUP BY tur;', hint: '<code>GROUP BY tur</code>', a: 'Uç tur, uç satr.' },
+  { s: 'Saralab, boşini kesib oling.', q: 'Eng qimmat uçta mahsulot: nomi va narxi, qimmatidan arzoniga.', sol: 'SELECT nomi, narx FROM mahsulot ORDER BY narx DESC LIMIT 3;', hint: '<code>ORDER BY … DESC LIMIT 3</code>', w: 'Tartib va soni muhim.', a: 'LIMIT doim ORDER BY dan keyin.' },
+  { s: 'Mijozning xaridini hisoblang.', q: '101-buyurtmaning umumiy summasini toping (bitta son). Narx mahsulot jadvalida.', sol: 'SELECT SUM(m.narx * q.soni) FROM qator q JOIN mahsulot m ON m.id = q.mahsulot_id WHERE q.buyurtma_id = 101;', hint: 'qator va mahsulot jadvallarini <code>JOIN</code> bilan ulab, köpaytmani <code>SUM</code> bilan qöşing.', a: '2 × 4 000 + 1 × 12 000 = 20 000.' }] });
