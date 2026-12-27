@@ -141,6 +141,7 @@ export function createServerApi(boot) {
       async orders() { const os = (await GET('api/admin/orders')).orders; if (me) me.wait = os.filter(o => o.status === 'pending').length; return os; },
       async confirmOrder(id) { await POST('api/admin/order/confirm', { id }); if (me && me.wait) me.wait--; },
       async rejectOrder(id) { await POST('api/admin/order/reject', { id }); if (me && me.wait) me.wait--; },
+      async deleteOrder(id) { await POST('api/admin/order/delete', { id }); },
       async secEvents() { return (await GET('api/admin/sec')).events; },
       async traceLeak(codes) { return (await POST('api/admin/trace', { codes })).users; },
       async promos() { return (await GET('api/admin/promos')).promos; },

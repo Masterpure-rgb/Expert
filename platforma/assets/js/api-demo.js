@@ -208,6 +208,7 @@ export function createDemoApi() {
         m[o.bookId] = { offer: prev && prev.offer === 'full' ? 'full' : o.offer, ts: now(), order: o.id }; ent[o.uid] = m; ls.set('ent', ent);
       },
       async rejectOrder(id) { const os = ls.get('orders', []); const o = os.find(x => x.id === id); if (o && o.status === 'pending') { o.status = 'rejected'; ls.set('orders', os); } },
+      async deleteOrder(id) { ls.set('orders', ls.get('orders', []).filter(o => o.id !== id || o.status !== 'rejected')); },
       secEvents() { const us = users(); return ls.get('events', []).filter(e => e.type === 'sec').sort((a, b) => b.ts - a.ts).slice(0, 400).map(e => ({ ts: e.ts, type: e.kind, where: e.id, uid: e.uid, user: us[e.uid] ? (us[e.uid].name || us[e.uid].phone || us[e.uid].email) : '' })); },
       traceLeak(codes) { return Object.values(users()).filter(u => codes.includes(fnv(String(u.uid)))).map(u => ({ uid: u.uid, name: u.name, phone: u.phone, email: u.email, fp: fnv(String(u.uid)) })); },
       promos() { return ls.get('promos', []); },

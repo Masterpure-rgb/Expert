@@ -1115,3 +1115,10 @@ body.shielded:has(.scrim)::after { display: none; }
 /* keng sxema: telefonda kiçrayib ketmaydi, yon tomonga suriladi */
 .prose figure.wd > div { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--rline); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px -16px rgba(0, 0, 0, .35); } .prose figure.wd img { display: block; border: 0; border-radius: 0; box-shadow: none; }
 @media (max-width: 560px) { .prose figure.wd img { width: 660px; max-width: none; } }
+
+/* boşqaruv: röyxatdan qidiriş va rad etilgan sörovni öçiriş */
+.find { position: relative; flex: 0 1 380px; min-width: 0; } .find .ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; } .find .input { width: 100%; padding-left: 38px; }
+.toolbar .find:not(:last-child) { margin-left: auto; } .find-no { padding: 28px 4px; text-align: center; }
+.ord[hidden], .tbl tr[hidden], .card[hidden] { display: none; }
+.ord-r { display: inline-flex; align-items: center; gap: 6px; } .ord-del { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--text-2); cursor: pointer; } .ord-del .ico { width: 16px; height: 16px; } .ord-del:hover, .ord-del:focus-visible { color: var(--danger); background: var(--danger-soft); border-color: var(--danger); }
+@media (max-width: 700px) { .tbl-us td.g { flex: 1 0 auto; } .toolbar .find { order: 3; flex: 1 0 100%; margin-left: 0; } .ord-del { width: 40px; height: 40px; } }

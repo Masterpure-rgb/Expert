@@ -403,6 +403,8 @@ R['POST /api/admin/order/confirm'] = (req, res, u, b) => {
   json(res, { ok: true });
 };
 R['POST /api/admin/order/reject'] = (req, res, u, b) => { needAdmin(u); const r = run('UPDATE orders SET status=\'rejected\', done=?, by=? WHERE id=? AND status=\'pending\'', now(), u.uid, String(b.id)); if (!r.changes) throw bad(409, 'order'); json(res, { ok: true }); };
+// röyxatdan öçiriş: faqat rad etilgan sörov. Tasdiqlangan tölov (tuşum, kiriş huquqi) va kutayotgan sörov öçmaydi; xaridor tasdiqlagan şartnoma nusxasi bazada qoladi
+R['POST /api/admin/order/delete'] = (req, res, u, b) => { needAdmin(u); const r = run('DELETE FROM orders WHERE id=? AND status=\'rejected\'', String(b.id)); if (!r.changes) throw bad(409, 'order'); json(res, { ok: true }); };
 R['POST /api/admin/overrides'] = (req, res, u, b) => { needAdmin(u); if (typeof b.overrides !== 'object' || !b.overrides) throw bad(400, 'arg'); kvSet('overrides', b.overrides); json(res, { ok: true }); };
 R['GET /api/admin/content'] = (req, res, u, b, sp) => { needAdmin(u); json(res, { html: kvGet(`content.${sp.get('book')}.${Number(sp.get('n'))}`) }); };
 R['POST /api/admin/content'] = (req, res, u, b) => { needAdmin(u); if (!ID_RE.test(b.bookId || '') || !Number.isInteger(b.n)) throw bad(400, 'arg'); kvSet(`content.${b.bookId}.${b.n}`, String(b.html || '')); json(res, { ok: true }); };
