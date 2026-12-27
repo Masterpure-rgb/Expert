@@ -271,7 +271,7 @@ function home(view) {
   let cur = Math.floor((Date.now() + 5 * 3600e3) / 86400e3) % books.length, stopSim = null;
   const paintHero = () => {
     const b = books[cur]; const first = b.units.find(u => u.free) || b.units[0]; const labU = b.units.find(u => u.lab && u.n > 0);
-    if (stopSim) stopSim();
+    if (stopSim) { stopSim(); stopSim = null; }
     heroEl.style.setProperty('--bk', b.accent || '#F59E1B');
     heroEl.innerHTML = `<div class="wrap hero-in">
       <div class="hero-txt">
@@ -285,20 +285,28 @@ function home(view) {
       </div>
       <div class="hero-stage">
         <a class="hero-cover" href="#/k/${esc(b.id)}" aria-label="${esc(L(b.title))}">${coverHtml(b)}</a>
-        <div class="hero-sim"><canvas aria-label="${esc(L(SIM_META[b.id] ? SIM_META[b.id].name : ''))}"></canvas>
+        <div class="hero-sim" data-sim="${esc(b.id)}"><canvas tabindex="0"></canvas>
           <div class="hs-cap"><div><b data-sn></b><span data-sh></span></div><span class="hs-info mono" data-si></span></div>
-          ${labU ? `<a class="hs-open" href="#/k/${esc(b.id)}/${labU.n}?tab=lab">${icon('lab', 'ico-sm')} ${t('hero.openLab')}</a>` : ''}</div>
+          <button class="hs-snd" data-snd hidden></button>${labU ? `<a class="hs-open" data-lab href="#/k/${esc(b.id)}/${labU.n}?tab=lab">${icon('lab', 'ico-sm')} ${t('hero.openLab')}</a>` : ''}</div>
       </div></div>`;
     $$('[data-pick]', heroEl).forEach(x => x.onclick = () => { cur = Number(x.dataset.pick); paintHero(); });
-    import('./sims.js').then(({ mountSim, SIMS }) => {
-      const cv = $('.hero-sim canvas', heroEl); if (!cv) return; const m = SIMS[b.id] || SIMS['uch-olchovli'];
-      $('[data-sn]', heroEl).textContent = L(m.name); $('[data-sh]', heroEl).textContent = L(m.hint); cv.setAttribute('aria-label', L(m.name));
-      stopSim = mountSim(cv, b.id, { reduced: reducedMotion, accent: b.accent || '#F59E1B', onInfo: (v) => { const el = $('[data-si]', heroEl); if (el) el.textContent = v; } });
+    import('./sims.js').then(({ mountSim, SIMS, sound }) => {
+      const cv = $('.hero-sim canvas', heroEl); if (!cv || cv.closest('.hero-sim').dataset.sim !== b.id) return; const m = SIMS[b.id];
+      if (!m) { // kitobning öz simulyatsiyasi hali yöq: birinçi videosining rasmi turadi
+        const v = lessonVideos(b.id)[0]; cv.removeAttribute('tabindex'); $('.hs-cap', heroEl).remove(); if (v && v.poster) { cv.outerHTML = `<img class="hs-img" src="${esc(v.poster)}" alt="">`; } return;
+      }
+      $('[data-sn]', heroEl).textContent = L(m.name); $('[data-sh]', heroEl).textContent = L(m.hint); cv.setAttribute('aria-label', `${L(m.name)}. ${L(m.hint)}`);
+      const lu = m.unit && b.units.find(u => u.n === m.unit && u.lab), la = $('[data-lab]', heroEl); if (lu && la) la.href = `#/k/${b.id}/${lu.n}?tab=lab`;
+      const sb = $('[data-snd]', heroEl), paintSnd = () => { const on = sound.on(); sb.innerHTML = `${icon(on ? 'snd' : 'sndoff', 'ico-sm')} <span>${t(on ? 'hero.sndOff' : 'hero.sndOn')}</span>`; sb.setAttribute('aria-pressed', on); };
+      if (m.sound) { sb.hidden = false; paintSnd(); sb.onclick = async () => { await sound.set(!sound.on()); paintSnd(); }; }
+      const stop = mountSim(cv, b.id, { reduced: reducedMotion, accent: b.accent || '#F59E1B', onSound: paintSnd, onInfo: (v) => { const el = $('[data-si]', heroEl); if (el) el.textContent = v; } });
+      // brauzer ovozga birinçi bosişdan keyin ruxsat beradi: sahifaning istalgan joyi bosilsa yetadi
+      const wake = () => { const p = sound.first(); if (p) p.then(paintSnd); }; if (m.sound) { if (navigator.userActivation && navigator.userActivation.hasBeenActive) wake(); document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake); }
+      stopSim = () => { stop(); document.removeEventListener('pointerdown', wake); document.removeEventListener('keydown', wake); };
     });
   };
   paintHero(); disposers.push(() => stopSim && stopSim());
 }
-const SIM_META = {};
 function continueItems() {
   const out = [];
   for (const b of state.catalog.books) {

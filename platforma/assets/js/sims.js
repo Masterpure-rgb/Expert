@@ -1,6 +1,8 @@
 // Bosh sahifadagi kiçik simulyatsiyalar — har bir kitob uçun öz mavzusiga mos bittadan.
 // Sichqonça (yoki barmoq) harakatiga javob beradi; körinmay qolganda töxtaydi.
-// mountSim(canvas, bookId, { reduced }) → töxtatiş funksiyasi.
+// mountSim(canvas, bookId, { reduced }) → töxtatiş funksiyasi. Kitobning öz simulyatsiyasi bölmasa — null (boşqa kitobniki körsatilmaydi).
+import { keyboard, sound } from './simkb.js';
+export { sound };
 
 const TAU = Math.PI * 2;
 const INK = '#EAF2FB', DIM = 'rgba(234,242,251,.28)', GRID = 'rgba(234,242,251,.09)';
@@ -91,6 +93,41 @@ function fringes(g, W, H, t, P) {
   return `d = ${(Math.hypot(s1[0] - s2[0], s1[1] - s2[1]) * k / TAU).toFixed(1)} λ`;
 }
 
+// 7) Veb tizimlar: ekran kengligi özgarsa, sahifa bloklari qayta joylaşadi (moslaşuvçan dizayn)
+function responsive(g, W, H, t, P, A) {
+  const k = P.on ? Math.min(1, Math.max(0, (P.x / W - .2) / .7)) : .5 + .5 * Math.sin(t * .55), px = Math.round(lerp(360, 1280, k)), cols = px < 600 ? 1 : px < 900 ? 2 : px < 1140 ? 3 : 4;
+  const fw = lerp(W * .2, W * .66, k), fh = H * .62, x = W * .62 - fw / 2, y = H * .15, r = 8; const box = (a, b, w, h, c, q = 4) => { g.fillStyle = c; g.beginPath(); g.roundRect(a, b, w, h, q); g.fill(); };
+  box(x, y, fw, fh, '#EDF2FA', r); g.save(); g.beginPath(); g.roundRect(x, y, fw, fh, r); g.clip(); box(x, y, fw, 16, '#C9D5E8', 0); ['#EF6A5B', '#F2BC4B', '#5CC26A'].forEach((c, i) => dot(g, x + 10 + i * 9, y + 8, 2.6, c));
+  const p = 9, iw = fw - p * 2; let yy = y + 16 + p; box(x + p, yy, iw * .34, 9, A); if (cols > 1) for (let i = 0; i < 3; i++) box(x + fw - p - (i + 1) * iw * .12, yy, iw * .09, 9, '#A9B9D3'); else for (let i = 0; i < 3; i++) box(x + fw - p - 13, yy + i * 3.6, 13, 2, '#7F93B5', 1); yy += 17;
+  box(x + p, yy, iw, fh * .2, A); box(x + p * 2, yy + fh * .06, iw * .46, 6, 'rgba(255,255,255,.9)', 3); box(x + p * 2, yy + fh * .06 + 11, iw * .3, 5, 'rgba(255,255,255,.6)', 3); yy += fh * .2 + p;
+  const gp = 7, cw = (iw - gp * (cols - 1)) / cols, ch = fh * .26; for (let i = 0; i < 8; i++) { const cx = x + p + (i % cols) * (cw + gp), cy = yy + Math.floor(i / cols) * (ch + gp); box(cx, cy, cw, ch, '#fff'); box(cx, cy, cw, ch * .5, ['#BFD3F2', '#CFE8DA', '#F3DDBE', '#DDD0F0'][i % 4]); box(cx + 6, cy + ch * .62, cw * .6, 4, '#8FA2C2', 2); box(cx + 6, cy + ch * .8, cw * .4, 4, '#C3CEE0', 2); }
+  g.restore(); line(g, [x, y - 9], [x + fw, y - 9], A, 1.6); line(g, [x, y - 13], [x, y - 5], A, 1.6); line(g, [x + fw, y - 13], [x + fw, y - 5], A, 1.6);
+  return `${px} px → repeat(${cols}, 1fr)`;
+}
+// 8) Vizual effektlar: xromakey. Çiziqdan çapda — yaşil fon, öngda — almaştirilgan sahna
+function chroma(g, W, H, t, P) {
+  const cut = P.on ? P.x : W * (.56 + .22 * Math.sin(t * .6)); g.save(); g.beginPath(); g.rect(cut, 0, W - cut, H); g.clip();
+  const sk = g.createLinearGradient(0, 0, 0, H * .8); sk.addColorStop(0, '#1B1F4B'); sk.addColorStop(.55, '#B4477A'); sk.addColorStop(1, '#F6A35C'); g.fillStyle = sk; g.fillRect(0, 0, W, H); dot(g, W * .8, H * .5, H * .1, '#FFE2A8');
+  for (const [c, b, a, q] of [['#5B2B62', .58, .09, 1.7], ['#2E1B45', .68, .07, 2.9]]) { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= 40; i++) { const x = i / 40; g.lineTo(x * W, H * (b - a * Math.abs(Math.sin(x * 5 * q + q)) - .02 * Math.sin(x * 31))); } g.lineTo(W, H); g.fill(); }
+  g.restore(); g.save(); g.beginPath(); g.rect(0, 0, cut, H); g.clip(); g.fillStyle = '#19A85B'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.75)'; for (const [x, y] of [[.12, .2], [.12, .56], [.4, .14], [.86, .2], [.86, .56]]) { g.fillRect(x * W - 6, y * H - 1, 12, 2); g.fillRect(x * W - 1, y * H - 6, 2, 12); } g.restore();
+  // oldingi qatlam: uçar
+  const s = Math.min(W, H) * .0032, cx = W * .56, cy = H * .42 + Math.sin(t * 1.3) * H * .018; g.save(); g.translate(cx, cy); g.scale(s, s); g.rotate(Math.sin(t * .8) * .05);
+  const e = (x, y, a, b, c, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fillStyle = c; g.fill(); };
+  g.fillStyle = '#C9D3E2'; g.beginPath(); g.roundRect(-34, -6, 68, 70, 16); g.fill(); g.fillStyle = '#EEF3FA'; g.beginPath(); g.roundRect(-27, 2, 54, 66, 20); g.fill(); e(-37, 28, 10, 25, '#DCE4F0', .35); e(37, 28, 10, 25, '#DCE4F0', -.35); e(-13, 74, 11, 20, '#DCE4F0', .06); e(13, 74, 11, 20, '#DCE4F0', -.06);
+  g.fillStyle = '#EB622B'; g.beginPath(); g.roundRect(-13, 22, 26, 15, 4); g.fill(); e(0, -30, 35, 33, '#F6F9FD'); e(0, -28, 26, 22, '#1C2A4A'); e(-9, -36, 9, 5, 'rgba(255,255,255,.55)', -.5); g.restore();
+  line(g, [cut, 0], [cut, H], '#fff', 2); dot(g, cut, H * .5, 8, '#fff'); line(g, [cut - 3, H * .5 - 3], [cut - 3, H * .5 + 3], '#33415E', 1.5); line(g, [cut + 3, H * .5 - 3], [cut + 3, H * .5 + 3], '#33415E', 1.5);
+  return `Key: ${Math.round((1 - cut / W) * 100)} %`;
+}
+// 9) Raqamli teleuzatkiç: 64-QAM yulduzçalari. Şovqin köpaysa, nuqtalar qöşni katakka ötib ketadi (xato)
+let gauss = null;
+function qam(g, W, H, t, P, A) {
+  if (!gauss) gauss = Array.from({ length: 1400 }, () => { const r = Math.sqrt(-2 * Math.log(1 - Math.random())), a = Math.random() * TAU; return [r * Math.cos(a), r * Math.sin(a), Math.floor(Math.random() * 64)]; });
+  const db = P.on ? lerp(12, 38, Math.min(1, Math.max(0, P.x / W))) : 26 + 9 * Math.sin(t * .5), sg = Math.sqrt(42 / 10 ** (db / 10) / 2), S = Math.min(W * .6, H * .66), c = S / 8, ox = W * .62 - S / 2, oy = H * .14;
+  g.strokeStyle = 'rgba(234,242,251,.16)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 8; i++) { g.moveTo(ox + i * c, oy); g.lineTo(ox + i * c, oy + S); g.moveTo(ox, oy + i * c); g.lineTo(ox + S, oy + i * c); } g.stroke(); line(g, [ox + S / 2, oy], [ox + S / 2, oy + S], 'rgba(234,242,251,.4)', 1.2); line(g, [ox, oy + S / 2], [ox + S, oy + S / 2], 'rgba(234,242,251,.4)', 1.2);
+  const off = Math.floor(t * 420) % gauss.length; let bad = 0; const N = 760; for (let i = 0; i < N; i++) { const q = gauss[(i + off) % gauss.length], nx = q[0] * sg, ny = q[1] * sg, er = Math.abs(nx) > 1 || Math.abs(ny) > 1, x = ox + ((q[2] % 8) + .5 + nx / 2) * c, y = oy + ((q[2] >> 3) + .5 + ny / 2) * c; if (er) bad++; if (x < ox - 3 || x > ox + S + 3 || y < oy - 3 || y > oy + S + 3) continue; g.fillStyle = er ? '#FF6B6B' : A; g.globalAlpha = .35 + .65 * i / N; g.fillRect(x - 1.4, y - 1.4, 2.8, 2.8); } g.globalAlpha = 1;
+  return `MER ${db.toFixed(0)} dB, ${(bad / N * 100).toFixed(bad ? 1 : 0)} %`;
+}
+
 export const SIMS = {
   'uch-olchovli': { draw: bezier, name: { uz: 'Bezier egri çiziği: de Casteljau quriliși', ru: 'Кривая Безье: построение де Кастельжо', en: 'Bézier curve: de Casteljau construction' }, hint: { uz: 'Boşqaruv nuqtasini suring', ru: 'Двигайте контрольную точку', en: 'Move the control point' } },
   'uslubiy-3d': { draw: sphere, name: { uz: 'Sfera primitivi: segmentlar soni', ru: 'Примитив «сфера»: число сегментов', en: 'Sphere primitive: segment count' }, hint: { uz: 'Öngga suring — segmentlar köpayadi', ru: 'Ведите вправо — сегментов больше', en: 'Move right for more segments' } },
@@ -98,25 +135,37 @@ export const SIMS = {
   opengl: { draw: cube, name: { uz: 'Perspektiv proyeksiya va yoritiş', ru: 'Перспективная проекция и освещение', en: 'Perspective projection and lighting' }, hint: { uz: 'Yoruğlik manbaini suring', ru: 'Двигайте источник света', en: 'Move the light source' } },
   htvt: { draw: stereo, name: { uz: 'Stereojuft va parallaks (anaglif)', ru: 'Стереопара и параллакс (анаглиф)', en: 'Stereo pair and parallax (anaglyph)' }, hint: { uz: 'Çapga-öngga suring — çuqurlik özgaradi', ru: 'Ведите влево-вправо — меняется глубина', en: 'Move left or right to change depth' } },
   golografiya: { draw: fringes, name: { uz: 'Ikki manba interferensiyasi', ru: 'Интерференция двух источников', en: 'Two-source interference' }, hint: { uz: 'Ikkinçi manbani suring', ru: 'Двигайте второй источник', en: 'Move the second source' } },
+  informatika: { make: keyboard, unit: 6, sound: true, name: { uz: 'Klaviatura: har bir belgi — son va bitlar', ru: 'Клавиатура: каждый знак — это число и биты', en: 'Keyboard: every character is a number and bits' }, hint: { uz: 'Tugmalar ustida yuring yoki yozib köring', ru: 'Проведите по клавишам или печатайте', en: 'Sweep over the keys or just type' } },
+  'veb-tizimlari': { draw: responsive, unit: 4, name: { uz: 'Moslaşuvçan sahifa', ru: 'Адаптивная страница', en: 'Responsive page' }, hint: { uz: 'Çapga-öngga suring — ekran kengligi özgaradi', ru: 'Ведите влево-вправо — меняется ширина экрана', en: 'Move left or right to resize the screen' } },
+  'vizual-effektlar': { draw: chroma, unit: 9, name: { uz: 'Xromakey: yaşil fonni almaştiriş', ru: 'Хромакей: замена зелёного фона', en: 'Chroma key: replacing the green screen' }, hint: { uz: 'Çiziqni suring', ru: 'Двигайте линию', en: 'Drag the line' } },
+  'nec-30w': { draw: qam, unit: 14, name: { uz: '64-QAM: signal sifati va xatolar', ru: '64-QAM: качество сигнала и ошибки', en: '64-QAM: signal quality and errors' }, hint: { uz: 'Çapga suring — şovqin va qizil xatolar köpayadi', ru: 'Ведите влево — больше шума и ошибок', en: 'Move left for more noise and errors' } },
 };
 
-export function mountSim(cv, bookId, { reduced = false, accent = '#F59E1B', onInfo } = {}) {
-  const sim = SIMS[bookId] || SIMS['uch-olchovli']; const g = cv.getContext('2d'); const P = { on: false, x: 0, y: 0 };
-  let W = 0, H = 0, raf = 0, vis = true, t0 = performance.now(), last = '';
+export function mountSim(cv, bookId, { reduced = false, accent = '#F59E1B', onInfo, onSound = () => { } } = {}) {
+  const sim = SIMS[bookId]; if (!sim) return null; const g = cv.getContext('2d'); const P = { on: false, x: 0, y: 0 };
+  let W = 0, H = 0, raf = 0, vis = true, over = false, t0 = performance.now(), last = '';
   const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = Math.max(1, r.width); H = Math.max(1, r.height); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const ins = sim.make ? sim.make({ cv, accent, kick, onSound }) : null;
   const frame = (now) => {
     raf = 0; if (!cv.isConnected) return;
-    g.clearRect(0, 0, W, H); const info = sim.draw(g, W, H, reduced && !P.on ? 2.2 : (now - t0) / 1000, P, accent);
+    const act = ins ? ins.busy() : P.on; g.clearRect(0, 0, W, H); const info = ins ? ins.draw(g, W, H, reduced && !act) : sim.draw(g, W, H, reduced && !P.on ? 2.2 : (now - t0) / 1000, P, accent);
     if (info !== last && onInfo) { last = info; onInfo(info); }
-    if (vis && !document.hidden && (!reduced || P.on)) raf = requestAnimationFrame(frame);
+    if (vis && !document.hidden && (!reduced || act)) kick();
   };
-  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  const move = (e) => { const r = cv.getBoundingClientRect(); P.on = true; P.x = e.clientX - r.left; P.y = e.clientY - r.top; kick(); };
-  const leave = () => { P.on = false; kick(); };
+  const pos = (e) => { const r = cv.getBoundingClientRect(); P.x = e.clientX - r.left; P.y = e.clientY - r.top; };
+  const move = (e) => { pos(e); P.on = over = true; if (ins) ins.move(P.x, P.y, e.buttons > 0); kick(); };
+  const down = (e) => { pos(e); P.on = over = true; if (ins) { try { cv.setPointerCapture(e.pointerId); } catch { } ins.down(P.x, P.y); } kick(); };
+  const up = () => { if (ins) ins.up(); kick(); };
+  const leave = () => { P.on = over = false; if (ins) ins.leave(); kick(); };
   const ro = new ResizeObserver(() => { size(); kick(); }); ro.observe(cv);
   const io = new IntersectionObserver((es) => { vis = es[0].isIntersecting; if (vis) kick(); }); io.observe(cv);
-  const onVis = () => { if (!document.hidden) kick(); };
-  cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', move); cv.addEventListener('pointerleave', leave); document.addEventListener('visibilitychange', onVis);
-  size(); kick();
-  return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerdown', move); cv.removeEventListener('pointerleave', leave); document.removeEventListener('visibilitychange', onVis); };
+  const L = [[cv, 'pointermove', move], [cv, 'pointerdown', down], [cv, 'pointerleave', leave], [document, 'visibilitychange', () => { if (!document.hidden) kick(); }]];
+  if (ins) {
+    // sahifadagi boşqa maydonga yozilayotgan, oyna oçiq yoki Ctrl/Alt/Win bosilgan bölsa aralaşmaydi; probel sahifani faqat klaviatura ustida turganda suriltirmaydi
+    const key = (dn) => (e) => { if (!vis || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.scrim')) { if (dn) return; } const a = document.activeElement, own = a === cv || over; if (dn && !own && a && a !== document.body) return; if (dn && a && a !== cv && a.matches('input, textarea, select, [contenteditable]')) return; if (ins.key(e, dn) && dn && own && /^(?: |Backspace|Enter|\/|')$/.test(e.key)) e.preventDefault(); kick(); };
+    L.push([cv, 'pointerup', up], [cv, 'pointercancel', leave], [document, 'keydown', key(true)], [document, 'keyup', key(false)], [window, 'blur', leave]);
+  }
+  L.forEach(([o, n, f]) => o.addEventListener(n, f)); size(); kick();
+  return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); L.forEach(([o, n, f]) => o.removeEventListener(n, f)); if (ins) ins.leave(); };
 }
