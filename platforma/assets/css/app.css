@@ -1108,3 +1108,7 @@ body.shielded:has(.scrim)::after { display: none; }
 @media (max-width: 560px) { .hero-sim[data-sim="informatika"] { aspect-ratio: 1 / 1.08; } }
 .hero-pick .hp { flex: 0 1 46px; min-width: 0; }
 @media (max-width: 560px) { .hero-pick { flex-wrap: wrap; } .hero-pick .hp { flex: 0 0 40px; } }
+
+/* keng sxema: telefonda kiçrayib ketmaydi, yon tomonga suriladi */
+.prose figure.wd > div { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--rline); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px -16px rgba(0, 0, 0, .35); } .prose figure.wd img { display: block; border: 0; border-radius: 0; box-shadow: none; }
+@media (max-width: 560px) { .prose figure.wd img { width: 660px; max-width: none; } }
