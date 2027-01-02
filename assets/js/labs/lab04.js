@@ -2,7 +2,7 @@
 (function () {
   var X = window.X3D, V = X.v, C = LAB.C, f = X.fmt, RAD = Math.PI / 180;
 
-  // tasodifiy sonlar (urugʼli): şovqin sliderni surganda «titramasligi» uçun
+  // tasodifiy sonlar (uruğli): şovqin sliderni surganda «titramasligi» uçun
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function normals(seed, n) {
     var r = rng(seed), out = [];
@@ -12,7 +12,7 @@
   function fin(v) { return isFinite(v) ? v : NaN; }
 
   /* ---------- 1-tajriba: kamera halqalari ---------- */
-  var RCOL = ["#3E63DD", "#2F9E6B", "#E8590C", "#8E4EC6", "#D6336C"];
+  var RCOL = ["#6C9BFF", "#3DD68C", "#FF8A3D", "#B98AF0", "#F2679A"];
   function Rig() { this.visible = true; this.cams = []; this.fov = 60; this.len = 0.5; }
   Rig.prototype.collect = function (S, out) {
     var self = this, th = Math.tan(self.fov * RAD / 2), tv = th * 0.75, l = self.len;
@@ -24,7 +24,7 @@
       var z = 0; P.forEach(function (q) { z += q[2]; }); z /= P.length;
       out.push({ z: z + 1e3, draw: function (c) {
         c.beginPath(); P.forEach(function (q, i) { if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath();
-        c.strokeStyle = "rgba(24,32,47,.18)"; c.lineWidth = 1; c.setLineDash([3, 4]); c.stroke(); c.setLineDash([]);
+        c.strokeStyle = X3D.T.i(.18); c.lineWidth = 1; c.setLineDash([3, 4]); c.stroke(); c.setLineDash([]);
       } });
     });
     self.cams.forEach(function (cam) {
@@ -129,11 +129,7 @@
           L.add(EX.el("div", { class: "legend", html: RCOL.map(function (c, i) { return '<span><i style="background:' + c + '"></i>' + (i + 1) + "-halqa</span>"; }).join("") }), "main");
           L.note("<b>Model:</b> qöşni kameralar orasidagi xorda B = 2·D·sin(Δ/2), kadr kengligi obyektda W = 2·D·tan(FOV/2), qoplaniş p = 1 − B/W = 1 − sin(Δ/2)/tan(FOV/2). Kadr nisbati 4:3 deb olingan; halqalar 10° dan 60° gaçaligi balandlikka teng taqsimlangan. Bu soddalaştirilgan baho (tekis, kameraga perpendikulyar sirt uçun); odatiy tavsiya — qoplaniş 60–80 % dan kam bölmasligi.", "main");
           build();
-          L.tasks([
-            "Kameralar sonini 24 dan 12 ga tuşiring: Δ = 30° va qoplaniş taxminan 55 % ga tuşadi — «yetarli emas».",
-            "Halqalar sonini 4 dan 2 ga tuşiring: halqalar 50° ga uzoqlaşadi va balandlik böyiça qoplaniş taxminan 2 % ga tuşadi. Yana 4 ga qaytaring: taxminan 67 % bölişi kerak.",
-            "Köriş burçagini 40° dan 80° ga özgartiring: Δ ni özgartirmay qoplaniş qanday özgaradi? Masofa D taʼsir qiladimi?"
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -167,7 +163,7 @@
             var A = P.handles[0].p, B = P.handles[1].p, Xp = P.handles[2].p;
             var t = triang(A, B, Xp, st.sig * RAD, Z), r = t.r, i;
             // haqiqiy nurlar (punktir)
-            P.line([A, Xp], "rgba(24,32,47,.35)", 1.5, [5, 5]); P.line([B, Xp], "rgba(24,32,47,.35)", 1.5, [5, 5]);
+            P.line([A, Xp], X3D.T.i(.35), 1.5, [5, 5]); P.line([B, Xp], X3D.T.i(.35), 1.5, [5, 5]);
             var sA = r ? Math.max(r.s, 0.1) : 12, sB = r ? Math.max(r.t, 0.1) : 12;
             P.line([A, [A[0] + t.dA[0] * sA * 1.3, A[1] + t.dA[1] * sA * 1.3]], C.z, 2.5);
             P.line([B, [B[0] + t.dB[0] * sB * 1.3, B[1] + t.dB[1] * sB * 1.3]], C.x, 2.5);
@@ -194,7 +190,7 @@
             var mx = 0; vs.forEach(function (v, k) { if (gs[k] >= 20 && isFinite(v)) mx = Math.max(mx, v); });
             var ymax = Math.max(2, Math.ceil(mx * 1.1 / 5) * 5); if (st.sig === 0) ymax = 2;
             function sx(g) { return pad.l + g / 180 * W; } function sy(v) { return pad.t + H - Math.min(v, ymax) / ymax * H; }
-            c.strokeStyle = "rgba(24,32,47,.12)"; c.lineWidth = 1; c.fillStyle = C.ink3; c.font = "11px Inter, system-ui, sans-serif";
+            c.strokeStyle = X3D.T.i(.12); c.lineWidth = 1; c.fillStyle = C.ink3; c.font = "11px Inter, system-ui, sans-serif";
             for (i = 0; i <= 180; i += 30) { c.beginPath(); c.moveTo(sx(i), pad.t); c.lineTo(sx(i), pad.t + H); c.stroke(); c.fillText(i + "°", sx(i) - 8, h - 14); }
             for (i = 0; i <= 4; i++) { var yv = ymax * i / 4; c.beginPath(); c.moveTo(pad.l, sy(yv)); c.lineTo(pad.l + W, sy(yv)); c.stroke(); c.fillText(f(yv, ymax < 10 ? 1 : 0) + " %", 4, sy(yv) + 4); }
             c.fillStyle = C.ink2; c.fillText("γ — nurlar orasidagi burçak", pad.l + W / 2 - 60, h - 2);
@@ -210,11 +206,7 @@
           L.button("Dastlabki holat", function () { P.handles[0].p = [-3, 0]; P.handles[1].p = [3, 0]; P.handles[2].p = [0, 4]; P.draw(); });
           L.note("Har bir kamera X ga yönalgan nurni σ burçak xatosi bilan «körsatadi» (azimut va balandlik böyiça). Ikki nur umuman kesişmaydi, şuning uçun ularning eng yaqin nuqtalari orasidagi <b>örta nuqta</b> X′ olinadi. Xato taxminan σ·d / sin γ kabi oşadi: baza kiçik (γ → 0°) bölsa, çuqurlik xatosi keskin kattalaşadi. Pastdagi grafik — 300 ta tasodifiy namuna böyiça RMS xato (d = 1 deb).", "main");
           P.draw();
-          L.tasks([
-            "σ = 1° da A va B ni X ga yaqinlaştirib γ ni 10° gaça kiçraytiring: xato qanday özgardi?",
-            "γ ≈ 90° bölganda RMS xatoni γ ≈ 20° dagi xato bilan solişitiring (grafik va körsatkiç).",
-            "σ = 0° qiling: xato nolga tuşadimi? Nima uçun?"
-          ], "b");
+          L.tasks();
         }
       },
       {
@@ -253,7 +245,7 @@
             var pad = { l: 46, r: 12, t: 12, b: 32 }, W = w - pad.l - pad.r, H = h - pad.t - pad.b, i, lo = 0, hi = 6;
             function sx(e) { return pad.l + e / 0.9 * W; } function sy(n) { return pad.t + H - (Math.log10(Math.max(1, n)) - lo) / (hi - lo) * H; }
             c.font = "11px Inter, system-ui, sans-serif";
-            for (i = 0; i <= 6; i++) { c.strokeStyle = "rgba(24,32,47,.12)"; c.beginPath(); c.moveTo(pad.l, sy(Math.pow(10, i))); c.lineTo(pad.l + W, sy(Math.pow(10, i))); c.stroke(); c.fillStyle = C.ink3; c.fillText(["1", "10", "10²", "10³", "10⁴", "10⁵", "10⁶"][i], 6, sy(Math.pow(10, i)) + 4); }
+            for (i = 0; i <= 6; i++) { c.strokeStyle = X3D.T.i(.12); c.beginPath(); c.moveTo(pad.l, sy(Math.pow(10, i))); c.lineTo(pad.l + W, sy(Math.pow(10, i))); c.stroke(); c.fillStyle = C.ink3; c.fillText(["1", "10", "10²", "10³", "10⁴", "10⁵", "10⁶"][i], 6, sy(Math.pow(10, i)) + 4); }
             for (i = 0; i <= 9; i += 3) { c.fillStyle = C.ink3; c.fillText(f(i / 10, 1), sx(i / 10) - 8, h - 16); }
             c.fillStyle = C.ink2; c.fillText("ε", pad.l + W / 2, h - 3); c.fillText("N (log)", pad.l + 4, pad.t + 10);
             [[5, C.teal], [8, C.orange], [rs.s, C.ink]].forEach(function (cfg, k) {
@@ -266,11 +258,7 @@
             c.fillStyle = C.teal; c.fillText("s = 5", pad.l + 70, pad.t + 10); c.fillStyle = C.orange; c.fillText("s = 8", pad.l + 112, pad.t + 10); c.fillStyle = C.ink; c.fillText("● tanlangan s", pad.l + 156, pad.t + 10);
           };
           upd();
-          L.tasks([
-            "Uşbu misolda masofani 50 m dan 100 m ga çiqaring: GSD ikki baravar oşadi (taxminan 27,4 mm/px).",
-            "p = 0,99 va s = 8 da ε ni 0,5 dan 0,3 ga tuşiring: N 1177 dan 78 ga kamayadi. Nima uçun bunçalik keskin?",
-            "Maqsad GSD = 5 mm/px bölsa, kamerani qançalik pastda (taxminan 18,2 m) uçirişingiz kerak?"
-          ], "c");
+          L.tasks();
         }
       }
     ]

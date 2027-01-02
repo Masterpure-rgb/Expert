@@ -58,11 +58,7 @@
           L.button("Vaznlarni 1 ga qaytar", function () { st.W = [1, 1, 1, 1, 1, 1]; sW.set(1, true); P.draw(); });
           L.button("Nuqtalarni tiklaş", function () { setPts(); P.draw(); });
           L.note("Daraja p = 3, 6 ta nuqta, oçiq-tekis tugunlar. R<sub>i</sub>(u) = N<sub>i,p</sub>w<sub>i</sub> / Σ N<sub>j,p</sub>w<sub>j</sub> — ratsional bazis; C(u) = Σ R<sub>i</sub>(u)·P<sub>i</sub>. w<sub>i</sub> > 1 da egri P<sub>i</sub> ga yaqinlaşadi, w<sub>i</sub> < 1 da uzoqlaşadi, w<sub>i</sub> = 0 da P<sub>i</sub> egriga taʼsir qilmaydi.", "main");
-          L.tasks([
-            "P<sub>2</sub> uçun w ni 0 → 1 → 10 qiling va «Egri çiziqdan masofa»ni yozing: qançaga kamayadi? (w = 10 da masofa deyarli 0.)",
-            "w = 0 qöying va nuqtani sudrang: egri çiziq özgaradimi? Nega?",
-            "Ikki qöşni nuqtaga (P<sub>2</sub>, P<sub>3</sub>) w = 5 bering: egri ikkala nuqtaga yaqinlaşadi."
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -89,11 +85,7 @@
           var sI = L.slider({ label: "Tanlangan nuqta i", min: 0, max: 5, step: 1, value: st.sel, nd: 0 }, function (v) { st.sel = v; P.draw(); });
           L.button("Nuqtalarni tiklaş", function () { setPts(); P.draw(); });
           L.note("Tanlangan P<sub>i</sub> ning vazni özgaradi, qolgan vaznlar 1. Masofa — P<sub>i</sub> dan egri çiziqqaçha eng qisqa masofa (egri çiziq 160 nuqtada tekşirildi).", "main");
-          L.tasks([
-            "Masofalarni solişitiring: w = 0,3 → 1 → 2 → 5 da qanday özgaradi? (Monoton kamayadi.)",
-            "P<sub>0</sub> yoki P<sub>5</sub> (uç nuqtalar) ni tanlang: vaznning özgarişi egrining uçiga taʼsir qiladimi? (Yöq — oçiq-tekis egri uçlardan ötadi.)",
-            "P<sub>2</sub> ni sudrang: w = 5 egri çiziq nuqta ketidan qançalik yaqin boradi, w = 0,3 niki-çi?"
-          ], "b");
+          L.tasks();
         }
       },
       {
@@ -108,7 +100,7 @@
             var ctrl = CIRC_P;
             P.line(ctrl, C.ink3, 1.2, [6, 5]);
             var circ = []; for (var k = 0; k <= 200; k++) circ.push([Math.cos(2 * Math.PI * k / 200), Math.sin(2 * Math.PI * k / 200)]);
-            P.line(circ, "rgba(24,32,47,.35)", 1.2);
+            P.line(circ, X3D.T.i(.35), 1.2);
             var ex = sampleCurve(ctrl, circW(S2), p, U, 240), po = sampleCurve(ctrl, null, p, U, 240), cu = sampleCurve(ctrl, circW(st.wc), p, U, 240);
             P.line(po, C.orange, 3, [6, 4]); P.line(cu, C.green, 2.5, [2, 3]); P.line(ex, accent(), 3);
             var e1 = radialErr(ctrl, circW(S2), p, U, 4000), e2 = radialErr(ctrl, null, p, U, 4000), e3 = radialErr(ctrl, circW(st.wc), p, U, 4000);
@@ -118,11 +110,7 @@
           var sw = L.slider({ label: "Burçak nuqtalari vazni w", min: 0.3, max: 1.5, step: 0.01, value: st.wc, nd: 2 }, function (v) { st.wc = v; P.draw(); });
           L.button("w = √2/2 qöyiş", function () { st.wc = S2; sw.set(0.71, true); P.draw(); });
           L.note("Knot vektori U = (0, 0, 0, ¼, ¼, ½, ½, ¾, ¾, 1, 1, 1), vaznlar (1, √2/2, 1, √2/2, 1, √2/2, 1, √2/2, 1). «Xato» — max | ‖C(u)‖ − 1 | (4000 nuqtada). Aniq vaznda xato ~ 10⁻¹⁶ (suzuvçi nuqta yaxlitlaşi), köphadli egri çiziqda ≈ 0,0607 (burçak yönalişida ‖C‖ = 3√2/4 ≈ 1,0607).", "main");
-          L.tasks([
-            "«Xato: aniq» va «Xato: köphadli» qiymatlarini solişitiring: qançaga farq qiladi? (≈ 10⁻¹⁶ va ≈ 0,06.)",
-            "Burçak vaznini 0,60 va 1,00 ga qöying: qaysi holda egri çiziq aylanadan taşqariga çiqadi? (w > √2/2 da taşqariga, w < √2/2 da içkariga.)",
-            "Nega qöşiq (burçak) nuqtalar vazni aynan √2/2 = cos 45°? (9 nuqta: har bir yoy 90° ni qamraydi, cos(90°/2) = √2/2.)"
-          ], "c");
+          L.tasks();
         }
       },
       {
@@ -135,8 +123,8 @@
           var hom = [], flat = [], rays = [], k;
           for (k = 0; k <= 120; k++) { var u = k / 120, q = [0, 0, 0]; for (var i = 0; i < 9; i++) { var b = X.basis(i, p, u, U); q = V.add(q, V.mul(HP[i], b)); } hom.push(q); flat.push([q[0] / q[2], q[1] / q[2], 1]); }
           var plane = [[-1.4, -1.4, 1], [1.4, -1.4, 1], [1.4, 1.4, 1], [-1.4, 1.4, 1]];
-          S.add(new X.Line({ pts: plane, color: "rgba(24,32,47,.35)", lw: 1.2, closed: true }));
-          for (k = 0; k < 24; k++) S.add(new X.Line({ pts: [[0, 0, 0], flat[Math.round(k / 24 * 120)]], color: "rgba(24,32,47,.13)", lw: 1 }));
+          S.add(new X.Line({ pts: plane, color: X3D.T.i(.35), lw: 1.2, closed: true }));
+          for (k = 0; k < 24; k++) S.add(new X.Line({ pts: [[0, 0, 0], flat[Math.round(k / 24 * 120)]], color: X3D.T.i(.13), lw: 1 }));
           S.add(new X.Line({ pts: flat, color: C.z, lw: 3 }));
           S.add(new X.Line({ pts: hom, color: C.orange, lw: 3 }));
           S.add(new X.Points({ pts: HP, color: C.ink, r: 3.5, labels: CIRC_P.map(function (_, i) { return i === 8 ? "" : "P" + i; }) }));
@@ -150,11 +138,7 @@
           L.slider({ label: "Parametr u", min: 0, max: 0.999, step: 0.001, value: st.u, nd: 3 }, function (v) { st.u = v; S.draw(); });
           L.add(EX.el("div", { class: "legend", html: '<span><i style="background:' + C.orange + '"></i>C<sup>w</sup>(u) — 3D köphadli egri</span><span><i style="background:' + C.z + '"></i>C(u) — w = 1 tekislikdagi aylana</span><span><i style="background:' + C.pink + '"></i>Markazdan proyeksiya nuri</span>' }), "main");
           L.note("P<sub>i</sub><sup>w</sup> = (w<sub>i</sub>x<sub>i</sub>, w<sub>i</sub>y<sub>i</sub>, w<sub>i</sub>). C<sup>w</sup>(u) = Σ N<sub>i,p</sub>(u)·P<sub>i</sub><sup>w</sup> — oddiy köphadli B-spline. Proyeksiya: C(u) = (X/W, Y/W) — bu ratsional formulaning özi. Aylana uçun C<sup>w</sup> konus x² + y² = w² da yotadi.", "main");
-          L.tasks([
-            "u slayderini suring: ‖C(u)‖ doim 1 ga tengmi? (Ha — nur w = 1 tekislikda aylanani beradi.)",
-            "Sahnani aylantiring: zarğaldoq egri çiziq qaysi sirtda yotadi? (x² + y² = w² konusida.)",
-            "w(u) ning eng kiçik qiymatini toping. (u = 0,125 da w = (2 + √2)/4 ≈ 0,854.)"
-          ], "d");
+          L.tasks();
         }
       }
     ]

@@ -1,6 +1,6 @@
 /* Expert — 3D modellaştiriş texnologiyalari: umumiy uslub.
    Ğoya: «Studiya boşqaruv xonasi». Atrof — grafit pult (3D muharrir interfeysi), laboratoriya kanvaslari — ramkadagi
-   oq monitorlar. Luğat: XYZ öqlari ranglari, faol obyektning töq sariq konturi, titr («lower third»), tally çiroği. */
+   töq monitorlar. Luğat: XYZ öqlari ranglari, faol obyektning töq sariq konturi, titr («lower third»), tally çiroği. */
 
 /* ---------- şriftlar (öz serverimizda; TeX Gyre Adventor — GUST litsenziyasi, Inter — SIL OFL) ---------- */
 @font-face { font-family: "Adventor"; src: url("../fonts/adventor-bold.woff") format("woff"); font-weight: 700; font-style: normal; font-display: swap; }
@@ -32,8 +32,8 @@
   /* aksent: mavzu blokining yorqin varianti (JS --acc ni örnatadi); standart — faol töq sariq */
   --acc: var(--active);
   --acc-ink: #14171C;
-  /* monitor ekrani (kanvaslar oq) */
-  --screen-ink: #18202F;
+  /* monitor ekrani (kanvaslar töq: x3d.js dagi X.T bilan bir xil) */
+  --screen: #10141B; --screen-ink: #E8ECF4;
   /* eski nomlar — laboratoriya fayllaridagi inline uslublar uçun */
   --bg: var(--room); --card: var(--deck); --line: var(--rule);
   --r1: 4px; --r2: 8px; --r3: 12px;
@@ -267,12 +267,12 @@ input.big-input::placeholder { color: #333A46; }
 .note b { color: var(--ink); }
 
 /* ---------- laboratoriya ---------- */
-/* sahna = monitor: qoronği ramka, oq ekran, pastki ramkada izoh va butun ekran tugmasi */
+/* sahna = monitor: qoronği ramka, töq ekran, pastki ramkada izoh va butun ekran tugmasi */
 .stage {
   position: relative; background: var(--bezel); border: 1px solid var(--rule); border-radius: var(--r3);
   padding: 8px 8px 0; touch-action: none; color: var(--screen-ink);
 }
-.stage canvas { display: block; width: 100%; background: #fff; border-radius: 3px; }
+.stage canvas { display: block; width: 100%; background: var(--screen); border-radius: 3px; }
 .stage-bar { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 2px 0 2px 4px; }
 .stage .hint { flex: 1; min-width: 0; font-size: 12px; line-height: 1.35; color: var(--ink-3); pointer-events: none; }
 .stage .fs {
@@ -280,7 +280,7 @@ input.big-input::placeholder { color: #333A46; }
   color: var(--ink-2); display: grid; place-items: center; cursor: pointer;
 }
 .stage .fs:hover { background: var(--deck-2); border-color: var(--rule-2); color: var(--ink); }
-.stage.sheet { background: #fff; color: var(--screen-ink); border: 8px solid var(--bezel); box-shadow: 0 0 0 1px var(--rule); }
+.stage.sheet { background: var(--screen); color: var(--screen-ink); border: 8px solid var(--bezel); box-shadow: 0 0 0 1px var(--rule); }
 .stage.full { position: fixed; inset: 0; z-index: 60; border-radius: 0; border: 0; display: flex; flex-direction: column; justify-content: center; padding: 10px 10px 0; }
 .stage.full canvas { max-height: calc(100vh - 56px); }
 body.noscroll { overflow: hidden; }
@@ -337,17 +337,37 @@ input[type=range]:focus-visible { outline: 2px solid var(--active); outline-offs
 .tog input:checked { background: var(--acc); }
 .tog input:checked::before { transform: translateX(16px); background: var(--room); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.try-box { margin: 16px 0 0; background: var(--deck); border: 1px solid var(--rule); border-radius: var(--r2); padding: 0 16px; }
-.try-box summary { font-weight: 600; cursor: pointer; padding: 13px 0; min-height: 44px; }
-.try-box[open] summary { border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
-.try { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 10px; }
-.try label { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: var(--ink-2); cursor: pointer; }
-.try input { margin: 2px 0 0; flex: none; }
-.try input:checked + span { color: var(--ink-3); }
+.try-box { background: var(--deck); border: 1px solid var(--rule); border-radius: var(--r2); padding: 14px 16px 16px; }
+.try-box h3 { margin: 0 0 10px; font: 600 15px/1.3 var(--font); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.tk-n { font-weight: 500; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.try-box.all .tk-n { color: var(--ok); }
+.tk { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.tk li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+.tk li > i { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--rule-2); display: grid; place-items: center; font-style: normal; font-weight: 600; font-size: 13px; color: var(--ink-2); }
+.tk li.ok > i { background: var(--ok); border-color: var(--ok); color: var(--room); }
+.tk p { margin: 1px 0 0; }
+.tk li.ok p { color: var(--ink-2); }
+.tk em { display: block; font-style: normal; font-size: 13px; color: var(--warn); }
+.tk em:empty { display: none; }
+.tk small { display: block; margin-top: 5px; font-size: 13.5px; line-height: 1.45; color: var(--ok); }
+.tk-s { margin-top: 8px; }
+.tk-s b { display: block; margin-bottom: 7px; }
+.tk-v { display: grid; gap: 6px; }
+.tk-v button { text-align: left; border: 1px solid var(--rule-2); background: var(--deck-2); color: var(--ink); border-radius: 6px; padding: 9px 12px; min-height: 40px; font: 500 14px/1.35 var(--font); cursor: pointer; }
+.tk-v button:hover { border-color: var(--acc); }
+.tk-v button.bad { opacity: .5; text-decoration: line-through; cursor: default; }
+/* platforma içida: faqat tajriba */
+.embed { --room: #0B1D37; --deck: #10233F; --deck-2: #16304F; --rule: #223F66; --rule-2: #33557F; --bezel: #081529; --screen: #0A1930; --ink-2: #B4C5D8; --ink-3: #8DA1B9; }
+.embed body { --topbar-h: 0px; }
+.embed .topbar, .embed .hero, .embed .trio, .embed .lab-foot { display: none; }
+.embed .lab-page { padding-top: 16px; padding-bottom: 20px; }
+.embed .lead { font-size: 15.5px; margin-bottom: 14px; }
 .lab-foot { margin-top: 26px; color: var(--ink-3); font-size: 14px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
-.lab-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "side" "main"; }
+.lab-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "side" "main" "task"; }
+.lab-right { display: contents; }
+.try-box { grid-area: task; }
 .lab-top { grid-area: top; display: grid; gap: 12px; min-width: 0; }
 .lab-side { grid-area: side; }
 .lab-main { grid-area: main; }
@@ -361,8 +381,10 @@ input[type=range]:focus-visible { outline: 2px solid var(--active); outline-offs
   .hero h1 { font-size: 38px; }
 }
 @media (min-width: 900px) {
-  .lab-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "top side" "main side"; gap: 16px; align-items: start; }
-  .lab-side { position: sticky; top: calc(var(--topbar-h) + 14px); max-height: calc(100vh - var(--topbar-h) - 28px); overflow: auto; }
+  .lab-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "top right" "main right"; gap: 16px; align-items: start; }
+  .lab-right { grid-area: right; display: grid; gap: 16px; align-content: start; }
+  .lab-side, .try-box { grid-area: auto; }
+  .lab-side:empty { display: none; }
 }
 
 /* ---------- öqituvçi paneli ---------- */

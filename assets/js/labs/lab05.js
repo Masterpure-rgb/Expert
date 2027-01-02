@@ -133,7 +133,7 @@
     // yoq tanlangan bölsa — kontur
     if (sel && sel.mode === "f" && sel.id < m.f.length) out.push({ z: 3, draw: function (c) {
       var s = pd.poly[sel.id]; c.beginPath(); s.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath();
-      c.strokeStyle = "#E8590C"; c.lineWidth = 3; c.stroke();
+      c.strokeStyle = "#FF8A3D"; c.lineWidth = 3; c.stroke();
     } });
     if (st.wire) edgeRuns.forEach(function (runs, ei) {
       runs.forEach(function (run) { out.push({ z: 5, draw: function (c) {
@@ -143,7 +143,7 @@
     });
     if (sel && sel.mode === "e" && sel.id < E.length) edgeRuns[sel.id].forEach(function (run) { out.push({ z: 2, draw: function (c) {
       c.beginPath(); run.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
-      c.strokeStyle = "#E8590C"; c.lineWidth = 4.5; c.lineCap = "round"; c.stroke(); c.lineCap = "butt";
+      c.strokeStyle = "#FF8A3D"; c.lineWidth = 4.5; c.lineCap = "round"; c.stroke(); c.lineCap = "butt";
     } }); });
     // normallar
     if (st.fn) m.f.forEach(function (F, fi) {
@@ -165,15 +165,15 @@
     // tanlaş nuqtalari (rejimga qarab)
     if (mode === "v") m.v.forEach(function (p, k) {
       if (!pd.vvis[k]) return; var s = S.project(p, B), on = sel && sel.mode === "v" && sel.id === k;
-      out.push({ z: 0.5, draw: function (c) { c.beginPath(); c.arc(s[0], s[1], on ? 7.5 : 4.2, 0, 7); c.fillStyle = on ? "#E8590C" : "#18202F"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#fff"; c.stroke(); } });
+      out.push({ z: 0.5, draw: function (c) { c.beginPath(); c.arc(s[0], s[1], on ? 7.5 : 4.2, 0, 7); c.fillStyle = on ? "#FF8A3D" : X3D.T.ink; c.fill(); c.lineWidth = 1.5; c.strokeStyle = X3D.T.bg; c.stroke(); } });
     });
     if (mode === "e") pd.emid.forEach(function (s, k) {
       if (!pd.evis[k]) return; var on = sel && sel.mode === "e" && sel.id === k;
-      out.push({ z: 0.5, draw: function (c) { c.beginPath(); c.arc(s[0], s[1], on ? 6 : 3.6, 0, 7); c.fillStyle = on ? "#E8590C" : "#18202F"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#fff"; c.stroke(); } });
+      out.push({ z: 0.5, draw: function (c) { c.beginPath(); c.arc(s[0], s[1], on ? 6 : 3.6, 0, 7); c.fillStyle = on ? "#FF8A3D" : X3D.T.ink; c.fill(); c.lineWidth = 1.5; c.strokeStyle = X3D.T.bg; c.stroke(); } });
     });
     if (mode === "f") pd.fcen.forEach(function (s, k) {
       if (!pd.fvis[k]) return; var on = sel && sel.mode === "f" && sel.id === k;
-      out.push({ z: 0.5, draw: function (c) { c.beginPath(); c.arc(s[0], s[1], on ? 6.5 : 4, 0, 7); c.fillStyle = on ? "#E8590C" : "#0C9488"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#fff"; c.stroke(); } });
+      out.push({ z: 0.5, draw: function (c) { c.beginPath(); c.arc(s[0], s[1], on ? 6.5 : 4, 0, 7); c.fillStyle = on ? "#FF8A3D" : "#2FC7B8"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = X3D.T.bg; c.stroke(); } });
     });
     void self;
   };
@@ -253,14 +253,10 @@
           L.toggle("Qirralarni körsatiş", true, function (v) { ed.flags.wire = v; ed.S.draw(); });
           L.toggle("Yoq normallari", false, function (v) { ed.flags.fn = v; ed.S.draw(); });
           L.toggle("Çöqqi normallari", false, function (v) { ed.flags.vn = v; ed.S.draw(); });
-          L.add(EX.el("div", { class: "legend", html: '<span><i style="background:#0C9488"></i>yoq normali</span><span><i style="background:#8E4EC6"></i>çöqqi normali</span><span><i style="background:#E8590C"></i>tanlangan</span>' }), "main");
+          L.add(EX.el("div", { class: "legend", html: '<span><i style="background:#2FC7B8"></i>yoq normali</span><span><i style="background:#B98AF0"></i>çöqqi normali</span><span><i style="background:#FF8A3D"></i>tanlangan</span>' }), "main");
           ed.setModel("cube");
           L.note("Yoq normali — yoqqa perpendikulyar birlik vektor (Newell usuli). Çöqqi normali — çöqqiga tegişli yoqlar normallarining burçak bilan vaznlangan yiğindisi; «Smooth»da şu normallar yoq içida interpolyatsiya qilinadi, geometriya özgarmaydi.", "main");
-          L.tasks([
-            "Kubda «Vertex» rejimini tanlab bir çöqqini belgilang: valentlik (unga boğlangan qirralar soni) neçta? [3]",
-            "«Çöqqi normallari»ni yoqing va kubni «Smooth» qiling: kub nima uçun «dumaloq» körinadi? Çöqqi normali kubning diagonali böylab yönalganini tekşiring.",
-            "Uy modelida tom yoqlarini «Face» rejimida belgilang: yuzi va normalidagi z-komponenta nima uçun musbat? Gabldagi uçburçak yoqning burçaklari sonini tekşiring."
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -305,11 +301,7 @@
           L.toggle("Yoq normallari", false, function (v) { ed.flags.fn = v; ed.S.draw(); });
           ed.setModel("cube");
           L.note("n burçakli yoqda Extrude va Inset: n ta yangi çöqqi, 2n ta yangi qirra, n ta yangi yon yoq (qopqoq esa eski yoqning ornini egallaydi). Demak ΔV = n, ΔE = 2n, ΔF = n va V − E + F özgarmaydi: yopiq «sfera töpologiyasi»da hamişa 2.", "main");
-          L.tasks([
-            "Kubning yuqori yoqini tanlab, Extrude = 1 «Qöllaş»: V, E, F neçaga özgardi? [8 → 12, 12 → 20, 6 → 10; V − E + F = 2]",
-            "Hozirgi yoqni Inset = 0,4 bilan kiçrayting, «Qöllaş»ni bosing, söng hosil bölgan kiçik yoqni Extrude qiling — yoq «çuqurli quti» ga aylanişini kuzating.",
-            "Uyning gabl uçburçagida Extrude qiling: uçburçak uçun ΔV, ΔE, ΔF neçta? [3, 6, 3]. Eyler yiğindisi yana 2mi?"
-          ], "b");
+          L.tasks();
         }
       }
     ]

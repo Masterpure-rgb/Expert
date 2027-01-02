@@ -37,7 +37,7 @@
     var S = L.scene({ axes: false, dist: 11, aspect: 0.66, target: [0.5, 0, 2.2], gridOpts: { n: 14, step: 1 } });
     var H = house(), tri = new Tri();
     S.add(new X.Mesh({ mesh: H, faceColors: H.colors }));
-    var ghost = S.add(new X.Mesh({ mesh: H, wire: "only", wireColor: "rgba(229,72,77,.8)", lw: 1.5 })); ghost.visible = false;
+    var ghost = S.add(new X.Mesh({ mesh: H, wire: "only", wireColor: "rgba(255,107,111,.8)", lw: 1.5 })); ghost.visible = false;
     S.add(tri);
     var guide = S.add(new X.Line({ pts: [[2, 3, 5], [2, 3, 0]], color: C.ink3, lw: 1.3, dash: [4, 4] }));
     var guide2 = S.add(new X.Line({ pts: [[2, 0, 0], [2, 3, 0], [0, 3, 0]], color: C.ink3, lw: 1.3, dash: [4, 4] }));
@@ -72,11 +72,7 @@
     var lenIn = L.number({ label: "Uzunlik (m) — birliklar konvertatsiyasi", value: 1.75, unit: "m", min: 0, step: 0.05 }, upd);
     L.note("Z-yuqori ↔ Y-yuqori: X atrofida ∓90° buriliş. Matritsaning determinanti −1 bölsa, tizimlar qöl kelişuvi bilan farq qiladi (öng ↔ çap) — bir öq işorasi almaşadi. Unrealda birlik santimetr, qolganlarida odatda metr.");
     upd();
-    L.tasks([
-      "«glTF» ni tanlab P = (2; 3; 5) qöying: glTF koordinatalari (2; 5; −3) ekanini tekşiring. Qaysi koordinata işorasi almaşti?",
-      "«Unreal» ni tanlang: koordinatalar (200; −300; 500) bölişini körib, nima uçun y işorasi teskari va nima uçun sonlar 100 marta katta ekanini tuşuntiring.",
-      "«Xato» tugmasini yoqing: Y-yuqori sonlari Blenderʼda qanday «yotib qolgan» model beradi? (1,75 m ni sm ga hisoblang: 175 sm.)"
-    ], "a");
+    L.tasks();
   }
 
   /* ================= 2: formatlar taqqosi ================= */
@@ -91,7 +87,7 @@
     { id: "geo", n: "Geometriya", v: { fbx: [2, "poligon meshlar"], obj: [2, "poligonlar (v, f)"], gltf: [2, "uçburçak, çiziq, nuqta primitivlari"], usd: [2, "mesh, egri çiziq, nuqtalar va b."], stl: [1, "faqat uçburçaklar"] } },
     { id: "uv", n: "UV", v: { fbx: [2, "bor"], obj: [2, "vt"], gltf: [2, "TEXCOORD_n"], usd: [2, "primvar (st)"], stl: [0, "yöq"] } },
     { id: "nrm", n: "Normallar", v: { fbx: [2, "bor"], obj: [2, "vn"], gltf: [2, "NORMAL (+ TANGENT)"], usd: [2, "bor"], stl: [1, "har uçburçakka bitta yoq normali"] } },
-    { id: "mat", n: "Materiallar", v: { fbx: [2, "Lambert / Phong (PBR toʼliq standartlaşmagan)"], obj: [1, "alohida .mtl faylida (Phong tipi)"], gltf: [2, "PBR metallic-roughness"], usd: [2, "UsdPreviewSurface, MaterialX"], stl: [0, "yöq (rang ham standartda yöq)"] } },
+    { id: "mat", n: "Materiallar", v: { fbx: [2, "Lambert / Phong (PBR töliq standartlaşmagan)"], obj: [1, "alohida .mtl faylida (Phong tipi)"], gltf: [2, "PBR metallic-roughness"], usd: [2, "UsdPreviewSurface, MaterialX"], stl: [0, "yöq (rang ham standartda yöq)"] } },
     { id: "skel", n: "Skelet / skin", v: { fbx: [2, "suyaklar va skinning"], obj: [0, "yöq"], gltf: [2, "skin: JOINTS_0, WEIGHTS_0"], usd: [2, "UsdSkel"], stl: [0, "yöq"] } },
     { id: "morph", n: "Morph target", v: { fbx: [2, "blend shapes"], obj: [0, "yöq"], gltf: [2, "morph targets"], usd: [2, "UsdSkel BlendShape"], stl: [0, "yöq"] } },
     { id: "anim", n: "Animatsiya", v: { fbx: [2, "bor"], obj: [0, "yöq"], gltf: [2, "keyframe: T / R / S va weights"], usd: [2, "vaqt namunalari (time samples)"], stl: [0, "yöq"] } },
@@ -108,18 +104,18 @@
     var card = L.note("", "main"), R = L.readout([["m", "Mos formatlar"], ["k", "Tanlangan talablar"]], "main");
     function ok(fm) { return Object.keys(st.req).every(function (k) { return !st.req[k] || FE.filter(function (e) { return e.id === k; })[0].v[fm.id][0] >= 1; }); }
     function render() {
-      var h = '<table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:center"><thead><tr><th style="text-align:left;padding:4px 2px;font-size:12px;color:#5E6778">Xususiyat (bosing — talab)</th>';
+      var h = '<table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:center"><thead><tr><th style="text-align:left;padding:4px 2px;font-size:12px;color:var(--ink-3)">Xususiyat (bosing — talab)</th>';
       FM.forEach(function (fm) { var on = fm.id === st.fm, mt = ok(fm); h += '<th data-fm="' + fm.id + '" style="padding:5px 1px;cursor:pointer;border-radius:8px 8px 0 0;' + (on ? "background:" + C.violet + ";color:#fff;" : "") + (mt ? "" : "opacity:.35;") + '">' + fm.n + "</th>"; });
       h += "</tr></thead><tbody>";
       FE.forEach(function (e) {
         var rq = !!st.req[e.id];
-        h += '<tr style="border-top:1px solid #DCE1EA' + (rq ? ";background:rgba(142,78,198,.10)" : "") + '"><td data-fe="' + e.id + '" style="text-align:left;padding:7px 2px;cursor:pointer;font-weight:' + (rq ? 800 : 600) + '">' + (rq ? "✔ " : "") + e.n + "</td>";
-        FM.forEach(function (fm) { var v = e.v[fm.id], mt = ok(fm); h += '<td style="font-size:17px;color:' + SCOL[v[0]] + ";" + (mt ? "" : "opacity:.35;") + (fm.id === st.fm ? "background:rgba(142,78,198,.08);" : "") + '">' + SYM[v[0]] + "</td>"; });
+        h += '<tr style="border-top:1px solid var(--line)' + (rq ? ";background:rgba(185,138,240,.10)" : "") + '"><td data-fe="' + e.id + '" style="text-align:left;padding:7px 2px;cursor:pointer;font-weight:' + (rq ? 800 : 600) + '">' + (rq ? "✔ " : "") + e.n + "</td>";
+        FM.forEach(function (fm) { var v = e.v[fm.id], mt = ok(fm); h += '<td style="font-size:17px;color:' + SCOL[v[0]] + ";" + (mt ? "" : "opacity:.35;") + (fm.id === st.fm ? "background:rgba(185,138,240,.08);" : "") + '">' + SYM[v[0]] + "</td>"; });
         h += "</tr>";
       });
-      h += '<tr style="border-top:1px solid #DCE1EA"><td style="text-align:left;padding:7px 2px;font-weight:600">Fayl turi</td>';
-      FM.forEach(function (fm) { h += '<td style="font-size:10.5px;color:#4A5468;padding:2px;' + (ok(fm) ? "" : "opacity:.35;") + '">' + fm.file + "</td>"; });
-      h += '</tr></tbody></table><div style="font-size:12px;color:#4A5468;padding:6px 2px 2px"><span style="color:' + SCOL[2] + '">●</span> qöllab-quvvatlaydi &nbsp; <span style="color:' + SCOL[1] + '">▲</span> qisman / kengaytma bilan &nbsp; <span style="color:' + SCOL[0] + '">○</span> yöq</div>';
+      h += '<tr style="border-top:1px solid var(--line)"><td style="text-align:left;padding:7px 2px;font-weight:600">Fayl turi</td>';
+      FM.forEach(function (fm) { h += '<td style="font-size:10.5px;color:var(--ink-2);padding:2px;' + (ok(fm) ? "" : "opacity:.35;") + '">' + fm.file + "</td>"; });
+      h += '</tr></tbody></table><div style="font-size:12px;color:var(--ink-2);padding:6px 2px 2px"><span style="color:' + SCOL[2] + '">●</span> qöllab-quvvatlaydi &nbsp; <span style="color:' + SCOL[1] + '">▲</span> qisman / kengaytma bilan &nbsp; <span style="color:' + SCOL[0] + '">○</span> yöq</div>';
       box.innerHTML = h;
       var fmo = FM.filter(function (q) { return q.id === st.fm; })[0], yes = [], part = [], no = [];
       FE.forEach(function (e) { var v = e.v[fmo.id]; (v[0] === 2 ? yes : v[0] === 1 ? part : no).push(e); });
@@ -140,11 +136,7 @@
     L.button("Talablarni tozalaş", function () { st.req = {}; render(); }, "ghost");
     L.note("Ustun sarlavhasini bosing — format haqida batafsil maʼlumot; qator nomini bosing — «şu xususiyat kerak» talabi: mos kelmaydigan formatlar xiralaşadi. glTF 2.0 da yoruğlik standart yadrosida yöq (KHR_lights_punctual kengaytmasi); OBJ da materiallar alohida MTL faylida; STL — faqat uçburçaklar.");
     render();
-    L.tasks([
-      "Talab: «Skelet / skin» va «Animatsiya» — qaysi formatlar qoladi? [FBX, glTF, USD]",
-      "«Yoruğlik» ni qöşing: glTF nima uçun «qisman» (▲) deb belgilangan? Karta matnini oqing.",
-      "3D bosib çiqariş uçun STL ni tanlab, nimalar saqlanmasligini sanang. Qaysi formatlar birlikni faylning özida saqlaydi? [FBX, glTF, USD]"
-    ], "b");
+    L.tasks();
   }
 
   /* ================= 3: glTF tuzilişi ================= */
@@ -204,19 +196,19 @@
         var p = BM[a[0]], q = BM[a[1]], x1, y1, x2, y2;
         if (p.y === q.y) { x1 = p.x + p.w; y1 = p.y + 17; x2 = q.x; y2 = q.y + 17; }
         else { x1 = p.x + p.w / 2; y1 = p.y + 34; x2 = q.x + q.w / 2; y2 = q.y; if (a[0] === "tex") { x1 = p.x + (a[1] === "img" ? 36 : 114); } }
-        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = "#7A8396"; c.lineWidth = 1.6; c.setLineDash(BM[a[1]].opt ? [4, 3] : []); c.stroke(); c.setLineDash([]);
-        var an = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 7 * Math.cos(an - 0.45), y2 - 7 * Math.sin(an - 0.45)); c.lineTo(x2 - 7 * Math.cos(an + 0.45), y2 - 7 * Math.sin(an + 0.45)); c.closePath(); c.fillStyle = "#7A8396"; c.fill();
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = X3D.T.ink3; c.lineWidth = 1.6; c.setLineDash(BM[a[1]].opt ? [4, 3] : []); c.stroke(); c.setLineDash([]);
+        var an = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 7 * Math.cos(an - 0.45), y2 - 7 * Math.sin(an - 0.45)); c.lineTo(x2 - 7 * Math.cos(an + 0.45), y2 - 7 * Math.sin(an + 0.45)); c.closePath(); c.fillStyle = X3D.T.ink3; c.fill();
       });
       BOX.forEach(function (b) {
         var on = b.id === st.sel, col = b.k === "g" ? C.z : C.violet;
-        c.fillStyle = on ? col : (b.k === "g" ? "#E8EDFB" : "#F1E8F9");
+        c.fillStyle = on ? col : (b.k === "g" ? "#1C2740" : "#2A2038");
         c.strokeStyle = col; c.lineWidth = on ? 3 : 1.5; c.setLineDash(b.opt ? [5, 3] : []);
         c.beginPath(); c.roundRect ? c.roundRect(b.x, b.y, b.w, 34, 8) : c.rect(b.x, b.y, b.w, 34); c.fill(); c.stroke(); c.setLineDash([]);
-        c.fillStyle = on ? "#fff" : "#18202F"; c.font = "800 13px Inter, system-ui, sans-serif"; c.textAlign = "center"; c.fillText(b.t, b.x + b.w / 2, b.y + 15);
-        c.font = "10px Inter, system-ui, sans-serif"; c.fillStyle = on ? "#fff" : "#4A5468"; c.fillText(b.s, b.x + b.w / 2, b.y + 28, b.w - 6);
+        c.fillStyle = on ? X3D.T.bg : X3D.T.ink; c.font = "800 13px Inter, system-ui, sans-serif"; c.textAlign = "center"; c.fillText(b.t, b.x + b.w / 2, b.y + 15);
+        c.font = "10px Inter, system-ui, sans-serif"; c.fillStyle = on ? X3D.T.bg : X3D.T.ink2; c.fillText(b.s, b.x + b.w / 2, b.y + 28, b.w - 6);
       });
       c.textAlign = "left"; c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = C.violet; c.fillText("ixtiyoriy (punktir)", 192, 150);
-      c.fillStyle = C.z; c.fillText("geometriya zanjiri", 192, 18); c.fillStyle = "#7A8396"; c.fillText("Qutini bosing", 192, 36);
+      c.fillStyle = C.z; c.fillText("geometriya zanjiri", 192, 18); c.fillStyle = X3D.T.ink3; c.fillText("Qutini bosing", 192, 36);
       c.restore();
     };
     cv.canvas.addEventListener("pointerdown", function (e) {
@@ -248,11 +240,7 @@
     R.setMany({ j: f(g.jp, 0) + " bayt", b: f(g.bin, 0) + " bayt", t: f(g.total, 0) + " bayt" });
     L.note("Yöl: <b>scene → node → mesh → primitive → accessor → bufferView → buffer</b>. Material zanjiri: <b>material → texture → image + sampler</b>. Hamma boğlaniş — massivdagi indekslar. GLB = 12 bayt sarlavha + JSON bölagi + BIN bölagi; JSON uzunligi probellar bilan 4 ga töldiriladi.", "main");
     select("acc");
-    L.tasks([
-      "«accessor» ni bosing: JSON da componentType, count, type va min/max satrlari ajratiladi. Nima uçun count = 3, byteLength esa 36?  [3 çöqqi × 3 float × 4 bayt]",
-      "«buffer» dan «scene» gaça yurib çiqing: qaysi maydonlar keyingi qutiga indeks bilan işora qiladi? (mesh, bufferView, buffer…)",
-      "GLB tuzilişida sarlavhadagi «length» maydoni qaysi uç qismning yiğindisi? [12 + (8 + JSON) + (8 + BIN)]"
-    ], "c");
+    L.tasks();
   }
 
   LAB.start({

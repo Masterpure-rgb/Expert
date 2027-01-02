@@ -106,17 +106,17 @@
             } else {
               var sp = SIDE.map(function (p) { return [X_(p[0]), Y_(p[1])]; }); catmull(c, sp, true);
             }
-            c.fillStyle = "#F3D9C4"; c.fill(); c.strokeStyle = C.ink2; c.lineWidth = 2; c.stroke();
+            c.fillStyle = "#F3D9C4"; c.fill(); c.strokeStyle = "#5B4536"; c.lineWidth = 2; c.stroke();
             // quloq (qoş çizig: qoş va burun asosi oraliğida)
             c.fillStyle = "#EBC9AE"; c.lineWidth = 1.5;
             if (front) { [-1, 1].forEach(function (s) { c.beginPath(); c.ellipse(X_(s * (W / 2 + 0.025)), Y_(0.5), 0.045 * sc, 0.17 * sc, 0, 0, 7); c.fill(); c.stroke(); }); }
             else { c.beginPath(); c.ellipse(X_(-0.05), Y_(0.5), 0.07 * sc, 0.17 * sc, 0, 0, 7); c.fill(); c.stroke(); }
             // yuz aʼzolari
-            c.strokeStyle = C.ink; c.lineWidth = 1.8;
+            c.strokeStyle = "#2B211B"; c.lineWidth = 1.8;
             if (front) {
               [-1, 1].forEach(function (s) {
                 c.beginPath(); c.ellipse(X_(s * e), Y_(YE), e / 2 * sc, 0.2 * e * sc, 0, 0, 7); c.fillStyle = "#fff"; c.fill(); c.stroke();
-                c.beginPath(); c.arc(X_(s * e), Y_(YE), 0.14 * e * sc, 0, 7); c.fillStyle = C.ink; c.fill();
+                c.beginPath(); c.arc(X_(s * e), Y_(YE), 0.14 * e * sc, 0, 7); c.fillStyle = "#2B211B"; c.fill();
                 c.beginPath(); c.moveTo(X_(s * e - e * 0.55), Y_(2 / 3 + 0.01)); c.quadraticCurveTo(X_(s * e), Y_(2 / 3 + 0.05), X_(s * e + e * 0.55), Y_(2 / 3 + 0.01)); c.stroke();
               });
               c.beginPath(); c.moveTo(X_(-e * 0.18), Y_(YE - 0.05)); c.lineTo(X_(-e * 0.28), Y_(1 / 3 + 0.02)); c.quadraticCurveTo(X_(-e * 0.5), Y_(1 / 3 - 0.02), X_(-e * 0.5), Y_(1 / 3 - 0.005));
@@ -125,7 +125,7 @@
               c.beginPath(); c.moveTo(X_(-e), Y_(2 / 9)); c.quadraticCurveTo(X_(0), Y_(2 / 9 - 0.035), X_(e), Y_(2 / 9)); c.lineWidth = 2.4; c.stroke();
             } else {
               c.beginPath(); c.ellipse(X_(0.32), Y_(YE), 0.075 * sc, 0.045 * sc, 0, 0, 7); c.fillStyle = "#fff"; c.fill(); c.stroke();
-              c.beginPath(); c.arc(X_(0.36), Y_(YE), 0.03 * sc, 0, 7); c.fillStyle = C.ink; c.fill();
+              c.beginPath(); c.arc(X_(0.36), Y_(YE), 0.03 * sc, 0, 7); c.fillStyle = "#2B211B"; c.fill();
               c.beginPath(); c.moveTo(X_(0.52), Y_(0.22)); c.lineTo(X_(0.44), Y_(0.22)); c.lineWidth = 2.4; c.stroke();
             }
             // yöl-yöriq çiziqlari
@@ -133,11 +133,11 @@
             function hline(y, col, label, dash, x1) { c.beginPath(); c.moveTo(6, Y_(y)); c.lineTo(w - 6, Y_(y)); c.strokeStyle = col; c.setLineDash(dash || [6, 4]); c.stroke(); c.setLineDash([]); c.fillStyle = col; c.fillText(label, 8, Y_(y) - 4); }
             if (st.thirds) {
               hline(1, C.x, "Soç çiziği"); hline(2 / 3, C.x, "Qoş (1/3)"); hline(1 / 3, C.x, "Burun asosi (2/3)"); hline(0, C.x, "Iyak");
-              c.fillStyle = "rgba(229,72,77,.9)"; c.textAlign = "right"; [5 / 6, 1 / 2, 1 / 6].forEach(function (y) { c.fillText("1/3", w - 8, Y_(y) + 4); }); c.textAlign = "start";
+              c.fillStyle = "rgba(255,107,111,.9)"; c.textAlign = "right"; [5 / 6, 1 / 2, 1 / 6].forEach(function (y) { c.fillText("1/3", w - 8, Y_(y) + 4); }); c.textAlign = "start";
             }
             if (st.eyeline) { hline(YE, C.z, "", [2, 3]); c.fillStyle = C.z; c.fillText("Köz çiziği (boş yarmi)", 8, Y_(YE) + 13); hline(HH, C.z, "Boş tepasi", [2, 3]); }
             if (st.ear) {
-              c.fillStyle = "rgba(232,89,12,.14)"; c.fillRect(front ? X_(-W / 2 - 0.2) : X_(-0.5), Y_(2 / 3), front ? (W + 0.4) * sc : 0.75 * sc, sc / 3);
+              c.fillStyle = "rgba(255,138,61,.14)"; c.fillRect(front ? X_(-W / 2 - 0.2) : X_(-0.5), Y_(2 / 3), front ? (W + 0.4) * sc : 0.75 * sc, sc / 3);
               c.fillStyle = C.orange; c.fillText("quloq: qoş ↔ burun asosi", 8, Y_(0.5) + 4);
             }
             if (st.five && front) {
@@ -160,11 +160,7 @@
           L.slider({ label: "Köz kengligi (F ning uluşi)", min: 0.1, max: 0.22, step: 0.002, value: st.e, nd: 3 }, function (v) { st.e = v; cv.redraw(); });
           L.note("Stilizatsiya qoidalari: yuz balandligi F (soç çiziğidan iyakkaça) uç teng qismga bölinadi — soç çiziği, qoş çiziği, burun asosi, iyak. Köz çiziği boş balandligining (tepadan iyakkaça) taxminan yarmida; yuz kengligi ≈ 5 köz kengligi (köz orasi = bitta köz). Quloq qoş va burun asosi oraliğida. Boş balandligi bu çizmada 1,25 F deb olingan. Bu taxminiy yöl-yöriq, qatʼiy qonun emas.", "main");
           cv.redraw();
-          L.tasks([
-            "Hamma çiziqni yoqing: burun asosi va qoş çiziği yuzni uç teng qismga böladimi? (Har biri 1/3.)",
-            "«Yon» körinişga ötib quloq oraliğini yoqing: quloq qaysi ikki çiziq oraliğida?",
-            "Yuz kengligini 0,78 qilib, köz kengligini 0,156 ga qöying: nisbat 5 ga teng bölişini körsatkiçdan tekşiring. Köz kengligini 0,12 ga tuşiring — beş köz qoidasi bajariladimi?"
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -174,7 +170,7 @@
           var st = { n: 2, eyes: true, mouth: true, blink: 0, smile: 0 };
           var S = L.scene({ dist: 3.5, yaw: -1.35, pitch: 0.12, axes: false, grid: false, aspect: 1, target: [0, 0, 0] });
           var base = X.mesh.uvSphere(28, 16, 1), dirs = base.v.map(dirAzEl);
-          var mesh = S.add(new X.Mesh({ mesh: { v: [], f: base.f }, color: "#EBC9A8", edge: "rgba(24,32,47,.22)" }));
+          var mesh = S.add(new X.Mesh({ mesh: { v: [], f: base.f }, color: "#EBC9A8", edge: X3D.T.i(.22) }));
           var lp = S.add(new Loops());
           var R = L.readout([["v", "Tör: V"], ["e", "E"], ["fc", "F"], ["l", "Halqalar"]], "main");
           function loopPts(azc, elc, ra, re, ex) {
@@ -202,16 +198,12 @@
           L.add(EX.el("div", { class: "legend", html: '<span><i style="background:' + C.z + '"></i>Köz halqalari</span><span><i style="background:' + C.x + '"></i>Oğiz halqasi</span>' }), "main");
           L.note("Köz va oğiz atrofidagi muşaklar halqasimon (orbicularis oculi, orbicularis oris). Tör qirralari ham şu halqalar böylab ötsa, qisiliş va tabassum paytida sirt tabiiy burişadi; qirralar «töğri» çiziq böylab kesişsa, qatlam körinişi buziladi. Bu yerda sfera asosidagi sodda stilizatsiya: halqalar sirt ustiga sxematik çizilgan.", "main");
           upd();
-          L.tasks([
-            "Halqalar sonini 1 dan 3 ga özgartiring: köz va oğiz atrofida nima özgaradi?",
-            "«Tabassum» slayderini 1 ga qöyib, qizil halqalar oğiz burçaklarida qanday özgarganini kuzating.",
-            "«Köz qisiş» ni oşiring: kök halqalar qanday siqiladi? Sahnani aylantirib, yon tomondan qarang."
-          ], "b");
+          L.tasks();
         }
       },
       {
         name: "Barmoq böğimi (skinning)",
-        lead: "Ikkita suyakli nay (barmoq) böğimda egiladi. Çap tomonda böğimda faqat 1 halqa, ong tomonda — 5 halqa. Egilişni oşirib, hajm yöqotilişini solişitiring.",
+        lead: "Ikkita suyakli nay (barmoq) böğimda egiladi. Yuqorida böğimda faqat 1 halqa, pastda — 5 halqa. Egilişni oşirib, hajm yöqotilişini solişitiring.",
         build: function (L) {
           var st = { th: 90 };
           var Z1 = 1.55, Z5 = -1.55;
@@ -232,7 +224,7 @@
             var pad = { l: 40, r: 12, t: 16, b: 32 }, W = w - pad.l - pad.r, H = h - pad.t - pad.b, i;
             function sx(s) { return pad.l + (s + TL) / (2 * TL) * W; } function sy(v) { return pad.t + H - v * H; }
             c.font = "11px Inter, system-ui, sans-serif"; c.lineWidth = 1;
-            for (i = 0; i <= 4; i++) { c.strokeStyle = "rgba(24,32,47,.10)"; c.beginPath(); c.moveTo(pad.l, sy(i / 4)); c.lineTo(pad.l + W, sy(i / 4)); c.stroke(); c.fillStyle = C.ink3; c.fillText(f(i / 4, 2), 6, sy(i / 4) + 4); }
+            for (i = 0; i <= 4; i++) { c.strokeStyle = X3D.T.i(.10); c.beginPath(); c.moveTo(pad.l, sy(i / 4)); c.lineTo(pad.l + W, sy(i / 4)); c.stroke(); c.fillStyle = C.ink3; c.fillText(f(i / 4, 2), 6, sy(i / 4) + 4); }
             for (i = -1.5; i <= 1.5; i += 0.5) { c.fillStyle = C.ink3; c.fillText(f(i, 1), sx(i) - 8, h - 16); }
             c.fillStyle = C.ink2; c.fillText("s — suyak öqi böylab vaziyat (böğim s = 0)", pad.l + 4, h - 3); c.fillText("w₂", 10, pad.t + 4);
             [[1, C.orange], [5, C.z]].forEach(function (cfg) {
@@ -252,14 +244,10 @@
             S.draw(); wp.redraw();
           }
           L.slider({ label: "Egiliş burçagi θ", min: 0, max: 150, step: 1, value: st.th, nd: 0, unit: "°" }, function (v) { st.th = v; upd(); });
-          L.add(EX.el("div", { class: "legend", html: '<span><i style="background:#3E63DD"></i>1-suyak vazni (w₁ = 1)</span><span><i style="background:#E5484D"></i>2-suyak vazni (w₂ = 1)</span><span>qora çiziq — suyaklar</span>' }), "main");
+          L.add(EX.el("div", { class: "legend", html: '<span><i style="background:#6C9BFF"></i>1-suyak vazni (w₁ = 1)</span><span><i style="background:#FF6B6F"></i>2-suyak vazni (w₂ = 1)</span><span>oq çiziq — suyaklar</span>' }), "main");
           L.note("Çiziqli aralaş skinning: <b>v′ = Σ w<sub>i</sub> M<sub>i</sub> v</b>, ikki suyakda v′ = (1 − w)·M<sub>1</sub>v + w·M<sub>2</sub>v, w<sub>1</sub> + w<sub>2</sub> = 1. M<sub>1</sub> = I, M<sub>2</sub> — böğim atrofida θ burçakka aylantiriş; w₂ ≈ (s + 0,5)/1 ([−0,5; 0,5] oraliğida çiziqli). Böğim halqasida w = 0,5 bölgani uçun nuqta ikki aylantirilgan holatning örtasiga tuşadi — kesim cos(θ/2) marta kiçrayadi. 1 halqada bu «tarang» kiçrayiş uzun bölakka yoyilib qoladi, 5 halqada esa vazn yumşoq özgaradi va hajm kamroq yöqoladi. Hajm yopiq tör böyiça hisoblangan; çiziqli aralaş skinningda hajm töliq saqlanmaydi (buning uçun masalan dual quaternion skinning qöllanadi).", "main");
           upd();
-          L.tasks([
-            "θ = 90° qiling: hajm 1 halqada ≈ 87,5 %, 5 halqada ≈ 93,5 % bölişini körsatkiçdan tekşiring.",
-            "θ = 150° ga çiqaring: ikkala variantda ham hajm yöqotilişini solişitiring (≈ 76,7 % va ≈ 87,9 %). Böğim sirti qanday körinadi?",
-            "Vazn grafigiga qarang: 1 halqada w₂ böğimda sakrab (0 → 0,5 → 1) özgaradi, 5 halqada esa silliq. Rang nuqtalari (kök → qizil) buni tasdiqlaydimi?"
-          ], "c");
+          L.tasks();
         }
       }
     ]

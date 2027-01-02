@@ -57,7 +57,7 @@
     var S = L.scene({ dist: 4.2, pitch: 0.7, yaw: -0.7, aspect: 0.78, gridOpts: { n: 12, step: 0.5 } });
     var poly = S.add(new X.Mesh({ mesh: X.mesh.torus(16, 8, TR, Tr), wire: false }));
     var cage = X.mesh.torus(8, 5, TR, Tr);
-    var sub = S.add(new X.Mesh({ mesh: cage, edge: false })), cageW = S.add(new X.Mesh({ mesh: cage, wire: "only", wireColor: "rgba(232,89,12,.8)", lw: 1.2 }));
+    var sub = S.add(new X.Mesh({ mesh: cage, edge: false })), cageW = S.add(new X.Mesh({ mesh: cage, wire: "only", wireColor: "rgba(255,138,61,.8)", lw: 1.2 }));
     var vox = S.add(new X.Mesh({ mesh: { v: [], f: [] }, edge: "rgba(24,32,60,.35)", lw: 0.5, color: "#B9D8C8" }));
     var cloud = S.add(new Cloud());
     var st = { mode: "poly", M: 16, m: 8, lvl: 2, cage: true, N: 20, np: 1000 }, groups = {};
@@ -104,11 +104,7 @@
     ["subd", "vox", "pts"].forEach(function (k) { groups[k].hidden = true; });
     L.note("Bir xil tor (R = 1, r = 0,4): aniq hajmi V = 2π²Rr² ≈ " + f(VOL, 3) + ", yuzi A = 4π²Rr ≈ " + f(AREA, 2) + ". Har bir usul uni boşqaça yaqinlaştiradi: yoqlar, silliq sirt, kataklar yoki nuqtalar.", "main");
     update();
-    L.tasks([
-      "Polygonal rejimda M va m ni 4 va 3 dan 48 va 16 gaça oşiring: hajm xatosi qanday özgaradi? [kamayadi, ≈ 0 ga yaqinlaşadi]",
-      "Subdivision: darajani 0 → 3 qiling va yoqlar sonini yozing. [40 → 160 → 640 → 2560]",
-      "Voksellarda N = 12 va N = 24 ni soliştiring: voksel hajmi 8 marta kamayganda oçiq yoqlar taxminan neça marta köpayadi? [≈ 4 marta — yuzaga proporsional]"
-    ], "a");
+    L.tasks();
   }
 
   /* ---------- 2-tab: SDF va silliq birlaşma ---------- */
@@ -146,8 +142,8 @@
       var img = octx.createImageData(150, 90), D = img.data, ix, iy;
       for (iy = 0; iy < 90; iy++) for (ix = 0; ix < 150; ix++) {
         var x = -WX + (ix + .5) / 150 * 2 * WX, y = WY - (iy + .5) / 90 * 2 * WY, v = F(x, y), p = (iy * 150 + ix) * 4, r, g, b;
-        if (v < 0) { var t = Math.min(1, -v / st.r); r = 190 - 120 * t; g = 205 - 100 * t; b = 250 - 40 * t; }
-        else { var band = (Math.floor(v / 0.25) % 2 === 0) ? 1 : 0.93, t2 = Math.min(1, v / 3); r = (255 - 25 * t2) * band; g = (240 - 40 * t2) * band; b = (225 - 20 * t2) * band; }
+        if (v < 0) { var t = Math.min(1, -v / st.r); r = 74 - 34 * t; g = 112 - 50 * t; b = 214 - 84 * t; }
+        else { var band = (Math.floor(v / 0.25) % 2 === 0) ? 1 : 0.8, t2 = Math.min(1, v / 3); r = (64 - 38 * t2) * band; g = (48 - 22 * t2) * band; b = (44 - 10 * t2) * band; }
         D[p] = r; D[p + 1] = g; D[p + 2] = b; D[p + 3] = 255;
       }
       octx.putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, w, h);
@@ -157,7 +153,7 @@
         c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
       }
       var hard = function (x, y) { return Math.min(Math.hypot(x - a1, y) - st.r, Math.hypot(x - a2, y) - st.r); };
-      drawSeg(contour(hard, -WX, WX, -WY, WY, 90, 54), "rgba(24,32,47,.55)", 1.5, [5, 4]);
+      drawSeg(contour(hard, -WX, WX, -WY, WY, 90, 54), X3D.T.i(.55), 1.5, [5, 4]);
       drawSeg(contour(F, -WX, WX, -WY, WY, 150, 90), C.x, 3.2);
       [a1, a2].forEach(function (a) { var p = toS([a, 0]); c.beginPath(); c.arc(p[0], p[1], 3.5, 0, 7); c.fillStyle = C.ink; c.fill(); });
       var mid = F(0, 0);
@@ -169,11 +165,7 @@
     L.slider({ label: "Silliqlik k (smooth union)", min: 0, max: 2, step: 0.05, value: st.k, nd: 2 }, function (v) { st.k = v; cv.redraw(); });
     L.slider({ label: "Radius r (ikkalasi uçun)", min: 0.4, max: 1.4, step: 0.05, value: st.r, nd: 2 }, function (v) { st.r = v; cv.redraw(); });
     L.note("Har bir şar — masofa funksiyasi (SDF): f<sub>i</sub>(p) = |p − c<sub>i</sub>| − r. Qattiq birlaşma: min(f<sub>1</sub>, f<sub>2</sub>). Silliq birlaşma (polinomial smin): h = max(k − |a − b|, 0)/k, smin(a, b) = min(a, b) − h²·k/4. Sirt — f = 0 izoçiziği (marching squares).", "main");
-    L.tasks([
-      "k = 0 qilib d ni 2 dan kattalaştiring va kamaytiring: şarlar aynan qaçon tegadi? [d = 2r = 2]",
-      "k = 0,8 va r = 1: ikki şar qaçondan boşlab qöşila boşlaydi? [d* = 2r + k/2 = 2,4]. «f (örta nuqtada)» ning işorasi qanday özgaradi?",
-      "d = 2,6 da k ni 0 dan 2 gaça oşiring: ajralgan şarlar qöşilib, «böyin» hosil bölişini kuzating."
-    ], "b");
+    L.tasks();
   }
 
   LAB.start({

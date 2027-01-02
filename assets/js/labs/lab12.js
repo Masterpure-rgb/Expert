@@ -63,7 +63,7 @@
       var col = "rgb(" + cols[fi].map(function (c) { return Math.round(Math.min(255, c * k)); }).join(",") + ")";
       out.push({ z: z, draw: function (c) {
         c.beginPath(); face.forEach(function (kk, i) { var q = P[kk]; if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath();
-        c.fillStyle = col; c.fill(); c.strokeStyle = "rgba(24,32,47,.16)"; c.lineWidth = 0.6; c.stroke();
+        c.fillStyle = col; c.fill(); c.strokeStyle = X3D.T.i(.16); c.lineWidth = 0.6; c.stroke();
       } });
     });
   };
@@ -94,9 +94,9 @@
               for (k = 0; k <= 80; k++) {
                 var t2 = k / 80, q = X.bezier(pp, t2), a = d1(pp, t2), v = Math.hypot(a[0], a[1]) || 1, nl = [-a[1] / v, a[0] / v], kk = kapS(pp, t2);
                 var len = Math.max(-2.2, Math.min(2.2, -kk * st.scale)), e = [q[0] + nl[0] * len, q[1] + nl[1] * len];
-                P.line([q, e], "rgba(214,51,108,.55)", 1); env.push(e);
+                P.line([q, e], "rgba(242,103,154,.55)", 1); env.push(e);
               }
-              P.line(env, "rgba(214,51,108,.9)", 1.8);
+              P.line(env, "rgba(242,103,154,.9)", 1.8);
             }
             P.line(pp, C.ink3, 1.2, [6, 5]);
             P.line(curve, getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || C.violet, 3.5);
@@ -121,11 +121,7 @@
           L.slider({ label: "Taroq masştabi", min: 0.2, max: 3, step: 0.1, value: st.scale, nd: 1 }, function (v) { st.scale = v; P.draw(); });
           L.button("Nuqtalarni tiklaş", function () { setPts(); P.draw(); });
           L.note("T = r′/|r′|, N = T ni +90° ga burişdan (çap tomon). κ = (x′y″ − y′x″)/(x′² + y′²)<sup>3/2</sup>, R = 1/|κ|, markaz = r + N/κ. κ > 0 — egri çiziq çapga buriladi, κ < 0 — öngga; κ = 0 nuqta — <b>egilişi nuqtasi</b>, aylana töğri çiziqqa aylanadi.", "main");
-          L.tasks([
-            "t ni 0 dan 1 gaça suring va κ işorasi qayerda özgarişini toping: bu nuqtada R nimaga teng? (R → ∞, «κ = 0 nuqtalar» ≥ 1.)",
-            "Taroqda eng uzun tişni toping (egri eng keskin burilgan joy) va t ni şu yerga qöying: R eng kiçik qiymatga yaqinmi?",
-            "Tört nuqtani töğri çiziq böylab joylaştiring: κ va taroq qanday özgaradi? (κ → 0, taroq yöqoladi.)"
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -172,11 +168,7 @@
             L.slider({ label: "Kiçik radius r", min: 0.25, max: 0.7, step: 0.05, value: st.tr, nd: 2 }, function (v) { st.tr = v; rebuild(); });
           }); gT.hidden = true;
           L.note("Sfera: K = 1/R². Silindr: K = 0. Egar z = x² − y²: K = −4/(1 + 4x² + 4y²)². Tor: K = cos v / (r(R + r·cos v)), v — kiçik aylana (nayça) burçagi. Rang har bir yoqning markazidagi K qiymati böyiça; şkala 0 ga nisbatan simmetrik, yoruğlik rangni biroz özgartiradi.", "main");
-          L.tasks([
-            "Sferada R ni 0,6 dan 1,6 gaça özgartiring va K ni yozing: K = 1/R² bilan solişitiring. (R = 1 da K = 1; R = 2 da 0,25.)",
-            "Egar sirtda «K eng kiçik» va «K eng katta»ni körin: K qayerda eng manfiy? (Markazda, K = −4; çetga qarab nolga yaqinlaşadi.)",
-            "Torda ellipik va giperbolik yoqlar ulişini aniqlang. Qaysi aylanalarda K = 0? (Tepa va pastki aylanalarda, cos v = 0.)"
-          ], "b");
+          L.tasks();
           rebuild();
         }
       }

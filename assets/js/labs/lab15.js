@@ -94,7 +94,7 @@
       var a = S.project(sg.a, B), b = S.project(sg.b, B);
       out.push({ z: (a[2] + b[2]) / 2 - 0.9, draw: function (c) {
         c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]);
-        c.strokeStyle = sg.seam ? C.x : "rgba(24,32,47,.45)"; c.lineWidth = sg.seam ? 2.6 : 1.2; c.stroke();
+        c.strokeStyle = sg.seam ? C.x : X3D.T.i(.45); c.lineWidth = sg.seam ? 2.6 : 1.2; c.stroke();
       } });
     });
   };
@@ -177,7 +177,7 @@
         build: function (L) {
           var st = { shape: "cube", t: 0, seams: true, labs: true, anim: 0 };
           var S = L.scene({ dist: 6, yaw: -0.9, pitch: 0.7, target: [0.5, 0.7, 0.3], gridOpts: { n: 12, step: 1 }, axesOpts: { len: 1.2 }, aspect: 0.9 });
-          var mesh = S.add(new X.Mesh({ mesh: { v: [], f: [] }, twoSided: true, edge: "rgba(24,32,47,.25)" }));
+          var mesh = S.add(new X.Mesh({ mesh: { v: [], f: [] }, twoSided: true, edge: X3D.T.i(.25) }));
           var sm = S.add(new Seams());
           var pts = S.add(new X.Points({ pts: [], color: C.ink, r: 3, labels: [] }));
           var uv = L.canvas({ aspect: 1, maxH: 360 });
@@ -185,8 +185,8 @@
           var isl = { cube: uvIslands("cube"), cylinder: uvIslands("cylinder") };
           uv.draw = function (c, w, h) {
             var pad = 14, sz = Math.min(w, h) - 2 * pad, ox = (w - sz) / 2, oy = (h - sz) / 2;
-            c.fillStyle = "#F6F8FC"; c.fillRect(ox, oy, sz, sz);
-            c.strokeStyle = "rgba(24,32,47,.10)"; c.lineWidth = 1;
+            c.fillStyle = X3D.T.panel; c.fillRect(ox, oy, sz, sz);
+            c.strokeStyle = X3D.T.i(.10); c.lineWidth = 1;
             for (var g = 1; g < 4; g++) { c.beginPath(); c.moveTo(ox + sz * g / 4, oy); c.lineTo(ox + sz * g / 4, oy + sz); c.moveTo(ox, oy + sz * g / 4); c.lineTo(ox + sz, oy + sz * g / 4); c.stroke(); }
             c.strokeStyle = C.ink2; c.lineWidth = 1.5; c.strokeRect(ox, oy, sz, sz);
             c.font = "600 11px Inter, system-ui, sans-serif"; c.fillStyle = C.ink3; c.fillText("u →", ox + sz - 22, oy + sz + 11); c.fillText("v ↑", ox - 10, oy + 10);
@@ -230,11 +230,7 @@
           }, "primary");
           L.note("Kubning 12 qirrasidan 5 tasi qatlam (kulrang), 7 tasi çok (qizil): tekis tarmoqda çok qirralari ikki nusxada körinadi (6·4 − 2·5 = 14). Silindr yon sirti 2πR × h törtburçakka yoyiladi; yuqori va pastki doiralar bir nuqtada tutaşadi.", "main");
           upd();
-          L.tasks([
-            "Kub: t = 0,5 da obyekt qanday körinadi? t = 1 da qaysi yoqlar bir-biriga qöşni qoladi (qatlam qirralari kulrang)?",
-            "UV kvadratida «foydalaniş» foizini qaraş: kub uçun 37,5 % (6 ta kvadrat 4×4 katakda) bölişini tekşiring.",
-            "Silindrga ötib t = 0,3 qiling: yon sirt qanday «oçiladi»? Qizil vertikal çok qayerda?"
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -268,11 +264,7 @@
           L.slider({ label: "Kataklar soni (har öqda)", min: 2, max: 16, step: 1, value: st.n, nd: 0 }, function (v) { st.n = v; upd(); });
           L.note("Planar — bir yönalişda (Y öqi böylab) tekis proyeksiya; Cylindrical — u = burçak / 2π, v = balandlik; Spherical — u = uzunlama, v = kenglama; Box — har bir yoq öz öqi böylab proyeksiyalanadi. Çöziliş ölçovi: yoq markazida (u, v) akslantirişning Jakobian singulyar sonlari nisbati σ₁/σ₂ (1 — kvadrat kvadratligiça qoladi), yuza böyiça örtalangan (çegara 50). Spherical va Cylindrical proyeksiyalarda u — 360° ga, v esa 180° (yoki balandlikka) mos keladi, şuning uçun kvadrat doira katakçalar ham bir oz çözilgan körinadi. Rang yoqning markazidagi qiymatdan olinadi.", "main");
           upd();
-          L.tasks([
-            "Sfera + Planar: sfera çetlariga qarang — kataklar nima uçun çiziqqa aylanadi? «Kuçli çözilgan yuza» foizini yozib oling.",
-            "Sfera + Spherical: qutblar (yuqori va pastki nuqta) yaqinida kataklar qanday özgaradi? Silindr + Cylindrical bilan solişitiring.",
-            "Kub + Box va Kub + Planar proyeksiyalarini soliştiring: qaysi birida yon yoqlar çözilgan?"
-          ], "b");
+          L.tasks();
         }
       },
       {
@@ -283,11 +275,11 @@
           var cv = L.canvas({ aspect: 0.8, maxH: 330 });
           var R = L.readout([["td", "Texel density (TD)"], ["cm", "TD santimetrda"], ["px", "Bir piksel ölçami"], ["need", "Maqsad TD uçun tekstura"], ["fb", "2-obyekt uçun UV uluşi"]], "main");
           cv.draw = function (c, w, h) {
-            var sz = Math.min(w, h) - 30, ox = (w - sz) / 2, oy = (h - sz) / 2;
-            c.fillStyle = "#F6F8FC"; c.fillRect(ox, oy, sz, sz); c.strokeStyle = C.ink2; c.lineWidth = 1.5; c.strokeRect(ox, oy, sz, sz);
+            var sz = Math.min(w, h) - 48, ox = (w - sz) / 2, oy = (h - sz) / 2;
+            c.fillStyle = X3D.T.panel; c.fillRect(ox, oy, sz, sz); c.strokeStyle = C.ink2; c.lineWidth = 1.5; c.strokeRect(ox, oy, sz, sz);
             var isz = sz * st.frac, ix = ox + (sz - isz) / 2, iy = oy + (sz - isz) / 2;
-            c.fillStyle = "rgba(62,99,221,.18)"; c.fillRect(ix, iy, isz, isz);
-            var cells = 8; c.strokeStyle = "rgba(62,99,221,.45)"; c.lineWidth = 1;
+            c.fillStyle = "rgba(108,155,255,.18)"; c.fillRect(ix, iy, isz, isz);
+            var cells = 8; c.strokeStyle = "rgba(108,155,255,.45)"; c.lineWidth = 1;
             for (var i = 1; i < cells; i++) { c.beginPath(); c.moveTo(ix + isz * i / cells, iy); c.lineTo(ix + isz * i / cells, iy + isz); c.moveTo(ix, iy + isz * i / cells); c.lineTo(ix + isz, iy + isz * i / cells); c.stroke(); }
             c.strokeStyle = C.z; c.lineWidth = 2.5; c.strokeRect(ix, iy, isz, isz);
             c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = C.ink; c.textAlign = "center";
@@ -310,11 +302,7 @@
           L.number({ label: "2-obyekt ölçami", unit: "m", min: 0.01, step: 0.1, value: st.sizeB }, function (v) { st.sizeB = v; upd(); });
           L.note("TD = (tekstura ruxsati, px × UV oroli uluşi) / obyekt ölçami, m → px/m. Misol: 2048 px, uluş 0,5, ölçam 2 m → 2048·0,5/2 = 512 px/m (≈ 5,1 px/sm). Maqsad TD (256…2048 px/m) — faqat misol; haqiqiy qiymat loyiha talabi va platformaga boğliq. «Maqsad TD uçun tekstura» — 2 ning darajasigaça yuqoriga yaxlitlanadi.", "main");
           upd();
-          L.tasks([
-            "2048 px, uluş 0,5, ölçam 2 m: TD = 512 px/m bölişini tekşiring. Ruxsatni 1024 ga tuşiring — TD qança bölişi kerak? (256 px/m.)",
-            "Maqsad TD = 512 px/m va 2-obyekt ölçami 0,5 m bölsa, u tekstura tomonining qançasini egallaşi kerak? (2048 px da 12,5 %.)",
-            "Uluşni 1 ga çiqaring va ölçamni 4 m qiling: TD qanday özgardi, bir piksel qançalik (mm) bölib qoldi?"
-          ], "c");
+          L.tasks();
         }
       }
     ]

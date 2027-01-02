@@ -48,11 +48,7 @@
     });
     L.add(EX.el("div", { class: "note", html: "Blenderʼning standart qiymatlari: UV-sfera 32 × 16 → 482 / 992 / 512; ikosfera (Subdivisions 2) → 42 / 120 / 80; silindr 32 → 64 / 96 / 34; konus 32 → 33 / 64 / 33; tor 48 × 12 → 576 / 1152 / 576." }), "main");
     update();
-    L.tasks([
-      "UV-sferani 32 × 16 qiling: V, E, F = 482, 992, 512 ekanini tekşiring. Segmentlarni 2 marta oşirsangiz F qanday özgaradi?",
-      "Silindrda «Qopqoqlar»ni öçiring: V − E + F nega 2 emas, 0 bölib qoladi? [yuza yopiq emas]",
-      "Torni tanlang: V − E + F = 0. Sfera uçun esa 2. Bu sonni nima belgilaydi? [teşiklar soni — genus]"
-    ], "a");
+    L.tasks();
   }
 
   /* ---------- 2-tab: aylana ≈ n-burçak ---------- */
@@ -66,7 +62,7 @@
       c.strokeStyle = C.ink3; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.stroke();
       c.beginPath();
       for (i = 0; i < n; i++) { var a = -PI / 2 + 2 * PI * i / n, x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a); if (i) c.lineTo(x, y); else c.moveTo(x, y); }
-      c.closePath(); c.fillStyle = "rgba(62,99,221,.14)"; c.fill(); c.strokeStyle = C.z; c.lineWidth = 2.5; c.stroke();
+      c.closePath(); c.fillStyle = "rgba(108,155,255,.14)"; c.fill(); c.strokeStyle = C.z; c.lineWidth = 2.5; c.stroke();
       for (i = 0; i < n; i++) { var b = -PI / 2 + 2 * PI * i / n; c.beginPath(); c.arc(cx + rr * Math.cos(b), cy + rr * Math.sin(b), n > 40 ? 2 : 4, 0, 7); c.fillStyle = C.ink; c.fill(); }
       // sagitta: birinçi qirra örtasidan aylanagaça
       var am = -PI / 2 + PI / n, mx = cx + rr * Math.cos(PI / n) * Math.cos(am), my = cy + rr * Math.cos(PI / n) * Math.sin(am);
@@ -89,11 +85,7 @@
     L.slider({ label: "Ruxsat etilgan s / r", min: 0.01, max: 5, step: 0.01, value: st.eps, nd: 2, unit: "%" }, function (v) { st.eps = v; upd(); });
     L.note("Aylanaga içki çizilgan n-burçak: s = r(1 − cos(π/n)), P<sub>n</sub> = 2nr·sin(π/n), A<sub>n</sub> = (n/2)·r²·sin(2π/n). Aylana: P = 2πr, A = πr². Kerakli n uçun: n ≥ π / arccos(1 − s/r).", "main");
     upd();
-    L.tasks([
-      "n = 8 va r = 10 sm: sagitta neçaga teng? [0,7612 sm; s/r = 7,612 %]. n = 32 da-çi? [0,0482 sm]",
-      "n ni ikki marta oşiring (16 → 32 → 64): perimetr xatosi taxminan neça marta kamayadi? [≈ 4 marta]",
-      "Ruxsat etilgan s/r = 0,5 % uçun n neçta kerak? [32]. Bu Blender silindrining standart 32 çöqqisiga mos keladi."
-    ], "b");
+    L.tasks();
   }
 
   /* ---------- 3-tab: lathe va ekstruziya ---------- */
@@ -141,7 +133,7 @@
     P.onDraw = function (c) {
       if (st.page !== "lathe") return;
       var pts = st.prof;
-      P.line(pts.map(function (p) { return [-p[0], p[1]]; }), "rgba(62,99,221,.35)", 2, [5, 4]);
+      P.line(pts.map(function (p) { return [-p[0], p[1]]; }), "rgba(108,155,255,.35)", 2, [5, 4]);
       P.line(pts, C.z, 3.5);
     };
     function update() {
@@ -176,11 +168,7 @@
     pg.ext.hidden = true;
     L.note("Lathe: profilning har bir nuqtasi z öqi atrofida n marta aylantiriladi; V = n·(öqda emas nuqtalar) + (öqdagi nuqtalar). Extrusion: n burçakli asos z böyiça çiqariladi; masştab = 1 bölsa tögri prizma.", "main");
     update();
-    L.tasks([
-      "Lathe: segmentlarni 8 va 48 qiling. Silliqlik nima uçun özgaradi, V va F esa qanday? [F = n·(profil kesmalari soni)]",
-      "Profilning birinçi nuqtasini öqdan uzoqlaştiring (x > 0,1): yuza oçiq bölib, Eyler yiğindisi 2 dan farq qiladi.",
-      "Extrusion: «Yulduz»ni tanlab, yuqori masştabni 0,3 ga tuşiring — kesik piramida hosil bölişini kuzating. V, E, F özgaradimi? [yöq]"
-    ], "c");
+    L.tasks();
   }
 
   /* ---------- 4-tab: Array spiral ---------- */
@@ -210,11 +198,7 @@
     L.slider({ label: "Radius (markazdan uzoqliq)", min: 0, max: 3, step: 0.1, value: st.rad, nd: 1, unit: "birlik" }, function (v) { st.rad = v; update(); });
     L.note("i-nusxa matritsasi: M<sub>i</sub> = T<sub>z</sub>(i·qadam) · R<sub>z</sub>(i·burçak) · T<sub>x</sub>(radius). Har bir nusxa sekin-asta siljib va burilib, zinapoya (spiral) hosil qiladi. Jami çöqqilar soni = 8 · nusxalar soni.", "main");
     update();
-    L.tasks([
-      "Burçakni 15° qilib, nusxalar sonini 24 ga yetkazing: jami burilişi 345°. Qaysi son uçun zina töğri bir aylanaga yetadi? [360° / burçak = 24 nusxa dan keyin 24-nusxa 360°]",
-      "Qadamni 0 ga tuşiring: zinapoya yassi gulga aylanadi. Burçakni 0 ga tuşirsangiz-çi? [vertikal minora]",
-      "Radiusni 0 ga tuşiring va burçakni 90° qiling: nusxalar bir-biriga qanday joylaşadi? [öq atrofida burilgan kesişuvçi tahtalar]"
-    ], "d");
+    L.tasks();
   }
 
   LAB.start({

@@ -65,7 +65,7 @@
           var octx = off.getContext("2d"), img = octx.createImageData(N, N), pending = false, centre = "—";
           var cv = L.canvas({ aspect: 1, maxH: 420 });
           cv.draw = function (c, w, h) {
-            var g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#F3F5FA"); g.addColorStop(1, "#DDE2EC");
+            var g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, X3D.T.panel); g.addColorStop(1, "#343D4D");
             c.fillStyle = g; c.fillRect(0, 0, w, h);
             var sz = Math.min(w, h) * 0.96;
             c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
@@ -99,11 +99,7 @@
           L.toggle("Çiziqli → sRGB kodlaş", true, function (v) { st.srgb = v; sched(); });
           L.note("f<sub>r</sub> = k<sub>d</sub>·c/π + D·G·F / (4·(n·l)·(n·v)); D — GGX, α = Roughness²; G — Smith/Schlick-GGX (k = (r+1)²/8); F = F₀ + (1 − F₀)(1 − h·v)<sup>5</sup>; F₀ = ((n−1)/(n+1))² (IOR 1,5 → 0,04); metalda F₀ = Base Color; k<sub>d</sub> = (1 − F)(1 − Metallic). Tayyor materiallar — taxminiy qiymatlar (oltin F₀ ≈ (1,00; 0,71; 0,29), mis ≈ (0,95; 0,64; 0,54)). Ranglar çiziqli fazoda hisoblanib, ekran uçun sRGB ga ötkaziladi.", "main");
           render();
-          L.tasks([
-            "«Plastik» materialida Roughness ni 0,1 dan 0,9 gaça özgartiring: yaltiroq doğ qanday özgaradi?",
-            "«Tilla» ni tanlab, Metallic ni 0 ga tuşiring: material nima uçun plastikka aylanadi? F₀ qiymatiga qarang (dielektrikda ≈ 0,04).",
-            "«Çiziqli → sRGB kodlaş» ni öçiring: tasvir nima uçun qoraroq körinadi?"
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -117,8 +113,8 @@
             var pad = { l: 40, r: 12, t: 12, b: 34 }, W = w - pad.l - pad.r, H = h - pad.t - pad.b, i;
             function sx(t) { return pad.l + t / 90 * W; } function sy(v) { return pad.t + H - v * H; }
             c.font = "11px Inter, system-ui, sans-serif"; c.lineWidth = 1;
-            for (i = 0; i <= 90; i += 15) { c.strokeStyle = "rgba(24,32,47,.10)"; c.beginPath(); c.moveTo(sx(i), pad.t); c.lineTo(sx(i), pad.t + H); c.stroke(); c.fillStyle = C.ink3; c.fillText(i + "°", sx(i) - 8, h - 18); }
-            for (i = 0; i <= 5; i++) { c.strokeStyle = "rgba(24,32,47,.10)"; c.beginPath(); c.moveTo(pad.l, sy(i / 5)); c.lineTo(pad.l + W, sy(i / 5)); c.stroke(); c.fillStyle = C.ink3; c.fillText(f(i / 5, 1), 8, sy(i / 5) + 4); }
+            for (i = 0; i <= 90; i += 15) { c.strokeStyle = X3D.T.i(.10); c.beginPath(); c.moveTo(sx(i), pad.t); c.lineTo(sx(i), pad.t + H); c.stroke(); c.fillStyle = C.ink3; c.fillText(i + "°", sx(i) - 8, h - 18); }
+            for (i = 0; i <= 5; i++) { c.strokeStyle = X3D.T.i(.10); c.beginPath(); c.moveTo(pad.l, sy(i / 5)); c.lineTo(pad.l + W, sy(i / 5)); c.stroke(); c.fillStyle = C.ink3; c.fillText(f(i / 5, 1), 8, sy(i / 5) + 4); }
             c.fillStyle = C.ink2; c.fillText("θ — tuşiş burçagi (normaldan)", pad.l + W / 2 - 80, h - 3); c.fillText("F", 22, pad.t + 8);
             var f0 = f0of(st.n);
             function curve(fn, col, lw, dash) {
@@ -128,7 +124,7 @@
             if (st.rsrp) { curve(function (t) { return fresnel(st.n, t).rs; }, C.teal, 1.5, [4, 3]); curve(function (t) { return fresnel(st.n, t).rp; }, C.violet, 1.5, [4, 3]); }
             curve(function (t) { return fresnel(st.n, t).f; }, C.z, 3);
             curve(function (t) { return schlick(f0, Math.cos(t)); }, C.orange, 2.5, [7, 4]);
-            var bt = Math.atan(st.n) / RAD; c.strokeStyle = "rgba(24,32,47,.35)"; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(sx(bt), pad.t); c.lineTo(sx(bt), pad.t + H); c.stroke(); c.setLineDash([]);
+            var bt = Math.atan(st.n) / RAD; c.strokeStyle = X3D.T.i(.35); c.setLineDash([2, 3]); c.beginPath(); c.moveTo(sx(bt), pad.t); c.lineTo(sx(bt), pad.t + H); c.stroke(); c.setLineDash([]);
             c.fillStyle = C.ink3; c.fillText("Brewster", sx(bt) - 46, pad.t + 12);
             var th = st.th * RAD, ex = fresnel(st.n, th).f, sc = schlick(f0, Math.cos(th));
             c.strokeStyle = C.ink; c.lineWidth = 1.2; c.beginPath(); c.moveTo(sx(st.th), pad.t); c.lineTo(sx(st.th), pad.t + H); c.stroke();
@@ -143,11 +139,7 @@
           L.add(EX.el("div", { class: "legend", html: '<span><i style="background:' + C.z + '"></i>Aniq (Rs + Rp)/2</span><span><i style="background:' + C.orange + '"></i>Schlick</span>' }), "main");
           L.note("Schlick: F(θ) = F₀ + (1 − F₀)(1 − cos θ)<sup>5</sup>. Aniq (havo → n, qutblanmagan yoruğlik): F = (R<sub>s</sub> + R<sub>p</sub>)/2, R<sub>s</sub> = ((cos θ − n cos θ<sub>t</sub>)/(cos θ + n cos θ<sub>t</sub>))², R<sub>p</sub> = ((n cos θ − cos θ<sub>t</sub>)/(n cos θ + cos θ<sub>t</sub>))², sin θ<sub>t</sub> = sin θ / n. θ = 0° da ikkalasi F₀ ga teng. Misol: n = 1,5 da θ = 60° uçun aniq 0,089, Schlick 0,070.", "main");
           cv.redraw();
-          L.tasks([
-            "n = 1,5, θ = 0° da F ni ölçang: u 0,04 ga teng (F₀). Endi θ = 85° ga çiqaring: F qançaga oşdi?",
-            "θ = 60° da Schlick va aniq qiymatni solişitiring (≈ 0,070 va 0,089): qaysi biri katta?",
-            "IOR ni 1,05 dan 2,5 gaça özgartiring: F₀ qanday özgaradi va Brewster burçagi qayerga siljiydi?"
-          ], "b");
+          L.tasks();
         }
       }
     ]

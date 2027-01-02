@@ -103,7 +103,7 @@
     X.mesh.edges(m).forEach(function (e) { val[e[0]]++; val[e[1]]++; });
     return val;
   }
-  var VCOL = { 3: "#3E63DD", 4: "#B8C0D0", 5: "#E8590C", 6: "#D6336C" };
+  var VCOL = { 3: "#6C9BFF", 4: "#B8C0D0", 5: "#FF8A3D", 6: "#F2679A" };
   function vcol(v) { return VCOL[Math.min(6, v)] || "#B8C0D0"; }
   function stats(lv) {
     return lv.map(function (m) { var c = X.mesh.counts(m); return c; });
@@ -116,11 +116,11 @@
   function tab1(L) {
     var S = L.scene({ dist: 4.8, pitch: 0.5, yaw: -0.8, aspect: 0.8, target: [0, 0, 0.3], gridOpts: { n: 12, step: 0.5 } });
     var surf = S.add(new X.Mesh({ mesh: { v: [], f: [] }, color: "#C9D4F5", points: true, edge: "rgba(43,58,103,.5)", lw: 0.7 }));
-    var cageW = S.add(new X.Mesh({ mesh: { v: [], f: [] }, wire: "only", wireColor: "rgba(232,89,12,.9)", lw: 1.6 }));
+    var cageW = S.add(new X.Mesh({ mesh: { v: [], f: [] }, wire: "only", wireColor: "rgba(255,138,61,.9)", lw: 1.6 }));
     var st = { model: "cube", lvl: 1, s: 0.2, n: 8, cage: true, val: true }, groups = {};
     var R = L.readout([["k", "Daraja k"], ["V", "V — çöqqilar"], ["E", "E — qirralar"], ["F", "F — yoqlar"], ["chi", "V − E + F"], ["ex", "Qutblar (valentlik ≠ 4)"]]);
     var rule = L.note("", "main"), warn = L.note("", "main", "warn");
-    L.add(EX.el("div", { class: "legend", html: '<span><i style="background:#3E63DD"></i>valentlik 3</span><span><i style="background:#B8C0D0"></i>valentlik 4 (muntazam)</span><span><i style="background:#E8590C"></i>valentlik 5</span><span><i style="background:#D6336C"></i>valentlik 6+</span>' }), "main");
+    L.add(EX.el("div", { class: "legend", html: '<span><i style="background:#6C9BFF"></i>valentlik 3</span><span><i style="background:#B8C0D0"></i>valentlik 4 (muntazam)</span><span><i style="background:#FF8A3D"></i>valentlik 5</span><span><i style="background:#F2679A"></i>valentlik 6+</span>' }), "main");
     function update() {
       var par = st.model === "sup" ? { s: st.s } : { n: st.n };
       var cage = MODELS[st.model].build(par), key = st.model + JSON.stringify(par), lv = levels(key, cage), c0 = X.mesh.counts(cage);
@@ -148,11 +148,7 @@
     L.toggle("Çöqqi valentligi ranglari", true, function (v) { st.val = v; update(); });
     L.toggle("Cage ni körsatiş (qöpol tör)", true, function (v) { st.cage = v; update(); });
     update();
-    L.tasks([
-      "Kubni 0 → 3 daraja subdivide qiling: yoqlar soni 6, 24, 96, 384 ekanini tekşiring. Valentligi 3 bölgan çöqqilar soni özgaradimi? [8 ta, özgarmaydi]",
-      "Tayanç qirrali kubda halqa masofasini 0,05 va 0,6 qiling: nima uçun masofa kiçik bölganda burçaklar «keskin» qoladi?",
-      "Silindrni daraja 1 ga ötkazing: qopqoq markazida valentligi n bölgan qutb paydo bölişini kuzating. F₀ va F₁ ni soliştiring."
-    ], "a");
+    L.tasks();
   }
 
   /* ---------- 2-tab: yoqlar soni qonuni ---------- */
@@ -169,7 +165,7 @@
     cv.draw = function (c, w, h) {
       var pad = 40, x0 = pad, W = w - pad - 10, y0 = h - 34, H = h - 34 - 14, lo = 0, hi = Math.log10(30000);
       function sy(v) { return y0 - (Math.log10(Math.max(1, v)) - lo) / (hi - lo) * H; }
-      c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = C.ink3; c.strokeStyle = "rgba(24,32,47,.12)"; c.lineWidth = 1;
+      c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = C.ink3; c.strokeStyle = X3D.T.i(.12); c.lineWidth = 1;
       [1, 10, 100, 1000].forEach(function (v) { c.beginPath(); c.moveTo(x0, sy(v)); c.lineTo(x0 + W, sy(v)); c.stroke(); c.fillText(f(v, 0), 6, sy(v) + 4); });
       c.strokeStyle = C.x; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x0, sy(LIMIT)); c.lineTo(x0 + W, sy(LIMIT)); c.stroke(); c.setLineDash([]);
       c.fillStyle = C.x; c.fillText("3000 yoq — lab çegarasi", x0 + 4, sy(LIMIT) - 4);
@@ -199,11 +195,7 @@
     L.add(tbl, "main"); table();
     L.note("Törtburçakli cageʼda har bir yoq 4 ta yoqqa bölinadi: F<sub>k</sub> = F<sub>0</sub>·4<sup>k</sup>. n-burçakli yoq (silindr qopqoği) birinçi qadamda n ta törtburçak beradi, şuning uçun F<sub>1</sub> = Σn = 2E<sub>0</sub>, söng ×4. Eyler sonlari V − E + F cageʼniki bilan bir xil qoladi (sfera töpologiyasida 2, dastali krujkada 0).", "main");
     cv.redraw();
-    L.tasks([
-      "Kub qatorida F ustunini tekşiring: 6, 24, 96, 384. «qonun» ustunida har satr ✓ bölişi kerak.",
-      "Silindr: F<sub>0</sub> = 10 (8 yon + 2 qopqoq), F<sub>1</sub> = 48. Nima uçun F<sub>1</sub> ≠ 4·F<sub>0</sub> = 40? [qopqoqlar 8 ta törtburçakdan]",
-      "Krujkada V − E + F = 0 çiqadi: dasta teşik hosil qiladi (genus = 1). Subdivision uni özgartiradimi? [yöq]"
-    ], "b");
+    L.tasks();
   }
 
   LAB.start({

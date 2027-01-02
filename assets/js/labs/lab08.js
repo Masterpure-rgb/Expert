@@ -148,7 +148,7 @@
           P.onDraw = function (c) {
             var pp = pts(); segs = build(st.type, pp, par());
             var n = segs.length, u = Math.min(st.u, n);
-            if (st.comb) drawComb(P, segs, st.scale, "rgba(214,51,108,.75)");
+            if (st.comb) drawComb(P, segs, st.scale, "rgba(242,103,154,.75)");
             P.line(pp, C.ink3, 1.2, [6, 5]);
             P.line(curvePts(segs, 30), getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || C.violet, 3.5);
             if (st.tan) segs.forEach(function (g) {
@@ -185,11 +185,7 @@
           L.toggle("Tugundagi urinmalar (çiqayotgan — zarğaldoq, kirayotgan — kök)", false, function (v) { st.tan = v; P.draw(); });
           L.button("Nuqtalarni tiklaş", function () { setPts(); P.draw(); });
           L.note("κ = |x′y″ − y′x″| / (x′² + y′²)<sup>3/2</sup>. Cardinal: m<sub>i</sub> = (1 − c)/2 · (P<sub>i+1</sub> − P<sub>i−1</sub>), c = 0 da Catmull–Rom. Kochanek–Bartels: T = C = B = 0 da yana Catmull–Rom. Tabiiy kubik splayn P″ ni uçlarda 0 deb oladi, ayni vaqtda hamma tugunda C².", "main");
-          L.tasks([
-            "«Tabiiy kubik»da |ΔP″| ni körin: tugunlarda ≈ 0 (C²). «Catmull–Rom»ga ötsangiz, |ΔP″| nolga teng emasligini tekşiring.",
-            "Cardinalda c ni 1 ga yaqinlaştiring: egri çiziq nuqtalar orasida töğri çiziqqa yaqinlaşadimi? c < 0 da nima böladi?",
-            "Kochanek–Bartelsda C ni 0 dan özgartiring: silliqlik sinfi C¹ dan C⁰ ga ötadi, tugunda urinma sakraydi (urinmalarni yoqing)."
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -204,7 +200,7 @@
           P.onDraw = function () {
             var pp = P.handles.map(function (h) { return h.p; });
             var sN = build("nat", pp, {}), sR = build("cr", pp, {}), sC = build("card", pp, { c: st.c }), sK = build("kb", pp, { T: 0, C: 0, B: 0 });
-            if (st.comb) { drawComb(P, sN, st.scale, "rgba(62,99,221,.6)"); drawComb(P, sR, st.scale, "rgba(232,89,12,.6)"); drawComb(P, sC, st.scale, "rgba(47,158,68,.6)"); }
+            if (st.comb) { drawComb(P, sN, st.scale, "rgba(108,155,255,.6)"); drawComb(P, sR, st.scale, "rgba(255,138,61,.6)"); drawComb(P, sC, st.scale, "rgba(76,203,106,.6)"); }
             P.line(pp, C.ink3, 1.2, [6, 5]);
             P.line(curvePts(sN, 30), COL.nat, 3); P.line(curvePts(sR, 30), COL.cr, 3);
             P.line(curvePts(sC, 30), COL.card, 3); P.line(curvePts(sK, 30), COL.kb, 2, [3, 5]);
@@ -218,11 +214,7 @@
           L.slider({ label: "Taroq masştabi", min: 0.05, max: 1.5, step: 0.05, value: st.scale, nd: 2 }, function (v) { st.scale = v; P.draw(); });
           L.button("Nuqtalarni tiklaş", function () { setPts(); P.draw(); });
           L.note("Cardinalda c = 0 qöyilsa, yaşil egri zarğaldoq (Catmull–Rom) bilan ustma-ust tutaşadi. Tabiiy kubik splayn <b>global</b>: bitta nuqtani surişda butun egri özgaradi; Catmull–Rom va Cardinal <b>lokal</b> — faqat qöşni bölaklar özgaradi.", "main");
-          L.tasks([
-            "P<sub>2</sub> nuqtani sudrang: qaysi spline turlarining uzoq bölaklari ham özgaradi? (Javob: tabiiy kubik — butun egri.)",
-            "c = 0 qöying: «κ eng katta: Cardinal» va «Catmull–Rom» qiymatlari tenglaşadi. «KB(0;0;0) va CR farqi» nimaga teng?",
-            "Taroqlarni yoqing: qaysi egri çiziqda taroq tişlari tugunlarda sakraydi (egrilik uzilişi)?"
-          ], "b");
+          L.tasks();
         }
       }
     ]

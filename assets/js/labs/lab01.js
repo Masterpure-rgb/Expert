@@ -61,11 +61,7 @@
           S.canvas.addEventListener("pointerup", out);
           S.canvas.addEventListener("wheel", out);
           out();
-          L.tasks([
-            "«Yuqoridan» körinişiga ötib, proyeksiyani ortografikka almaştiring: uy tomi törtburçak va uçburçaklarga ajralganini kuzating.",
-            "Öqlar kelişuvini «glTF / Maya» ga özgartiring. P nuqtaning qaysi koordinatasi işorasini özgartirdi va nima uçun?",
-            "Unity va Unreal kelişuvlarini solişitiring: ikkalasi ham çap qöl tizimi, lekin yuqoriga qaragan öq har xil."
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -76,7 +72,7 @@
           var box = X.mesh.transform(X.mesh.cube(1), M.S(2, 1, 0.6));
           var fc = ["#C9D4F5", "#C9D4F5", "#BFE3D0", "#F5C6C7", "#BFE3D0", "#F5C6C7"];
           var solid = S.add(new X.Mesh({ mesh: box, faceColors: fc }));
-          var ghost = S.add(new X.Mesh({ mesh: box, wire: "only", wireColor: "rgba(24,32,47,.35)" }));
+          var ghost = S.add(new X.Mesh({ mesh: box, wire: "only", wireColor: X3D.T.i(.35) }));
           var pts = S.add(new X.Points({ pts: [[0, 0, 0]], color: L.accent, r: 6, labels: ["A"], front: true }));
           var st = { t: [1.5, 0, 0], r: [0, 0, 30], s: [1.5, 1, 1], order: "TRS", ghost: true, vi: 6 };
           L.pages("Transformatsiya", [
@@ -109,11 +105,7 @@
           }
           upd();
           L.note("Ustun-vektorlar kelişuvida p′ = M·p, M = T·R·S bölganda avval masştab, söng aylantiriş, oxirida köçiriş bajariladi. Köçiriş matritsaning oxirgi ustunida turadi (ajratib körsatilgan).", "main");
-          L.tasks([
-            "Sx = 2 qilib, Rz ni özgartiring. Avval «T·R·S», söng «S·R·T» tartibini tanlang: obyekt şakli qanday özgaradi?",
-            "Barça burçaklarni 0 ga, masştabni 1 ga qöying: matritsaning çap yuqori 3×3 qismi birlik matritsaga aylanadi.",
-            "Faqat Tx = 2 bölganda A çöqqining global koordinatalari lokal koordinatalardan qança farq qiladi?"
-          ], "b");
+          L.tasks();
         }
       }
     ]

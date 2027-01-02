@@ -1,6 +1,9 @@
 /* X3D — kiçik 3D/2D çiziş kutubxonasi (kutubxonasiz, Canvas 2D). Laboratoriyalar uçun. */
 (function () {
   var X = window.X3D = {};
+  // ekran ranglari: töq fon, oçiq siyoh. i(a) — siyohning şaffof varianti (tör, öq çiziqlari)
+  X.T = { bg: "#10141B", panel: "#1A2029", ink: "#E8ECF4", ink2: "#B4BDCB", ink3: "#8D97A8",
+    i: function (a) { return "rgba(214,224,242," + Math.min(1, a * 1.15).toFixed(3) + ")"; } };
 
   /* ---------------- vektorlar va matritsalar ---------------- */
   X.v = {
@@ -200,8 +203,8 @@
     S.light = V.norm(opts.light || [0.4, -0.7, 0.8]);
     S.items = []; S.onDraw = null; S.minDist = opts.minDist || 1.2; S.maxDist = opts.maxDist || 40;
     S.aspect = opts.aspect || 0.75;
-    // ixtiyoriy (qöşimça): fon rangi va ekrandagi markaz (uluşda); standart — oq fon, markaz örtada
-    S.bg = opts.bg || "#fff"; S.cx = opts.cx != null ? opts.cx : 0.5; S.cy = opts.cy != null ? opts.cy : 0.5;
+    // ixtiyoriy (qöşimça): fon rangi va ekrandagi markaz (uluşda); standart — töq fon, markaz örtada
+    S.bg = opts.bg || X.T.bg; S.cx = opts.cx != null ? opts.cx : 0.5; S.cy = opts.cy != null ? opts.cy : 0.5;
     S.resize = function () {
       var r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       var w = Math.max(200, r.width), h = Math.round(w * S.aspect);
@@ -318,11 +321,11 @@
     }
     if (o.wire) X.mesh.edges(m).forEach(function (e) {
       var a = P[e[0]], b = P[e[1]];
-      out.push({ z: (a[2] + b[2]) / 2 - (o.wire === "only" ? 0 : 0.001), draw: function (c) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = o.wireColor || "#2B3A67"; c.lineWidth = o.lw || 1; c.stroke(); } });
+      out.push({ z: (a[2] + b[2]) / 2 - (o.wire === "only" ? 0 : 0.001), draw: function (c) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = o.wireColor || "#9FB4E8"; c.lineWidth = o.lw || 1; c.stroke(); } });
     });
     if (o.points) m.v.forEach(function (p, k) {
       var q = P[k];
-      out.push({ z: q[2] - 0.01, draw: function (c) { c.beginPath(); c.arc(q[0], q[1], o.pointSize || 3, 0, 7); c.fillStyle = (o.pointColors && o.pointColors[k]) || o.pointColor || "#18202F"; c.fill(); } });
+      out.push({ z: q[2] - 0.01, draw: function (c) { c.beginPath(); c.arc(q[0], q[1], o.pointSize || 3, 0, 7); c.fillStyle = (o.pointColors && o.pointColors[k]) || o.pointColor || X.T.ink; c.fill(); } });
     });
   };
   // Polyline: {pts:[[x,y,z]...], color, lw, closed, dash}
@@ -331,7 +334,7 @@
     var o = this.o, P = o.pts.map(function (p) { return S.project(p, S._B); });
     for (var i = 0; i < P.length - 1 + (o.closed ? 1 : 0); i++) (function (a, b) {
       out.push({ z: (a[2] + b[2]) / 2 - (o.front ? 1e6 : 0), draw: function (c) {
-        c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = o.color || "#18202F"; c.lineWidth = o.lw || 2;
+        c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = o.color || X.T.ink; c.lineWidth = o.lw || 2;
         c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
       } });
     })(P[i], P[(i + 1) % P.length]);
@@ -343,9 +346,9 @@
     o.pts.forEach(function (p, i) {
       var q = S.project(p, S._B);
       out.push({ z: q[2] - (o.front ? 1e6 : 0.02), draw: function (c) {
-        c.beginPath(); c.arc(q[0], q[1], o.r || 4, 0, 7); c.fillStyle = (o.colors && o.colors[i]) || o.color || "#18202F"; c.fill();
-        c.lineWidth = 1.5; c.strokeStyle = "#fff"; c.stroke();
-        if (o.labels && o.labels[i]) { c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = "#18202F"; c.fillText(o.labels[i], q[0] + 7, q[1] - 7); }
+        c.beginPath(); c.arc(q[0], q[1], o.r || 4, 0, 7); c.fillStyle = (o.colors && o.colors[i]) || o.color || X.T.ink; c.fill();
+        c.lineWidth = 1.5; c.strokeStyle = X.T.bg; c.stroke();
+        if (o.labels && o.labels[i]) { c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = X.T.ink; c.fillText(o.labels[i], q[0] + 7, q[1] - 7); }
       } });
     });
   };
@@ -354,7 +357,7 @@
   X.Axes.prototype.collect = function (S, out) {
     var L = this.o.len || 1.5, zUp = S.zUp, lab = this.o.labels || ["X", "Y", "Z"];
     var dirs = zUp ? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] : [[1, 0, 0], [0, 0, -1], [0, 1, 0]];
-    var cols = ["#E5484D", "#2F9E6B", "#3E63DD"];
+    var cols = ["#FF6B6F", "#3DD68C", "#6C9BFF"];
     var o = S.project([0, 0, 0], S._B);
     dirs.forEach(function (d, i) {
       var e = S.project(V.mul(d, L), S._B);
@@ -374,7 +377,7 @@
       var a2 = zUp ? [-h, t, 0] : [-h, 0, t], b2 = zUp ? [h, t, 0] : [h, 0, t];
       [[a1, b1], [a2, b2]].forEach(function (seg) {
         var a = S.project(seg[0], S._B), b = S.project(seg[1], S._B);
-        out.push({ z: 1e9, draw: function (c) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = "rgba(24,32,47,.10)"; c.lineWidth = 1; c.stroke(); } });
+        out.push({ z: 1e9, draw: function (c) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = X.T.i(.10); c.lineWidth = 1; c.stroke(); } });
       });
     }
   };
@@ -412,7 +415,7 @@
   /* ---------------- 2D çizma (egri çiziqlar uçun) ---------------- */
   X.Plot = function (canvas, opts) {
     var P = this; opts = opts || {};
-    P.canvas = canvas; P.ctx = canvas.getContext("2d");
+    P.canvas = canvas; P.ctx = canvas.getContext("2d"); canvas._plot = P;
     P.xr = opts.x || [-1, 7]; P.yr = opts.y || [-1, 5]; P.aspect = opts.aspect || 0.7; P.equal = opts.equal !== false;
     P.handles = []; P.onDraw = null; P.onDrag = null;
     P.resize = function () {
@@ -432,29 +435,29 @@
     P.draw = function () {
       var c = P.ctx; if (!P.w) return;
       c.setTransform(P.dpr, 0, 0, P.dpr, 0, 0);
-      c.fillStyle = "#fff"; c.fillRect(0, 0, P.w, P.h);
+      c.fillStyle = X.T.bg; c.fillRect(0, 0, P.w, P.h);
       var x0 = Math.floor(P.toW(0, 0)[0]) - 1, x1 = Math.ceil(P.toW(P.w, 0)[0]) + 1, y0 = Math.floor(P.toW(0, P.h)[1]) - 1, y1 = Math.ceil(P.toW(0, 0)[1]) + 1;
       var step = opts.gridStep || 1;
       c.lineWidth = 1;
-      for (var x = Math.ceil(x0 / step) * step; x <= x1; x += step) { var a = P.toS([x, 0]); c.strokeStyle = Math.abs(x) < 1e-9 ? "rgba(24,32,47,.35)" : "rgba(24,32,47,.07)"; c.beginPath(); c.moveTo(a[0], 0); c.lineTo(a[0], P.h); c.stroke(); }
-      for (var y = Math.ceil(y0 / step) * step; y <= y1; y += step) { var b = P.toS([0, y]); c.strokeStyle = Math.abs(y) < 1e-9 ? "rgba(24,32,47,.35)" : "rgba(24,32,47,.07)"; c.beginPath(); c.moveTo(0, b[1]); c.lineTo(P.w, b[1]); c.stroke(); }
+      for (var x = Math.ceil(x0 / step) * step; x <= x1; x += step) { var a = P.toS([x, 0]); c.strokeStyle = Math.abs(x) < 1e-9 ? X.T.i(.35) : X.T.i(.07); c.beginPath(); c.moveTo(a[0], 0); c.lineTo(a[0], P.h); c.stroke(); }
+      for (var y = Math.ceil(y0 / step) * step; y <= y1; y += step) { var b = P.toS([0, y]); c.strokeStyle = Math.abs(y) < 1e-9 ? X.T.i(.35) : X.T.i(.07); c.beginPath(); c.moveTo(0, b[1]); c.lineTo(P.w, b[1]); c.stroke(); }
       if (P.onDraw) P.onDraw(c, P);
       P.handles.forEach(function (h, i) {
         if (h.hidden) return;
         var s = P.toS(h.p);
-        c.beginPath(); c.arc(s[0], s[1], h.r || 7, 0, 7); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 2.5; c.strokeStyle = h.color || "#18202F"; c.stroke();
-        if (h.label) { c.font = "600 13px Inter, system-ui, sans-serif"; c.fillStyle = "#18202F"; c.fillText(h.label, s[0] + 9, s[1] - 9); }
+        c.beginPath(); c.arc(s[0], s[1], h.r || 7, 0, 7); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 2.5; c.strokeStyle = h.color || X.T.ink; c.stroke();
+        if (h.label) { c.font = "600 13px Inter, system-ui, sans-serif"; c.fillStyle = X.T.ink; c.fillText(h.label, s[0] + 9, s[1] - 9); }
       });
     };
     P.line = function (pts, color, lw, dash) {
       var c = P.ctx; c.beginPath(); pts.forEach(function (p, i) { var s = P.toS(p); if (i) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); });
-      c.strokeStyle = color || "#18202F"; c.lineWidth = lw || 2.5; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = color || X.T.ink; c.lineWidth = lw || 2.5; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
     };
     P.dot = function (p, color, r, label) {
-      var c = P.ctx, s = P.toS(p); c.beginPath(); c.arc(s[0], s[1], r || 4, 0, 7); c.fillStyle = color || "#18202F"; c.fill();
-      if (label) { c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = color || "#18202F"; c.fillText(label, s[0] + 7, s[1] - 7); }
+      var c = P.ctx, s = P.toS(p); c.beginPath(); c.arc(s[0], s[1], r || 4, 0, 7); c.fillStyle = color || X.T.ink; c.fill();
+      if (label) { c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = color || X.T.ink; c.fillText(label, s[0] + 7, s[1] - 7); }
     };
-    P.text = function (p, txt, color, dx, dy) { var c = P.ctx, s = P.toS(p); c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = color || "#18202F"; c.fillText(txt, s[0] + (dx || 0), s[1] + (dy || 0)); };
+    P.text = function (p, txt, color, dx, dy) { var c = P.ctx, s = P.toS(p); c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = color || X.T.ink; c.fillText(txt, s[0] + (dx || 0), s[1] + (dy || 0)); };
     var drag = null;
     canvas.addEventListener("pointerdown", function (e) {
       var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = -1, bd = 26;

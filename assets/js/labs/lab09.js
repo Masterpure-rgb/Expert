@@ -78,9 +78,9 @@
       cv.draw = function (c, w, h) {
         var U = knots(), r = range(U), p = st.p, pad = 30, W = w - pad - 12, H = h - pad - 18, x0 = pad, y0 = h - pad, last = U[U.length - 1];
         function sx(u) { return x0 + u * W; } function sy(y) { return y0 - y * H; }
-        c.fillStyle = "rgba(47,158,68,.10)"; c.fillRect(sx(r[0]), sy(1.05), sx(r[1]) - sx(r[0]), sy(0) - sy(1.05));
-        if (st.local) { c.fillStyle = "rgba(232,89,12,.16)"; c.fillRect(sx(U[st.sel]), sy(1.05), sx(U[st.sel + p + 1]) - sx(U[st.sel]), sy(0) - sy(1.05)); }
-        c.strokeStyle = "rgba(24,32,47,.12)"; c.lineWidth = 1;
+        c.fillStyle = "rgba(76,203,106,.10)"; c.fillRect(sx(r[0]), sy(1.05), sx(r[1]) - sx(r[0]), sy(0) - sy(1.05));
+        if (st.local) { c.fillStyle = "rgba(255,138,61,.16)"; c.fillRect(sx(U[st.sel]), sy(1.05), sx(U[st.sel + p + 1]) - sx(U[st.sel]), sy(0) - sy(1.05)); }
+        c.strokeStyle = X3D.T.i(.12); c.lineWidth = 1;
         for (var g = 0; g <= 4; g++) { c.beginPath(); c.moveTo(sx(0), sy(g / 4)); c.lineTo(sx(1), sy(g / 4)); c.stroke(); }
         c.fillStyle = C.ink3; c.font = "12px Inter, system-ui, sans-serif";
         c.fillText("1", 14, sy(1) + 4); c.fillText("0", 14, sy(0) + 4); 
@@ -102,7 +102,7 @@
         c.fillText("u = " + f(uu, 3) + ";  Σ N = " + f(sum, 3), x0 + 6, 14);
       };
 
-      L.add(EX.el("div", { class: "legend", html: '<span><i style="background:rgba(47,158,68,.35)"></i>Haqiqiy oraliq [U<sub>p</sub>; U<sub>m−p</sub>]</span><span><i style="background:rgba(232,89,12,.45)"></i>Tanlangan nuqta taʼsiri</span><span><i style="background:#fff;border:1.5px solid #18202F;box-shadow:0 0 0 1px #AEB6C2"></i>Egri bölaklari çegarasi C(U<sub>j</sub>)</span>' }), "main");
+      L.add(EX.el("div", { class: "legend", html: '<span><i style="background:rgba(76,203,106,.35)"></i>Haqiqiy oraliq [U<sub>p</sub>; U<sub>m−p</sub>]</span><span><i style="background:rgba(255,138,61,.45)"></i>Tanlangan nuqta taʼsiri</span><span><i style="background:#fff;border:1.5px solid #18202F;box-shadow:0 0 0 1px #AEB6C2"></i>Egri bölaklari çegarasi C(U<sub>j</sub>)</span>' }), "main");
 
       function refreshU() { var r = range(knots()); sU.setRange(r[0], r[1]); if (st.u < r[0] || st.u > r[1]) { st.u = Math.min(Math.max(st.u, r[0]), r[1]); } sU.set(st.u, true); }
       function interior() { var a = []; for (var j = st.p + 1; j <= M() - st.p - 1; j++) a.push(j); return a; }
@@ -145,7 +145,7 @@
       L.toggle("Egri bölaklari çegarasini körsatiş", true, function (v) { st.knotsOnCurve = v; P.draw(); });
       L.button("Nuqtalarni tiklaş", function () { var N = st.N; setPts(); colorSel(); P.draw(); });
       L.note(cfg.note, "main");
-      L.tasks(cfg.tasks, cfg.key);
+      L.tasks();
       refreshU(); P.draw();
     };
   }
@@ -158,12 +158,7 @@
         lead: "Nuqtalarni sudrang, p ni özgartiring va tugunlar vektori turini almaştiring. Pastdagi grafikda hamma N<sub>i,p</sub>(u); yaşil soha — egri çizilayotgan oraliq.",
         build: builder({
           modes: ["open", "uni"], key: "a", p: 2,
-          note: "m + 1 = n + p + 2 ta tugun (n + 1 — boşqaruv nuqtalari soni). Egri faqat u ∈ [U<sub>p</sub>; U<sub>m−p</sub>] da aniqlanadi (Σ N<sub>i,p</sub> = 1). <b>Oçiq-tekis</b> vektorda boşida va oxirida tugun p + 1 marta takrorlanadi — egri P<sub>0</sub> va P<sub>n</sub> dan ötadi. <b>Tekis (oçiq emas)</b> vektorda uçlar çetda qoladi.",
-          tasks: [
-            "Oçiq-tekis tugunlarda p = 2, i = 3 da zarğaldoq bölak qançaga çöziladi? (Javob: p + 1 = 3 ta tugun oraliğiga.) p = 3 da-çi?",
-            "«Tekis (oçiq emas)»ga ötib «Egri uçlari»ni körin: egri P₀ va oxirgi nuqtadan qançalik uzoqda? Nega?",
-            "p = 1 va p = n ni solişitiring: p = 1 da egri nima? p = n va oçiq-tekis vektorda egri qaysi egri çiziq bilan ustma-ust tutaşadi? (Bezier.)"
-          ]
+          note: "m + 1 = n + p + 2 ta tugun (n + 1 — boşqaruv nuqtalari soni). Egri faqat u ∈ [U<sub>p</sub>; U<sub>m−p</sub>] da aniqlanadi (Σ N<sub>i,p</sub> = 1). <b>Oçiq-tekis</b> vektorda boşida va oxirida tugun p + 1 marta takrorlanadi — egri P<sub>0</sub> va P<sub>n</sub> dan ötadi. <b>Tekis (oçiq emas)</b> vektorda uçlar çetda qoladi."
         })
       },
       {
@@ -171,12 +166,7 @@
         lead: "Içki tugunlardan birini tanlang va slayder bilan suring (tartib özgarmaydi: U<sub>j−1</sub> ≤ U<sub>j</sub> ≤ U<sub>j+1</sub>). Karralilik oşsa, egri öşa joyda silliqligini yöqotadi.",
         build: builder({
           modes: ["man"], key: "b", p: 3,
-          note: "Içki tugun karraliği k bölsa, egri tugunda C<sup>p−k</sup> silliq. k = p da egri tugunda C⁰ (burçak), k = p + 1 da — uzilişi mumkin. Tugunlar vektorining qiymatlari — [0; 1] oraliğida, <b>tartibi özgarmasligi</b> şart.",
-          tasks: [
-            "p = 3 da bitta içki tugunni «Oldingi tugunga tenglaştir» tugmasi bilan 2 karrali qiling: egri öşa tugunda neçançi tartibgaçha silliq? (C² dan C¹ ga.)",
-            "Içki tugunni uç tomon surib, bazis funksiyalar grafigida N<sub>i,p</sub> ning tayanç oraliği qanday özgarişini kuzating.",
-            "p = 2 da içki tugunni ikki marta takrorlang (karralilik 2 = p): egri qaysi nuqta yaqinida burçak hosil qiladi?"
-          ]
+          note: "Içki tugun karraliği k bölsa, egri tugunda C<sup>p−k</sup> silliq. k = p da egri tugunda C⁰ (burçak), k = p + 1 da — uzilişi mumkin. Tugunlar vektorining qiymatlari — [0; 1] oraliğida, <b>tartibi özgarmasligi</b> şart."
         })
       }
     ]

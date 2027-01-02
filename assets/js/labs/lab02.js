@@ -45,14 +45,14 @@
       function X_(y) { return x0 + (y - 1963) / 60 * (x1 - x0); }
       function Y_(lane) { return top + (bot - top) * (LANES.indexOf(lane) + 0.5) / 4; }
       c.font = "11px Inter, system-ui, sans-serif"; c.textAlign = "center";
-      for (var y = 1970; y <= 2020; y += 10) { c.strokeStyle = "rgba(24,32,47,.12)"; c.lineWidth = 1; c.beginPath(); c.moveTo(X_(y), top - 10); c.lineTo(X_(y), bot + 6); c.stroke(); c.fillStyle = C.ink3; c.fillText(String(y), X_(y), h - 8); }
+      for (var y = 1970; y <= 2020; y += 10) { c.strokeStyle = X3D.T.i(.12); c.lineWidth = 1; c.beginPath(); c.moveTo(X_(y), top - 10); c.lineTo(X_(y), bot + 6); c.stroke(); c.fillStyle = C.ink3; c.fillText(String(y), X_(y), h - 8); }
       LANES.forEach(function (l) { c.strokeStyle = CAT[l].col; c.globalAlpha = 0.35; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, Y_(l)); c.lineTo(x1, Y_(l)); c.stroke(); c.globalAlpha = 1; });
       pos = EV.map(function (e) { return [X_(e.y), Y_(e.c)]; });
       EV.forEach(function (e, k) {
         var on = k === st.sel, sh = shown(e);
         c.globalAlpha = sh ? 1 : 0.18;
         c.beginPath(); c.arc(pos[k][0], pos[k][1], on ? 9 : 5.5, 0, 7); c.fillStyle = CAT[e.c].col; c.fill();
-        c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? C.ink : "#fff"; c.stroke();
+        c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? C.ink : X3D.T.bg; c.stroke();
         c.globalAlpha = 1;
       });
       var e = EV[st.sel]; c.textAlign = "center"; c.font = "800 13px Inter, system-ui, sans-serif"; c.fillStyle = C.ink;
@@ -88,11 +88,7 @@
     L.add(EX.el("div", { class: "legend", html: LANES.map(function (l) { return '<span><i style="background:' + CAT[l].col + '"></i>' + CAT[l].name + "</span>"; }).join("") }), "main");
     L.add(detail, "main"); L.add(list, "main");
     renderDetail(false);
-    L.tasks([
-      "Vaqt çiziğida 1971 va 1975 yillarni tanlang: Gouraud va Phong soyalaşi orasidagi farq nimada? (Keyingi tabda taqqoslaysiz.)",
-      "«Renderlaş algoritmlari» filtrini yoqing: nur kuzatiş usullari qaysi yillarda paydo bölgan? [1980, 1984, 1986]",
-      "«Real vaqt va neyron sahna» filtri: 2018–2023 oraliğida neçta kartoçka bor va ular qanday yangi yönalişni körsatadi? [4 ta]"
-    ], "a");
+    L.tasks();
   }
 
   /* ---------- 2-tab: flat / Gouraud / Phong ---------- */
@@ -109,7 +105,7 @@
     }
     var img = new ImageData(W, W), D = img.data, zb = new Float32Array(W * W), Sb = new Float32Array(W * W), i;
     for (i = 0; i < zb.length; i++) zb[i] = -Infinity;
-    for (i = 0; i < D.length; i += 4) { D[i] = 240; D[i + 1] = 243; D[i + 2] = 248; D[i + 3] = 255; }
+    for (i = 0; i < D.length; i += 4) { D[i] = 16; D[i + 1] = 20; D[i + 2] = 27; D[i + 3] = 255; }
     var sc = W / 2.3;
     var S2 = P.map(function (p) { return [W / 2 + p[0] * sc, W / 2 - p[1] * sc]; });
     var vds = method === "gouraud" ? P.map(function (p) { return DS(V.norm(p)); }) : null;
@@ -185,11 +181,7 @@
     L.slider({ label: "Yaltiroqlik darajasi n (shininess)", min: 1, max: 200, step: 1, value: st.n, nd: 0 }, function (v) { st.n = v; sched(); });
     L.note("I = k<sub>a</sub> + k<sub>d</sub>(N·L) + k<sub>s</sub>(R·V)<sup>n</sup>, R = 2(N·L)N − L. Bu yerda k<sub>a</sub> = " + f(KA, 2) + ", k<sub>d</sub> = " + f(KD, 2) + ", k<sub>s</sub> = " + f(KS, 2) + ". <b>Flat</b>: bitta qiymat har bir yoqqa. <b>Gouraud</b>: I faqat çöqqilarda hisoblanadi va interpolyatsiya qilinadi. <b>Phong</b>: normal interpolyatsiya qilinadi, I har pikselda hisoblanadi.", "main");
     layout();
-    L.tasks([
-      "Törni 6 ga tuşiring (eng qöpol): Phong da silliq yaltiroq dog körinadimi, Gouraud da-çi? Siluet çeti (köpburçak) hamma usulda bir xil qoladi.",
-      "n ni 10 dan 150 gaça oşiring: yaltiroq dog kiçrayadi. Qaysi usulda «Maks. yaltiroq» ayniqsa pastga tuşadi? [Gouraud, yirik yoqlarda]",
-      "Yoruğlikni yoqlar ortasiga qaratib (burçaklarni özgartirib) Gouraud yöqotişini kuzating: yaltiroq nuqta çöqqi yaqinida bölsa, Gouraud uni saqlab qoladi."
-    ], "b");
+    L.tasks();
     refresh();
   }
 

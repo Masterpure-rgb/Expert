@@ -14,7 +14,7 @@
       })(P[k], P[k + 1]);
     }
     for (var i = 0; i <= n; i++) {
-      (function (t) { line(function (s) { return fn(t, s); }, "rgba(62,99,221,.85)"); line(function (s) { return fn(s, t); }, "rgba(232,89,12,.85)"); })(i / n);
+      (function (t) { line(function (s) { return fn(t, s); }, "rgba(108,155,255,.85)"); line(function (s) { return fn(s, t); }, "rgba(255,138,61,.85)"); })(i / n);
     }
   };
 
@@ -164,11 +164,7 @@
           E.S.onPick = function (x, y) { if (E.st.kind === "bez" && kindsPick) kindsPick(x, y); };
           E.rebuild();
           L.note("<b>Bilinear:</b> S = (1−u)(1−v)P<sub>00</sub> + u(1−v)P<sub>10</sub> + (1−u)vP<sub>01</sub> + uvP<sub>11</sub>. <b>Coons (bilinear aralaştirilgan):</b> S(u,v) = (1−v)C<sub>0</sub>(u) + vC<sub>1</sub>(u) + (1−u)D<sub>0</sub>(v) + uD<sub>1</sub>(v) − [bilinear lavha, 4 burçak]; sirt 4 çegara egri çiziqni <i>aniq</i> takrorlaydi. <b>Bezier:</b> S = Σ<sub>i</sub>Σ<sub>j</sub> B<sub>i,3</sub>(u)B<sub>j,3</sub>(v)P<sub>ij</sub> — sirt faqat 4 burçak nuqtadan ötadi.", "main");
-          L.tasks([
-            "Bilinearda h₁₁ ni özgartiring (qolganlari 0): «Burama z» nolga teng bölgan holat qaysi? (Burama = 0 bölsa, lavha tekis.)",
-            "Coonsda 4 çetni özgartiring va «Çegara xatosi»ni körin: nega ≈ 0? Sirt içki nuqtalarni qanday toldiradi?",
-            "Bezierda P11 yoki P12 ni tanlab z ni özgartiring: sirt nuqtadan ötadimi yoki faqat «tortiladi»? Burçak nuqta P00 uçun-çi?"
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -230,11 +226,7 @@
           var E = engine(L, kinds, "ext", { dist: 6.2, target: [0, 0, 1] });
           E.rebuild();
           L.note("<b>Ekstruziya:</b> S(u,v) = (ρ(u)·cos θ, ρ(u)·sin θ, H·v). <b>Aylanma sirt:</b> S(u,v) = (r(u)cos φv, r(u)sin φv, z(u)); yuz — Pappus: A = φ·∫ r ds (sfera, k = 1, 360°: 4π ≈ 12,566). <b>Loft:</b> kesimlar S<sub>k</sub> orasida interpolyatsiya: 2 kesimda çiziqli, 3 kesimda kvadratik (Lagranj): S(u,v) = Σ L<sub>k</sub>(v)·S<sub>k</sub>(u).", "main");
-          L.tasks([
-            "Ekstruziyada «Yulduz» profilini tanlab, burilişni 90° va yuqori masştabni 0,5 qiling: yon sirt qanday özgaradi?",
-            "Aylanma sirtda «Sfera» profil, 360° va k = 1 ni tanlang: «Yuz» ≈ 12,566 (4π). Aylaniş burçagini 180° ga kamaytirsangiz yuz qançaga özgaradi? (Ikki marta kamayadi.)",
-            "Loftda 3 kesim: aylana – yulduz – aylana. Kesim sonini 2 ga almaştirsangiz, ortadagi yulduz kesim nima böladi?"
-          ], "b");
+          L.tasks();
         }
       }
     ]

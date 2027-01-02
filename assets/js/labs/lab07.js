@@ -48,7 +48,7 @@
             if (st.hull) {
               var H = hull(pts);
               c.beginPath(); H.forEach(function (q, j) { var s = P.toS(q); if (j) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); }); c.closePath();
-              c.fillStyle = "rgba(142,78,198,.10)"; c.fill(); c.strokeStyle = "rgba(142,78,198,.45)"; c.lineWidth = 1.5; c.stroke();
+              c.fillStyle = "rgba(185,138,240,.10)"; c.fill(); c.strokeStyle = "rgba(185,138,240,.45)"; c.lineWidth = 1.5; c.stroke();
             }
             P.line(pts, C.ink3, 1.5, [6, 5]);
             var curve = []; for (k = 0; k <= 160; k++) curve.push(X.bezier(pts, k / 160));
@@ -78,11 +78,7 @@
           L.toggle("t nuqtada ikkiga böliş", false, function (v) { st.split = v; P.draw(); });
           L.button("Nuqtalarni tiklaş", function () { setPts(); P.draw(); });
           L.note("B′(t) = n·(P<sub>1</sub><sup>(n−1)</sup> − P<sub>0</sub><sup>(n−1)</sup>): urinma de Casteljauning oxirgidan oldingi bosqiçidagi ikki nuqta orqali ötadi.", "main");
-          L.tasks([
-            "n = 3 da t = 0 va t = 1 qiymatlarida B(t) qayerda turadi? Urinma qaysi kesma böylab yönalgan?",
-            "«Qavariq qobiq»ni yoqing va nuqtalarni istalgança suring: egri qobiqdan taşqariga çiqa oladimi?",
-            "«Ikkiga böliş»ni yoqing: kök va qizil boşqaruv çiziqlari de Casteljau uçburçagining qaysi tomonlaridan olinmoqda?"
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -96,7 +92,7 @@
           cv.draw = function (c, w, h) {
             var pad = 34, W = w - pad - 14, H = h - pad - 16, x0 = pad, y0 = h - pad;
             function sx(t) { return x0 + t * W; } function sy(y) { return y0 - y * H; }
-            c.strokeStyle = "rgba(24,32,47,.12)"; c.lineWidth = 1;
+            c.strokeStyle = X3D.T.i(.12); c.lineWidth = 1;
             for (var g = 0; g <= 10; g++) { c.beginPath(); c.moveTo(sx(g / 10), sy(0)); c.lineTo(sx(g / 10), sy(1)); c.stroke(); }
             for (g = 0; g <= 4; g++) { c.beginPath(); c.moveTo(sx(0), sy(g / 4)); c.lineTo(sx(1), sy(g / 4)); c.stroke(); }
             c.fillStyle = C.ink3; c.font = "12px Inter, system-ui, sans-serif";
@@ -121,11 +117,7 @@
           L.slider({ label: "Daraja n", min: 1, max: 5, step: 1, value: st.n, nd: 0 }, function (v) { st.n = v; cv.redraw(); });
           L.slider({ label: "Parametr t", min: 0, max: 1, step: 0.01, value: st.t, nd: 2 }, function (v) { st.t = v; cv.redraw(); });
           L.note("B<sub>i,n</sub>(t) = C<sub>n</sub><sup>i</sup>·t<sup>i</sup>·(1 − t)<sup>n−i</sup>. Masalan, n = 3 va t = 0,5 da vaznlar 0,125; 0,375; 0,375; 0,125.");
-          L.tasks([
-            "n = 3, t = 0,5 ni örnating va vaznlarni yuqoridagi izohdagi qiymatlar bilan solişitiring.",
-            "Qaysi t da B<sub>1,3</sub>(t) eng katta böladi? (Javob: t = 1/3.)",
-            "Daraja oşgan sari örta vaznlar qanday özgaradi? Bu egrining boşqaruv nuqtalariga «yopişişi»ga qanday taʼsir qiladi?"
-          ], "b");
+          L.tasks();
         }
       }
     ]

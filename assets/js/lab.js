@@ -3,9 +3,13 @@
 (function () {
   var EX = window.EX, X = window.X3D;
   var LAB = window.LAB = {};
-  LAB.C = { x: "#E5484D", y: "#2F9E6B", z: "#3E63DD", ink: "#18202F", ink2: "#4A5468", ink3: "#7A8396", line: "#DCE1EA",
-    violet: "#8E4EC6", teal: "#0C9488", orange: "#E8590C", pink: "#D6336C", gold: "#D9A400", green: "#2F9E44", surf: "#C9D4F5" };
+  // töq ekran uçun oçiq ranglar (x3d.js dagi X.T bilan bir oila)
+  LAB.C = { x: "#FF6B6F", y: "#3DD68C", z: "#6C9BFF", ink: X.T.ink, ink2: X.T.ink2, ink3: X.T.ink3, line: "#2E3645",
+    violet: "#B98AF0", teal: "#2FC7B8", orange: "#FF8A3D", pink: "#F2679A", gold: "#F2C230", green: "#4CCB6A", surf: "#C9D4F5" };
   LAB.fmt = X.fmt;
+  // platforma içida (iframe) sarlavha, mavzu resurslari va pastki izoh takrorlanmaydi
+  LAB.embed = window.self !== window.top || /[?&]embed\b/.test(location.search);
+  if (LAB.embed) { document.documentElement.classList.add("embed"); X.T.bg = "#0A1930"; X.T.panel = "#132A4A"; }
   function store(key, val) {
     try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; }
     return null;
@@ -18,9 +22,10 @@
     this.top = EX.el("div", { class: "lab-top" });
     this.main = EX.el("div", { class: "lab-main" });
     this.side = EX.el("div", { class: "lab-side controls" });
-    root.appendChild(EX.el("div", { class: "lab-grid" }, this.top, this.side, this.main));
+    this.right = EX.el("div", { class: "lab-right" }, this.side);
+    root.appendChild(EX.el("div", { class: "lab-grid" }, this.top, this.right, this.main));
     this._stages = 0;
-    this.accent = topic.color;
+    this.accent = topic.hi || topic.color;
   }
   Ctx.prototype._stage = function (hint, aspect) {
     var st = EX.el("div", { class: "stage" });
@@ -77,7 +82,7 @@
       var dpr = o.dpr;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, o.w, o.h);
-      c.fillStyle = "#fff"; c.fillRect(0, 0, o.w, o.h);
+      c.fillStyle = X.T.bg; c.fillRect(0, 0, o.w, o.h);
       if (o.draw) o.draw(c, o.w, o.h);
     };
     o.resize = function () {
@@ -173,20 +178,128 @@
       });
     } };
   };
-  // «Sinab köring» röyxati (belgilar brauzerda saqlanadi)
-  Ctx.prototype.tasks = function (list, key) {
-    var self = this, k = "lab_tasks_" + this.topic.nn + "_" + (key || "0");
-    var saved = {}; try { saved = JSON.parse(store(k) || "{}"); } catch (e) { saved = {}; }
-    var ul = EX.el("ul", { class: "try" });
-    list.forEach(function (txt, i) {
-      var cb = EX.el("input", { type: "checkbox", "aria-label": "Bajarildi" });
-      cb.checked = !!saved[i];
-      cb.addEventListener("change", function () { saved[i] = cb.checked; store(k, JSON.stringify(saved)); });
-      ul.appendChild(EX.el("li", null, EX.el("label", null, cb, EX.el("span", { html: txt }))));
+  /* ---------- vazifalar: bajarilganini dastur özi tekşiradi ----------
+     Röyxat labs/vazifalar.js da: LAB.V["mavzu.tab"] = [{ q, t: [şart, …], ketma, savol, v: [töğri, xato, …], a }].
+     Şart — paneldagi holatni (boşqaruv, körsatkiç, tugma, sudraş) oladigan funksiya; bir marta bajarilsa kifoya. */
+  function num(x) {
+    var m = String(x).replace(/\u2212/g, "-").replace(/[\u00a0\u202f]/g, "").replace(",", ".").match(/-?\d+(?:\.\d+)?/);
+    if (!m) return NaN;
+    var e = String(x).match(/·10(⁻?)([⁰¹²³⁴-⁹]+)/);   // 7,0·10⁻⁴ körinişidagi sonlar
+    return Number(m[0]) * (e ? Math.pow(10, (e[1] ? -1 : 1) * Number(e[2].replace(/./g, function (c) { return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c); }))) : 1);
+  }
+  function State(root, ev) {
+    var C = [], R = [], T = [];
+    function lab(e) { var s = e.querySelector("label span"); return s ? s.textContent : ""; }
+    function vis(e) { return e.offsetParent !== null; }
+    EX.$$(".ctl", root).forEach(function (e) {
+      var i = e.querySelector("input,select"), on = e.querySelector(".seg button.on"), o = { k: lab(e), vis: vis(e) };
+      if (i && i.tagName === "SELECT") o.c = i.selectedIndex >= 0 ? i.options[i.selectedIndex].textContent : "";
+      else if (i) { o.v = Number(i.value); o.c = i.value; } else if (on) { o.c = on.textContent; o.v = num(o.c); }
+      C.push(o);
     });
-    var box = EX.el("details", { class: "try-box", open: true }, EX.el("summary", null, "Sinab köring"), ul);
-    self.root.appendChild(box);
+    EX.$$(".tog", root).forEach(function (e) { T.push({ k: e.textContent, on: e.querySelector("input").checked, vis: vis(e) }); });
+    EX.$$(".readout > div", root).forEach(function (e) { R.push({ k: e.querySelector("span").textContent, c: e.querySelector("b").textContent, vis: vis(e) }); });
+    function pick(L, k) {
+      var h = null;
+      for (var i = 0; i < L.length; i++) if (L[i].k.indexOf(k) === 0) { if (L[i].vis) return L[i]; h = h || L[i]; }
+      return h || {};
+    }
+    this.ev = ev || {};
+    this.c = function (k) { return pick(C, k).c || ""; };                 // tanlangan variant matni
+    this.v = function (k) { var o = pick(C, k); return o.v == null ? NaN : o.v; };   // slayder / son
+    this.t = function (k) { return !!pick(T, k).on; };                     // kalit yoqilganmi
+    this.rt = function (k) { return pick(R, k).c || ""; };                 // körsatkiç matni
+    this.r = function (k) { return num(this.rt(k)); };                     // körsatkiçdagi birinçi son
+    this.not = function (re) { return EX.$$(".note", root).some(function (n) { return vis(n) && re.test(n.textContent); }); };
+    this.pts = function () { var cv = EX.$$("canvas", root).filter(function (c) { return c._plot; })[0]; return cv ? cv._plot.handles.map(function (h) { return h.p; }) : []; };
+    this.drag = this.ev.kind === "drag"; this.btn = this.ev.kind === "btn" ? this.ev.label : "";
+    this.ch = function (k) { return this.ev.kind === "ctl" && this.ev.label.indexOf(k) === 0; };   // hozir şu element özgardimi
+  }
+  LAB.near = function (a, b, e) { return Math.abs(a - b) <= (e == null ? 1e-6 : e); };
+  Ctx.prototype.tasks = function () {
+    var self = this, id = this.topic.n + "." + (this.tab + 1), list = (LAB.V || {})[id] || [];
+    if (!list.length) return null;
+    var key = "lab_v_" + id, saved = {}; try { saved = JSON.parse(store(key) || "{}"); } catch (e) { saved = {}; }
+    var cnt = EX.el("span", { class: "tk-n" }), ol = EX.el("ol", { class: "tk" });
+    var items = list.map(function (q, i) {
+      var li = EX.el("li"), no = EX.el("i", { "aria-hidden": "true" }, String(i + 1)), st = EX.el("em"), body = EX.el("div", null, EX.el("p", { html: q.q }), st);
+      li.appendChild(no); li.appendChild(body); ol.appendChild(li);
+      return { q: q, li: li, no: no, body: body, st: st, hit: (q.t || []).map(function () { return false; }), ok: false, asked: false };
+    });
+    function count() {
+      var n = items.filter(function (x) { return x.ok; }).length;
+      cnt.textContent = n + " / " + items.length; box.classList.toggle("all", n === items.length);
+      LAB.report(self.tab, n, items.length);
+    }
+    function finish(x, i, quiet) {
+      if (x.ok) return; x.ok = true; x.li.classList.add("ok"); x.no.textContent = "✓"; x.st.textContent = "";
+      if (x.ask) { x.ask.remove(); x.ask = null; }
+      var izoh = (x.q.v ? (x.q.savol || "") + " <b>" + x.q.v[0] + "</b>" + (/[.…]$/.test(x.q.v[0]) ? " " : ". ") : "") + (x.q.a || "");
+      if (izoh) x.body.appendChild(EX.el("small", { html: izoh }));
+      if (!quiet) { saved[i] = 1; store(key, JSON.stringify(saved)); count(); }
+    }
+    function ask(x, i) {
+      if (x.asked) return; x.asked = true; x.st.textContent = "";
+      var v = x.q.v, n = v.length, sh = (x.q.q.length + i) % n, row = EX.el("div", { class: "tk-v", role: "group", "aria-label": x.q.savol || "Javobni tanlang" });
+      x.ask = EX.el("div", { class: "tk-s" }, x.q.savol ? EX.el("b", { html: x.q.savol }) : null, row);
+      for (var k = 0; k < n; k++) (function (j) {
+        var b = EX.el("button", { type: "button", html: v[j] });
+        b.addEventListener("click", function () {
+          if (j === 0) { finish(x, i); return; }
+          b.classList.add("bad"); b.disabled = true; x.st.textContent = "Töğri emas — tajribaga yana qarab, boşqasini tanlang.";
+        });
+        row.appendChild(b);
+      })((k + sh) % n);
+      x.body.insertBefore(x.ask, x.st);
+    }
+    function check(ev) {
+      var s = new State(self.root, ev);
+      items.forEach(function (x, i) {
+        if (x.ok || x.asked) return;
+        for (var k = 0; k < x.hit.length; k++) {
+          if (!x.hit[k]) { var r = false; try { r = !!x.q.t[k](s, LAB.near); } catch (e) { r = false; } if (r) x.hit[k] = true; else if (x.q.ketma) break; }
+        }
+        var n = x.hit.filter(Boolean).length;
+        if (n === x.hit.length) { if (x.q.v) ask(x, i); else finish(x, i); }
+        else if (x.hit.length > 1) x.st.textContent = n ? "Bosqiç: " + n + " / " + x.hit.length : "";
+      });
+    }
+    var box = EX.el("section", { class: "try-box", "aria-label": "Vazifalar" }, EX.el("h3", null, "Vazifalar ", cnt), ol);
+    this.right.appendChild(box);
+    items.forEach(function (x, i) { if (saved[i]) finish(x, i, true); });
+    count();
+    // hodisalar: boşqaruv elementi, tugma, kanvasda sudraş yoki bosiş
+    var tm = 0, last = null, down = null, dragT = 0;
+    function later(ev) { last = ev; clearTimeout(tm); tm = setTimeout(function () { check(last); }, 60); }
+    function name(t) { var c = t.closest(".ctl"), l = c && c.querySelector("label span"); return l ? l.textContent : (t.closest(".tog") || { textContent: "" }).textContent; }
+    this.root.addEventListener("input", function (e) { later({ kind: "ctl", label: name(e.target) }); });
+    this.root.addEventListener("change", function (e) { later({ kind: "ctl", label: name(e.target) }); });
+    this.root.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (e.target.closest(".tk") || e.target.closest(".fs") || (e.target.tagName === "CANVAS" && Date.now() - dragT < 250)) return;
+      if (b && b.closest(".seg")) later({ kind: "ctl", label: name(b) }); else later({ kind: "btn", label: b ? b.textContent : "" });
+    }, true);   // uşlaş bosqiçida: tugma yozuvi özgarmasidan oldin
+    this.root.addEventListener("pointerdown", function (e) { down = e.target.tagName === "CANVAS" ? [e.clientX, e.clientY] : null; });
+    this.root.addEventListener("pointermove", function (e) { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) later({ kind: "drag", label: "" }); });
+    this.root.addEventListener("pointerdown", function () { last = null; }, true);
+    window.addEventListener("pointerup", function () { if (down) { down = null; if (last && last.kind === "drag") { dragT = Date.now(); later(last); } } });
     return box;
+  };
+  // bajarilgan vazifalar sonini platformaga (agar sahifa iframe içida bölsa) bildiriş
+  LAB.done = {};
+  LAB.report = function (tab, n, all) {
+    LAB.done[tab] = n;
+    var sum = 0, tot = 0;
+    for (var i = 0; i < LAB.tabs; i++) {
+      var L = (LAB.V || {})[LAB.n + "." + (i + 1)] || [], d = LAB.done[i];
+      if (d == null) { try { d = Object.keys(JSON.parse(store("lab_v_" + LAB.n + "." + (i + 1)) || "{}")).length; } catch (e) { d = 0; } }
+      sum += Math.min(d, L.length); tot += L.length;
+    }
+    LAB.last = { expertLab: 1, done: sum, total: tot }; LAB.post();
+  };
+  LAB.post = function () {
+    var w = EX.$(".lab-page"); if (!LAB.embed || !LAB.last || !w || window.self === window.top) return;
+    LAB.last.h = Math.ceil(w.getBoundingClientRect().height);
+    parent.postMessage(LAB.last, "*");
   };
   // ixtiyoriy element qöşiş
   Ctx.prototype.add = function (el, where) { return this._put(el, where); };
@@ -212,6 +325,11 @@
   LAB.start = function (cfg) {
     LAB._started = true;
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", function () { LAB.start(cfg); }); return; }
+    if (!LAB.V) {   // vazifalar röyxati bir marta yuklanadi
+      var vs = document.createElement("script"); vs.src = EX.base + "assets/js/labs/vazifalar.js";
+      vs.onload = vs.onerror = function () { LAB.V = LAB.V || {}; LAB.start(cfg); };
+      document.head.appendChild(vs); return;
+    }
     var n = cfg.topic || EX.topicFromPath();
     var t = window.topicInfo(n);
     EX.topbar(n);
@@ -221,6 +339,7 @@
     wrap.appendChild(EX.trio(n, "lab"));
     if (cfg.intro) wrap.appendChild(EX.el("p", { class: "lead", html: cfg.intro }));
     var tabs = cfg.tabs || [];
+    LAB.n = n; LAB.tabs = tabs.length;
     var bar = EX.el("div", { class: "seg lab-tabs", role: "tablist", "aria-label": "Tajribalar" });
     var holder = EX.el("div", { class: "lab-holder" });
     var built = [], panels = [], buttons = [];
@@ -230,11 +349,13 @@
       panels.forEach(function (p, j) { p.hidden = j !== i; });
       if (!built[i]) {
         built[i] = true;
-        var ctx = new Ctx(panels[i], t);
+        var ctx = new Ctx(panels[i], t); ctx.tab = i;
         if (tabs[i].lead) panels[i].insertBefore(EX.el("p", { class: "lab-lead", html: tabs[i].lead }), panels[i].firstChild);
         try { tabs[i].build(ctx); } catch (e) { console.error(e); panels[i].appendChild(EX.el("div", { class: "note bad" }, "Tajribani yuklab bölmadi: " + e.message)); }
       }
       try { history.replaceState(null, "", "#" + (i + 1)); } catch (e) {}
+      // telefonda sahna yuqorida yopişib turadi, lekin ekran yarmidan baland bölsa — yöq
+      requestAnimationFrame(function () { EX.$$(".lab-top", panels[i]).forEach(function (e) { if (e.children.length === 1) e.classList.toggle("one", e.offsetHeight < window.innerHeight * 0.52); }); });
     }
     tabs.forEach(function (tab, i) {
       var b = EX.el("button", { type: "button", role: "tab" }, (i + 1) + ". " + tab.name);
@@ -250,6 +371,7 @@
       EX.el("p", { html: "Bu laboratoriya kitobdagi <b>" + n + "-mavzu</b> bilan boğlangan." + am + " Bilimingizni tekşiriş uçun — <a href=\"" + EX.base + "t/" + t.nn + "/\">topşiriq sahifasi</a>." })));
     var h = Number((location.hash || "").replace("#", "")) || 1;
     show(h - 1);
+    if (LAB.embed) new ResizeObserver(LAB.post).observe(wrap);
     window.addEventListener("hashchange", function () { var k = Number((location.hash || "").replace("#", "")) || 1; show(k - 1); });
   };
   // tugma bosilgandan keyin (masalan «Kitob misoli») diapazonlar töldirişini yangilaş

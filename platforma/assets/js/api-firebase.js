@@ -149,6 +149,7 @@ export function createFirebaseApi(CFG) {
     setProgress(bookId, n, patch) {
       const p = prog.books[bookId] || { units: {}, last: null }; const u = p.units[n] || { read: 0, done: false };
       if (patch.read != null) u.read = Math.max(u.read || 0, Math.round(patch.read));
+      if (patch.lab) u.lab = patch.lab;   // [bajarilgan vazifalar, jami]
       if (patch.done != null) { u.done = patch.done; if (patch.done) api.track('complete', 'unit', bookId + '/' + n); }
       u.ts = now(); p.units[n] = u; p.last = n; prog.books[bookId] = p; saveProg();
     },

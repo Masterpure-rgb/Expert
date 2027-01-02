@@ -88,8 +88,8 @@
           var dg = L.canvas({ aspect: 0.72 });
           dg.draw = function (c, w, h) {
             var cx = w / 2, cy = h * 0.47, R = Math.min(w, h) * 0.34;
-            c.fillStyle = "#F6F8FC"; c.fillRect(0, 0, w, h);
-            c.strokeStyle = "rgba(24,32,47,.15)"; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.setLineDash([]);
+            c.fillStyle = X3D.T.panel; c.fillRect(0, 0, w, h);
+            c.strokeStyle = X3D.T.i(.15); c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.setLineDash([]);
             c.font = "600 12px Inter, system-ui, sans-serif"; c.fillStyle = C.ink3; c.textAlign = "start"; c.fillText("Yuqoridan körinişi", 8, 16); c.textAlign = "center";
             c.beginPath(); c.arc(cx, cy, R * 0.28, 0, 7); c.fillStyle = "#E7C9B5"; c.fill(); c.strokeStyle = C.ink2; c.stroke();
             c.beginPath(); c.moveTo(cx - 4, cy - R * 0.28 + 1); c.lineTo(cx, cy - R * 0.28 - 7); c.lineTo(cx + 4, cy - R * 0.28 + 1); c.fillStyle = "#E7C9B5"; c.fill(); c.stroke();
@@ -134,11 +134,7 @@
           }), "key");
           L.note("Rang harorati Kelvinda: 2700–3200 K — issiq (çöğlanma lampa), 5600 K — kunduzgi yoruğlik, 6500 K va undan yuqori — sovuq. Rangga çevirişda Tanner Helland yaqinlaştirişi qöllanilgan (1000–12000 K). Key : Fill = I<sub>key</sub> / I<sub>fill</sub>; 2 baravar farq = 1 stop. Fotograflar nisbatni (key + fill) : fill kabi ham yozadi.", "main");
           render();
-          L.tasks([
-            "Faqat Key ni qoldiring (Fill va Rim ni öçiring): soyali tomon qanday körinadi? Söng Fill ni qaytaring.",
-            "Key kuçini 1,0, Fill kuçini 0,5 qiling: nisbat 2 : 1 (1 stop) bölişini körsatkiçdan tekşiring.",
-            "Rim azimutini 150° dan 0° ga özgartiring: kontur yoruğligi qayerga ketadi? Key ni 3200 K, Fill ni 8000 K qiling — rang kontrastini körasizmi?"
-          ], "a");
+          L.tasks();
         }
       },
       {
@@ -180,10 +176,10 @@
               return pad.t + H - v / ymax * H;
             }
             c.font = "11px Inter, system-ui, sans-serif"; c.lineWidth = 1;
-            for (i = 1; i <= 8; i++) { c.strokeStyle = "rgba(24,32,47,.10)"; c.beginPath(); c.moveTo(sx(i), pad.t); c.lineTo(sx(i), pad.t + H); c.stroke(); c.fillStyle = C.ink3; c.fillText(i + "", sx(i) - 3, h - 18); }
+            for (i = 1; i <= 8; i++) { c.strokeStyle = X3D.T.i(.10); c.beginPath(); c.moveTo(sx(i), pad.t); c.lineTo(sx(i), pad.t + H); c.stroke(); c.fillStyle = C.ink3; c.fillText(i + "", sx(i) - 3, h - 18); }
             c.fillStyle = C.ink2; c.fillText("d, m", pad.l + W / 2 - 12, h - 3);
             var ticks = st.log ? [E(8), E(4), E(2), E(1), E(0.5)] : [0, 0.25, 0.5, 0.75, 1].map(function (q) { return q * ymax; });
-            ticks.forEach(function (v) { c.strokeStyle = "rgba(24,32,47,.10)"; c.beginPath(); c.moveTo(pad.l, sy(v)); c.lineTo(pad.l + W, sy(v)); c.stroke(); c.fillStyle = C.ink3; c.fillText(f(v, v < 10 ? 1 : 0), 4, sy(v) + 4); });
+            ticks.forEach(function (v) { c.strokeStyle = X3D.T.i(.10); c.beginPath(); c.moveTo(pad.l, sy(v)); c.lineTo(pad.l + W, sy(v)); c.stroke(); c.fillStyle = C.ink3; c.fillText(f(v, v < 10 ? 1 : 0), 4, sy(v) + 4); });
             c.fillStyle = C.ink; c.font = "600 11px Inter, system-ui, sans-serif"; c.fillText("E, lx" + (st.log ? " (log)" : ""), pad.l + 6, pad.t + 10);
             c.beginPath(); for (var d = dmin; d <= dmax + 1e-9; d += 0.05) { if (d > dmin) c.lineTo(sx(d), sy(E(d))); else c.moveTo(sx(d), sy(E(d))); }
             c.strokeStyle = C.orange; c.lineWidth = 3; c.stroke();
@@ -203,11 +199,7 @@
           L.toggle("Vertikal öqni logarifmik qiliş", false, function (v) { st.log = v; upd(); });
           L.note("E = I / d²  (E — yoruğlik tuşişi, lyuks (lx); I — yoruğlik kuçi, kandela (cd); d — masofa, m). Sirt nurga perpendikulyar va manba nuqtaviy deb olinadi; qiya tuşganda E = I·cos θ / d². Kattaligi masofadan ança kiçik bölmagan manbalarda qonun yaqinlaşiş sifatida qöllanadi.", "main");
           upd();
-          L.tasks([
-            "d = 1 m dan 2 m ga özgartiring: E(2d)/E(d) = 0,25 bölişini körsatkiçdan tekşiring.",
-            "Logarifmik öqni yoqing: grafik nima uçun töğri çiziqqa aylanadi? (E ∝ d⁻²)",
-            "I = 100 cd bölganda E = 25 lx bölişi uçun d qançaga teng? (Javob: 2 m.)"
-          ], "b");
+          L.tasks();
         }
       },
       {
@@ -226,14 +218,14 @@
           dg.draw = function (c, w, h) {
             var x0 = 20, sc = (w - x0 - 40) / 8.6, cy = h / 2, k = st.r / st.o;
             function PX(x) { return x0 + x * sc; } function PY(y) { return cy - y * sc; }
-            c.fillStyle = "#F6F8FC"; c.fillRect(0, 0, w, h);
-            c.strokeStyle = "rgba(24,32,47,.08)"; c.lineWidth = 1;
+            c.fillStyle = X3D.T.panel; c.fillRect(0, 0, w, h);
+            c.strokeStyle = X3D.T.i(.08); c.lineWidth = 1;
             for (var i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(PX(i), 0); c.lineTo(PX(i), h); c.stroke(); c.fillStyle = C.ink3; c.font = "10px Inter, system-ui, sans-serif"; c.fillText(i + "", PX(i) + 2, h - 3); }
             // nurlar
             var topU = A * k - st.s / 2 * (k - 1), topL = A * k + st.s / 2 * (k - 1);
             function ray(yl, yr, col, dash) { c.beginPath(); c.moveTo(PX(0), PY(yl)); c.lineTo(PX(st.r), PY(yr)); c.strokeStyle = col; c.lineWidth = 1.4; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); }
             // yarim soya sohasi (yuqori va pastki çet)
-            c.beginPath(); c.moveTo(PX(st.o), PY(A)); c.lineTo(PX(st.r), PY(topU)); c.lineTo(PX(st.r), PY(topL)); c.closePath(); c.fillStyle = "rgba(232,89,12,.16)"; c.fill();
+            c.beginPath(); c.moveTo(PX(st.o), PY(A)); c.lineTo(PX(st.r), PY(topU)); c.lineTo(PX(st.r), PY(topL)); c.closePath(); c.fillStyle = "rgba(255,138,61,.16)"; c.fill();
             c.beginPath(); c.moveTo(PX(st.o), PY(-A)); c.lineTo(PX(st.r), PY(-topU)); c.lineTo(PX(st.r), PY(-topL)); c.closePath(); c.fill();
             ray(st.s / 2, topU, C.ink2, [5, 3]); ray(-st.s / 2, topL, C.orange);
             ray(-st.s / 2, -topU, C.ink2, [5, 3]); ray(st.s / 2, -topL, C.orange);
@@ -244,7 +236,7 @@
               var yy = (cy - py - 1) / sc, g = Math.round(l2s(vis(yy)) * 0.95 + 8);
               c.fillStyle = "rgb(" + g + "," + g + "," + g + ")"; c.fillRect(PX(st.r) + 3, py, 14, 2);
             }
-            c.strokeStyle = "rgba(24,32,47,.3)"; c.strokeRect(PX(st.r) + 3, 0, 14, h);
+            c.strokeStyle = X3D.T.i(.3); c.strokeRect(PX(st.r) + 3, 0, 14, h);
             // oçiq-tekis w qavsi
             if (st.s > 0 && Math.abs(topL) < ymax && Math.abs(topU) < ymax) {
               var xb = PX(st.r) - 10; c.strokeStyle = C.orange; c.lineWidth = 2; c.beginPath(); c.moveTo(xb, PY(topU)); c.lineTo(xb, PY(topL)); c.stroke();
@@ -272,11 +264,7 @@
           L.note("Yarim soya kengligi: <b>w = s · (d<sub>r</sub> − d<sub>o</sub>) / d<sub>o</sub></b>. Bu yerda s — manba ölçami, d<sub>o</sub> — manbadan töşiqqaça, d<sub>r</sub> — manbadan soya tuşadigan sirtgaça masofa (uçburçaklar oxşaşligi). Töşiq balandligi 1 m deb olingan. Manba nuqta (s = 0) bölsa, w = 0 — soya keskin.", "main");
           L.add(EX.el("div", { class: "legend", html: '<span><i style="background:' + C.orange + '"></i>Yarim soya (penumbra) çegarasi</span><span><i style="background:' + C.ink2 + '"></i>Tola soya (umbra) çegarasi</span>' }), "main");
           upd();
-          L.tasks([
-            "s = 0,5 m, d_o = 1 m, d_r = 3 m qiling: w = 0,5·(3 − 1)/1 = 1,0 m bölişini tekşiring. Söng s ni 0,25 m ga tuşiring: w ikki marta kamayadi.",
-            "s = 0,5 m va d_o = 1,5 m da sirtni uzoqlaştiring (d_r ni oşiring): w va umbra kengligi qanday özgaradi?",
-            "s = 0 ga tuşiring: yarim soya yöqoladimi? Umbra kengligi töşiq balandligiga (1 m) yaqinlaşadimi — d_r ≈ d_o da?"
-          ], "c");
+          L.tasks();
         }
       }
     ]

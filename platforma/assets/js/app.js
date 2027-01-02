@@ -211,7 +211,7 @@ function unitRow(b, u) {
   return `<a class="unit ${p && p.done ? 'done' : ''}" href="#/k/${esc(b.id)}/${u.n}" style="${blk ? `--bc:${blk.color};--bc-hi:${blk.hi}` : ''}">
     <span class="num">${u.num || u.n || icon('book', 'ico-sm')}</span>
     <div><h4>${esc(L(u.title))}</h4>${state.lang !== 'uz' ? `<div class="alt">${esc(u.title.uz)}</div>` : ''}
-      <div class="sub"><span>${icon('text')} ${t('unit.min', { n: u.minutes })}</span>${vids.length ? `<span>${icon('video')} ${vids.length}</span>` : ''}${u.lab ? `<span>${icon('lab')} ${t('unit.lab')}</span>` : ''}${u.figures ? `<span>${icon('image')} ${u.figures}</span>` : ''}</div></div>
+      <div class="sub"><span>${icon('text')} ${t('unit.min', { n: u.minutes })}</span>${vids.length ? `<span>${icon('video')} ${vids.length}</span>` : ''}${u.lab ? `<span${p && p.lab && p.lab[0] >= p.lab[1] ? ' class="lab-ok"' : ''}>${icon(p && p.lab && p.lab[0] >= p.lab[1] ? 'checkc' : 'lab')} ${t('unit.lab')}${p && p.lab ? ` ${p.lab[0]}/${p.lab[1]}` : ''}</span>` : ''}${u.figures ? `<span>${icon('image')} ${u.figures}</span>` : ''}</div></div>
     ${unitStatus(b, u)}</a>`;
 }
 function socialRow(kind, id, title, hash) {
@@ -506,11 +506,23 @@ function videoTab(box, b, u, vids, tabsEl) {
 }
 function labTab(box, b, u) {
   box.innerHTML = `<div style="padding:24px 0 8px">
-    <div class="toolbar"><div><h3 style="font-size:20px">${esc(u.lab.title)}</h3><p class="muted small">${t('lab.desc')}</p></div>
+    <div class="toolbar"><div><h3 style="font-size:20px">${esc(u.lab.title)}</h3><p class="muted small" data-labn>${t('lab.desc')}</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${u.sim ? `<a class="btn btn-ghost btn-sm" href="${esc(u.sim.url)}" target="_blank" rel="noopener">${icon('screen', 'ico-sm')} ${t('lab.sim')}</a>` : ''}<a class="btn btn-cyan btn-sm" href="${esc(u.lab.url)}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div></div>
     <div class="frame"><iframe src="${esc(u.lab.url)}" title="${esc(u.lab.title)}" loading="lazy" allow="fullscreen; xr-spatial-tracking; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div></div>`;
   trackOnce('view', 'lab', b.id + '/' + u.n);
+  labNow = { f: $('iframe', box), n: $('[data-labn]', box), b, u };
 }
+// laboratoriya sahifasi bajarilgan vazifalar soni va öz balandligini yuboradi
+let labNow = null;
+addEventListener('message', (e) => {
+  const d = e.data, L_ = labNow; if (!L_ || !L_.f.isConnected || e.source !== L_.f.contentWindow || !d || d.expertLab !== 1) return;
+  const h = Number(d.h), n = Math.round(Number(d.total)) || 0, k = Math.min(n, Math.round(Number(d.done)) || 0);
+  if (h > 200 && matchMedia('(min-width: 900px)').matches) L_.f.parentNode.style.height = Math.min(4000, Math.max(460, Math.ceil(h) + 2)) + 'px';
+  if (!(n > 0 && n < 200)) return;
+  L_.n.innerHTML = k >= n ? `<b class="lab-ok">${icon('checkc', 'ico-sm')} ${t('lab.allDone', { n })}</b>` : t('lab.tasks', { k, n });
+  const was = (state.api.progress(L_.b.id).units[L_.u.n] || {}).lab || [0, 0];
+  if (k > was[0] || (k && n !== was[1])) state.api.setProgress(L_.b.id, L_.u.n, { lab: [k, n] });
+});
 function audioTab(box, b, u) {
   if (!u.audio && u.audioPage) {
     box.innerHTML = `<div class="lab"><div class="toolbar"><div><h3 style="font-size:20px">${esc(u.audioPage.title)}</h3><p class="muted small">${t('audio.pageDesc')}</p></div>

@@ -38,11 +38,7 @@
     L.toggle("Tör (wire) körsatiş", true, function (v) { st.wire = v; upd(); });
     L.note("Ikosfera: Blender Icosphere Subdivisions = 4, 3, 2, 1 → 1 280, 320, 80, 20 uçburçak: har bir keyingi daraja <b>4 marta</b> kam (r = 1/4). Hamma darajalarni saqlaş xotirasi: 1 + r + r² + r³ < 1/(1 − r) = 4/3 ≈ 1,33 × LOD0. Boşda esa darajalar 100 %, ≈ 43 %, ≈ 18 %, ≈ 4 % (uçburçak = 2·seg·(rings − 1)); burun, quloq, iyak detallari past darajalarda yöqoladi.");
     upd();
-    L.tasks([
-      "Ikosferada LOD0 dan LOD3 gaça uçburçaklar sonini yozing va har bir qadamda 4 marta kamayişini tekşiring. [1280 → 320 → 80 → 20]",
-      "«Boş» modeliga ötib, LOD2 va LOD3 da burun va quloqlar qanday yöqolayotganini kuzating. Qaysi daraja uzoqdan qaralganda yetarli bölardi?",
-      "Ikosfera uçun «Jami / LOD0» qiymatini hisoblang: (1280 + 320 + 80 + 20) / 1280 = ? [≈ 1,328 — 4/3 dan kiçik]"
-    ], "a");
+    L.tasks();
   }
 
   /* ---- 2: LOD almaşişi ---- */
@@ -69,15 +65,15 @@
       var T = thr(), p = pOf(st.d), s = stateOf(p), i;
       // ekran maketi
       var bx = 10, bw = 64, bh = Math.min(150, h - 60), by = 28;
-      c.font = "700 12px Inter, system-ui, sans-serif"; c.fillStyle = "#18202F"; c.fillText("Ekran", bx, 16);
-      c.fillStyle = "#F3F5FA"; c.fillRect(bx, by, bw, bh); c.strokeStyle = "#18202F"; c.lineWidth = 1.5; c.strokeRect(bx, by, bw, bh);
+      c.font = "700 12px Inter, system-ui, sans-serif"; c.fillStyle = X3D.T.ink; c.fillText("Ekran", bx, 16);
+      c.fillStyle = X3D.T.panel; c.fillRect(bx, by, bw, bh); c.strokeStyle = X3D.T.ink; c.lineWidth = 1.5; c.strokeRect(bx, by, bw, bh);
       var ph = Math.min(bh, p / st.H * bh), cx = bx + bw / 2, cy = by + bh - ph / 2;
       if (s <= 3) {
         var n = [48, 24, 12, 6][s]; c.beginPath();
         for (i = 0; i < n; i++) { var a = 2 * Math.PI * i / n; var X0 = cx + Math.cos(a) * ph / 2 * 0.9, Y0 = cy + Math.sin(a) * ph / 2; if (i) c.lineTo(X0, Y0); else c.moveTo(X0, Y0); }
-        c.closePath(); c.fillStyle = LODC[s]; c.globalAlpha = 0.75; c.fill(); c.globalAlpha = 1; c.strokeStyle = "#18202F"; c.lineWidth = 1; c.stroke();
+        c.closePath(); c.fillStyle = LODC[s]; c.globalAlpha = 0.75; c.fill(); c.globalAlpha = 1; c.strokeStyle = X3D.T.ink; c.lineWidth = 1; c.stroke();
       } else if (s === 4) { c.setLineDash([4, 3]); c.strokeStyle = LODC[4]; c.lineWidth = 2; c.strokeRect(cx - ph * 0.3, cy - ph / 2, ph * 0.6, ph); c.setLineDash([]); }
-      c.fillStyle = "#4A5468"; c.font = "11px Inter, system-ui, sans-serif"; c.fillText("H = " + f(st.H, 0) + " px", bx, by + bh + 16);
+      c.fillStyle = X3D.T.ink2; c.font = "11px Inter, system-ui, sans-serif"; c.fillText("H = " + f(st.H, 0) + " px", bx, by + bh + 16);
       c.fillStyle = LODC[s]; c.font = "700 12px Inter, system-ui, sans-serif"; c.fillText(NAMES[s], bx, by + bh + 32);
       // grafik p(d)
       var l = bx + bw + 46, r = 12, t = 14, b = 34, W = w - l - r, Hh = h - t - b;
@@ -88,11 +84,11 @@
       for (i = 0; i < 4; i++) z.push([i === 0 ? 0 : bounds[i], bounds[i + 1], i]);
       if (T.t[3] > T.cull) z.push([bounds[4], cd, 4]); z.push([Math.max(bounds[4], T.t[3] > T.cull ? cd : bounds[4]), DMAX, 5]);
       z.forEach(function (q) { if (q[1] > q[0]) { c.fillStyle = LODC[q[2]]; c.globalAlpha = 0.14; c.fillRect(sx(q[0]), t, sx(q[1]) - sx(q[0]), Hh); c.globalAlpha = 1; } });
-      c.strokeStyle = "rgba(24,32,47,.35)"; c.lineWidth = 1; c.strokeRect(l, t, W, Hh);
-      c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = "#7A8396"; c.textAlign = "right";
+      c.strokeStyle = X3D.T.i(.35); c.lineWidth = 1; c.strokeRect(l, t, W, Hh);
+      c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = X3D.T.ink3; c.textAlign = "right";
       [0, 200, 400, 600].forEach(function (v) { c.fillText(f(v, 0), l - 4, sy(v) + 4); }); c.textAlign = "center";
       [0, 25, 50, 75, 100].forEach(function (v) { c.fillText(f(v, 0), sx(v), t + Hh + 14); });
-      c.fillStyle = "#4A5468"; c.fillText("masofa d, m", l + W / 2, h - 6);
+      c.fillStyle = X3D.T.ink2; c.fillText("masofa d, m", l + W / 2, h - 6);
       c.save(); c.translate(l - 34, t + Hh / 2); c.rotate(-Math.PI / 2); c.fillText("p, piksel", 0, 0); c.restore(); c.textAlign = "left";
       // çegara çiziqlari
       T.t.forEach(function (v, k) {
@@ -102,8 +98,8 @@
       // egri
       c.beginPath(); var first = true;
       for (var d = 0.5; d <= DMAX; d += 0.25) { var v = pOf(d); if (v > PX * 1.5) continue; var yy = sy(v); if (first) { c.moveTo(sx(d), yy); first = false; } else c.lineTo(sx(d), yy); }
-      c.strokeStyle = "#18202F"; c.lineWidth = 2.5; c.stroke();
-      c.beginPath(); c.arc(sx(Math.min(st.d, DMAX)), sy(p), 6, 0, 7); c.fillStyle = LODC[s]; c.fill(); c.strokeStyle = "#18202F"; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = X3D.T.ink; c.lineWidth = 2.5; c.stroke();
+      c.beginPath(); c.arc(sx(Math.min(st.d, DMAX)), sy(p), 6, 0, 7); c.fillStyle = LODC[s]; c.fill(); c.strokeStyle = X3D.T.ink; c.lineWidth = 2; c.stroke();
       // readout
       var eps = st.eps / 100 * st.H / (2 * st.d * Math.tan(st.fov * Math.PI / 360));
       R.setMany({ p: f(p, 1) + " px", pc: f(p / st.H * 100, 1) + " %", lod: NAMES[s], e: f(eps, 2) + " px" });
@@ -120,11 +116,7 @@
     L.slider({ label: "Geometrik xato ε", min: 0.1, max: 10, step: 0.1, value: 1, nd: 1, unit: "sm" }, function (v) { st.eps = v; cv.redraw(); });
     L.select("Çegaralar", [["px", "Kitob: 400 / 200 / 100 / 50 px"], ["pct", "Unity LOD Group: 50 / 25 / 10 / 2 %"]], "px", function (v) { st.preset = v; cv.redraw(); });
     L.note("<b>p(d) = h·H / (2·d·tan(θ/2))</b>, teskarisi d = h·H / (2·p·tan(θ/2)). h = 2 m, θ = 60°, H = 1080 da 2·tan 30° = 1,1547 va d = 1870,6 / p: 400 / 200 / 100 / 50 px ⇒ 4,7 / 9,4 / 18,7 / 37,4 m. Unity LOD Group çegaralari ekran balandligining % da beriladi (400/1080 ≈ 37 %); 2 % dan kiçik — Culled. Xato: ε<sub>px</sub> = ε·H / (2·d·tan(θ/2)); qoida: xato &lt; 1 px bölgan eng sodda LOD.", "main");
-    L.tasks([
-      "Boşlanğiç qiymatlarni qöying (h = 2 m, θ = 60°, H = 1080, kitob çegaralari) va jadvaldagi masofalarni tekşiring. [4,7 / 9,4 / 18,7 / 37,4 m]",
-      "FOV ni 60° dan 30° ga kamaytiring: bir xil masofada p oşadi yoki kamayadi, LOD almaşişi masofalari-çi? [p oşadi, çegaralar uzoqlaşadi]",
-      "ε = 1 sm va d = 9,4 m qöying: ε<sub>px</sub> ≈ 1 px bölişini tekşiring (bu LOD2 uçun rasmiy çeklov)."
-    ], "b");
+    L.tasks();
   }
 
   /* ---- 3: tekstura xotirasi ---- */
@@ -159,13 +151,13 @@
       FMT.forEach(function (fm, i) {
         var y = top + i * rh, b = sz(fm), bw = Math.max(2, b / mx * W), on = fm.id === st.sel;
         rowsY.push([y, y + rh, fm.id]);
-        if (on) { c.fillStyle = "rgba(24,32,47,.06)"; c.fillRect(0, y, w, rh); }
-        c.fillStyle = "#18202F"; c.textAlign = "left"; c.fillText(fm.name, 8, y + rh / 2 + 4);
+        if (on) { c.fillStyle = X3D.T.i(.06); c.fillRect(0, y, w, rh); }
+        c.fillStyle = X3D.T.ink; c.textAlign = "left"; c.fillText(fm.name, 8, y + rh / 2 + 4);
         c.fillStyle = fm.id === "rgba8" ? C.ink3 : on ? C.orange : C.z; c.fillRect(lw, y + 5, bw, rh - 10);
         var txt = f(b / MIB, 2) + " MiB";
-        if (bw > 84) { c.fillStyle = "#fff"; c.fillText(txt, lw + 6, y + rh / 2 + 4); } else { c.fillStyle = "#18202F"; c.fillText(txt, lw + bw + 6, y + rh / 2 + 4); }
+        if (bw > 84) { c.fillStyle = X3D.T.bg; c.fillText(txt, lw + 6, y + rh / 2 + 4); } else { c.fillStyle = X3D.T.ink; c.fillText(txt, lw + bw + 6, y + rh / 2 + 4); }
       });
-      c.fillStyle = "#7A8396"; c.font = "11px Inter, system-ui, sans-serif"; c.fillText("Satrni bosing — tanlaş. Ustun uzunligi RGBA8 ga nisbatan.", 8, h - 8);
+      c.fillStyle = X3D.T.ink3; c.font = "11px Inter, system-ui, sans-serif"; c.fillText("Satrni bosing — tanlaş. Ustun uzunligi RGBA8 ga nisbatan.", 8, h - 8);
       var fm = FMT.filter(function (q) { return q.id === st.sel; })[0], b2 = sz(fm);
       R.setMany({ mb: f(b2 / 1e6, 2), mib: f(b2 / MIB, 2), r: "1 : " + f(sz(FMT[0]) / b2, 2), b: f(fm.bb * 8 / (fm.bx * fm.by), 2) });
       info.innerHTML = "<b>" + f(st.w, 0) + " × " + f(st.h, 0) + "</b>, " + fm.name + " (" + fm.note + "): " + f(texBytes(st.w, st.h, fm, false) * st.n / MIB, 2) + " MiB mipmapsiz; mipmap bilan " + f(texBytes(st.w, st.h, fm, true) * st.n / MIB, 2) + " MiB. Taqribiy ×4/3 qoidasi: " + f(texBytes(st.w, st.h, fm, false) * st.n * 4 / 3 / MIB, 2) + " MiB.";
@@ -182,11 +174,7 @@
     L.slider({ label: "Teksturalar soni (masalan, Base Color, Normal, ORM…)", min: 1, max: 10, step: 1, value: 1, nd: 0 }, function (v) { st.n = v; cv.redraw(); });
     var info = L.note("");
     L.note("Hajm = eni × boyi × bayt/piksel; mipmaplar bilan ≈ ×4/3 (1 + ¼ + 1/16 + … → 4/3). Siqilgan formatlar blokli: BC/ETC2 — 4×4 piksel blokka 8 yoki 16 bayt, ASTC — doim 16 bayt, blok ölçami 4×4, 6×6 yoki 8×8. <b>MB</b> = 10<sup>6</sup> bayt, <b>MiB</b> = 2<sup>20</sup> = 1 048 576 bayt; 2048² RGBA8 = 16 777 216 bayt = 16,8 MB = 16 MiB.");
-    L.tasks([
-      "2048 × 2048, RGBA8, mipmap öçiq: hajm 16 MiB (16,8 MB) çiqişini tekşiring. Mipmap yoqing: ≈ 21,3 MiB (22,4 MB).",
-      "Formatni BC7, söng ASTC 8×8 ga almaştiring: RGBA8 ga nisbatan neça marta kamayadi? [8 va 16 marta]",
-      "Bir material uçun 3 ta 2048² tekstura (BC7, mipmap bilan) qançaga tuşadi? Ölçamni 1024 ga tuşiring va qiyoslang. [≈ 32 MiB; 1024² da 4 marta kam]"
-    ], "c");
+    L.tasks();
   }
 
   LAB.start({
