@@ -34,8 +34,11 @@ export function dot(x, X, Y, r, col, stroke) { x.beginPath(); x.arc(X, Y, r, 0, 
 export function page(host, { title, lead, tabs, tasks = [], tab = 0 }) {
   document.title = title; const w = el(`<div class="wrap"><h1>${title}</h1><p class="lead">${lead}</p>${tabs.length > 1 ? '<div class="tabs" role="tablist"></div>' : ''}<div class="body"></div></div>`); host.append(w); const body = $('.body', w), T = $('.tabs', w), P = [];
   let tk = null; if (tasks.length) { tk = el(`<section class="tk"><h2>Topşiriqlar <span></span></h2><ol>${tasks.map((q, i) => `<li data-i="${i}"><i>${i + 1}</i><div>${q.q}</div></li>`).join('')}</ol></section>`); w.append(tk); }
-  const cnt = () => { if (tk) $('h2 span', tk).textContent = `${$$('li.ok', tk).length} / ${tasks.length} bajarildi`; }; cnt();
-  const done = (i) => { const li = tk && $(`li[data-i="${i}"]`, tk); if (!li || li.classList.contains('ok')) return; li.classList.add('ok'); $('i', li).textContent = '✓'; if (tasks[i].a) $('div', li).append(el(`<small>${tasks[i].a}</small>`)); cnt(); };
+  // bajarilganlar şu qurilmada saqlanadi; sahifa platforma içida bölsa, natija va balandlik unga bildiriladi
+  const emb = self !== top, key = 'sim_v_' + location.pathname; let sv = {}; try { sv = JSON.parse(localStorage.getItem(key) || '{}'); } catch { } if (emb) document.documentElement.classList.add('emb');
+  const rep = () => { if (emb) parent.postMessage({ expertLab: 1, done: tk ? $$('li.ok', tk).length : 0, total: tasks.length, h: Math.ceil(w.getBoundingClientRect().height) }, '*'); }; if (emb) new ResizeObserver(rep).observe(w);
+  const cnt = () => { if (tk) $('h2 span', tk).textContent = `${$$('li.ok', tk).length} / ${tasks.length} bajarildi`; rep(); }; cnt();
+  const done = (i) => { const li = tk && $(`li[data-i="${i}"]`, tk); if (!li || li.classList.contains('ok')) return; li.classList.add('ok'); $('i', li).textContent = '✓'; if (tasks[i].a) $('div', li).append(el(`<small>${tasks[i].a}</small>`)); sv[i] = 1; try { localStorage.setItem(key, JSON.stringify(sv)); } catch { } cnt(); }; for (const i in sv) done(+i);
   const show = (k) => { P.forEach((p, i) => { p.b && p.b.setAttribute('aria-selected', i === k); if (p.h) p.h.hidden = i !== k; }); const p = P[k]; if (!p.h) { p.h = el('<div role="tabpanel"></div>'); body.append(p.h); tabs[k].init(p.h, done); } };
   tabs.forEach((t, i) => { const p = {}; if (T) { p.b = el(`<button type="button" role="tab" class="sm">${t.t}</button>`); p.b.onclick = () => show(i); T.append(p.b); } P.push(p); }); show(tab < tabs.length ? tab : 0); return { done, show };
 }
