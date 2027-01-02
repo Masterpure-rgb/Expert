@@ -221,3 +221,6 @@
 .mx-tasks.dock { position: static; width: auto; max-height: 62%; flex: 0 1 auto; border: 0; border-top: 2px solid #2c2c2c; border-radius: 0; background: #33363c; box-shadow: none; padding: 9px 10px 12px; font-size: 12.5px; }
 .mx-tasks.dock .mx-th button[data-x] { display: none; } .mx-tasks.dock p { font-size: 12px; } .mx-exp .mx-list { min-height: 120px; }
 .mx-nav button { display: grid; place-items: center; } .stackbtn button { display: grid; place-items: center; min-height: 24px; } .cats b { display: inline-grid; place-items: center; }
+/* örtaça ekran: pastki qatorda faqat işlaydigan maydonlar qoladi */
+@media (max-width: 1180px) { .mx-anim, .mx-grid, .mx-ms { display: none; } .mx-status { grid-template-columns: 1fr auto auto; } }
+@media (max-width: 900px) { .mx-status { grid-template-columns: 1fr; } }
