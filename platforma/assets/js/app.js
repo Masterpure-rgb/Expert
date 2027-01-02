@@ -504,11 +504,13 @@ function videoTab(box, b, u, vids, tabsEl) {
   box.innerHTML = `<div class="vlayout"><div data-player></div><div class="plist"><h3 style="font-size:16px;margin-bottom:6px">${t('video.parts')}</h3>${vids.map(v => `<a class="pitem" href="#/k/${b.id}/${u.n}?tab=video&v=${v.id}" aria-current="${v.id === cur_.id}"><div class="vthumb"><img src="${esc(v.poster)}" alt="" loading="lazy"><span class="dur">${fmtDur(v.duration)}</span></div><div><b>${esc(v.title)}</b><span>${vids.length > 1 ? t('video.part', { n: v.part }) : unitLabel(b, u.n)}${v.free ? ', ' + t('unit.free') : ''}</span></div></a>`).join('')}</div></div>`;
   mountPlayer($('[data-player]', box), cur_, b);
 }
+// C++ / OpenGL laboratoriyasi (i8) ikki tilda: sayt tili manzil orqali beriladi
+const labUrl = (x) => x && /(^|\/)i8\//.test(x) ? x + (x.includes('?') ? '&' : '?') + 'til=' + (state.lang === 'ru' ? 'ru' : 'uz') : x;
 function labTab(box, b, u) {
   box.innerHTML = `<div style="padding:24px 0 8px">
     <div class="toolbar"><div><h3 style="font-size:20px">${esc(u.lab.title)}</h3><p class="muted small" data-labn>${t('lab.desc')}</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${u.sim ? `<a class="btn btn-ghost btn-sm" href="${esc(u.sim.url)}" target="_blank" rel="noopener">${icon('screen', 'ico-sm')} ${t('lab.sim')}</a>` : ''}<a class="btn btn-cyan btn-sm" href="${esc(u.lab.url)}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div></div>
-    <div class="frame"><iframe src="${esc(u.lab.url)}" title="${esc(u.lab.title)}" loading="lazy" allow="fullscreen; xr-spatial-tracking; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div></div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${u.sim ? `<a class="btn btn-ghost btn-sm" href="${esc(u.sim.url)}" target="_blank" rel="noopener">${icon('screen', 'ico-sm')} ${t('lab.sim')}</a>` : ''}<a class="btn btn-cyan btn-sm" href="${esc(labUrl(u.lab.url))}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div></div>
+    <div class="frame"><iframe src="${esc(labUrl(u.lab.url))}" title="${esc(u.lab.title)}" loading="lazy" allow="fullscreen; xr-spatial-tracking; accelerometer; gyroscope" referrerpolicy="no-referrer"></iframe></div></div>`;
   trackOnce('view', 'lab', b.id + '/' + u.n);
   labNow = { f: $('iframe', box), n: $('[data-labn]', box), b, u };
 }
@@ -526,9 +528,9 @@ addEventListener('message', (e) => {
 function audioTab(box, b, u) {
   if (!u.audio && u.audioPage) {
     box.innerHTML = `<div class="lab"><div class="toolbar"><div><h3 style="font-size:20px">${esc(u.audioPage.title)}</h3><p class="muted small">${t('audio.pageDesc')}</p></div>
-      <a class="btn btn-cyan btn-sm" href="${esc(u.audioPage.url)}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div>
-      <div class="frame"><iframe src="${esc(u.audioPage.url)}" title="${esc(u.audioPage.title)}" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe></div></div>`;
-    trackOnce('view', 'audio', b.id + '/' + u.n); return;
+      <a class="btn btn-cyan btn-sm" href="${esc(labUrl(u.audioPage.url))}" target="_blank" rel="noopener">${icon('max', 'ico-sm')} ${t('lab.full')}</a></div>
+      <div class="frame"><iframe src="${esc(labUrl(u.audioPage.url))}" title="${esc(u.audioPage.title)}" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe></div></div>`;
+    labNow = { f: $('iframe', box), b, u }; trackOnce('view', 'audio', b.id + '/' + u.n); return;
   }
   box.innerHTML = `<div style="padding:24px 0;max-width:720px"><div class="card audio-card">${icon('audio', 'ico-lg')}<h3>${t('audio.title')}</h3><p class="muted">${t('audio.desc')}</p><audio controls preload="none" src="${esc(u.audio)}"></audio></div></div>`;
   $('audio', box).addEventListener('play', () => trackOnce('view', 'audio', b.id + '/' + u.n), { once: true });
